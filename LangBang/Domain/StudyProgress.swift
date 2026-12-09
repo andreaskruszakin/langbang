@@ -1,12 +1,19 @@
 import Foundation
 
-/// A word moved, for the level-up pop, the test's result row and the round end.
+/// A word moved, for the right-answer card, the round end's hand and its Legendary showcase.
 struct LevelChange: Equatable {
     let wordID: String
     let from: Int?
     let to: Int
+    /// The card's status before and after. A wrong answer leaves both the same.
+    var fromStatus: CardStatus = .common
+    var toStatus: CardStatus = .common
 
     var movedUp: Bool { to > (from ?? 0) }
+    /// The card turned over into its next status.
+    var statusUp: Bool { toStatus > fromStatus }
+    /// The card reached Legendary with this answer: the round end brings it forward.
+    var reachedLegendary: Bool { statusUp && toStatus == .legendary }
 }
 
 /// How the learner's state changes as a round plays. `AppModel` calls these and saves the result;
@@ -20,6 +27,9 @@ extension LearnerState {
         if word.isGrammar || word.band.rawValue <= (placementBand ?? defaultBand) { return StudyRules.topLevel }
         return nil
     }
+
+    /// A word's card status. A word with no record, a placed one included, is Common.
+    func status(of wordID: String) -> CardStatus { words[wordID]?.status ?? .common }
 
     /// The number the next collected word gets.
     var nextNumber: Int { (words.values.compactMap(\.number).max() ?? 0) + 1 }
@@ -39,20 +49,26 @@ extension LearnerState {
         exp += Exp.clip
     }
 
-    /// A test answer. Right moves the word up one level and earns EXP. Wrong keeps the level and
-    /// drops a top-level word to 2, since the placement test gave it too much credit; the round
-    /// passes its wrong answers to `finishRound` so they go first in line next round.
+    /// A test answer. Right moves the word up one level, its card up one status, and earns EXP.
+    /// Wrong keeps the level and drops a top-level word to 2, since the placement test gave it too
+    /// much credit; the card keeps its status and needs a refresh. The round passes its wrong answers
+    /// to `finishRound` so they go first in line next round.
     mutating func answer(_ wordID: String, right: Bool, current: Int?, in clipID: String) -> LevelChange {
         let from = current ?? 1
         var record = words[wordID] ?? WordRecord(level: from, number: nil, clipID: clipID, metAt: .now)
+        let fromStatus = record.status
         if right {
             record.level = min(StudyRules.topLevel, from + 1)
+            record.rightAnswers = min(CardStatus.rightAnswersToTop, record.rightAnswers + 1)
+            record.needsRefresh = false
             exp += Exp.rightAnswer
         } else {
             if from == StudyRules.topLevel { record.level = 2 }
+            record.needsRefresh = true
         }
         words[wordID] = record
-        return LevelChange(wordID: wordID, from: from, to: record.level)
+        return LevelChange(wordID: wordID, from: from, to: record.level, fromStatus: fromStatus,
+                           toStatus: record.status)
     }
 
     /// The round's tests are done. The words missed in it become the next round's first tests.
