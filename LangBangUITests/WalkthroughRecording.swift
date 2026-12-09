@@ -267,6 +267,57 @@ final class WalkthroughRecording: XCTestCase {
         still("case-nothing-moved-up")
     }
 
+    /// The study flow gaps for the hand-back, before and after: round 1's first card, a check while
+    /// its clip plays and once it asks, the level and the words counter, and Sources. Runs on any
+    /// build, so the same script takes the stills from `main` and from a branch. LANGBANG_STILLS is
+    /// the folder.
+    func testFlowStills() throws {
+        let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["LANGBANG_STILLS"])
+        func still(_ name: String) {
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        }
+        func launch(_ arguments: [String]) {
+            app.terminate()
+            app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seed", "7"] + arguments
+            app.launch()
+        }
+
+        launch([])
+        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
+        hold(2.6)
+        still("flow-1-first-card")
+
+        launch(["-jump", "tests"])
+        XCTAssertTrue(app.descendants(matching: .any)["test-page"].firstMatch.waitForExistence(timeout: 6))
+        hold(0.8)
+        still("flow-2-check-start")
+        XCTAssertTrue(app.buttons["answer-0"].waitForExistence(timeout: 10))
+        hold(1.2)
+        still("flow-3-check-asking")
+
+        launch(["-jump", "clip"])
+        XCTAssertTrue(app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'active-clip' AND value == 'counted'")).firstMatch
+            .waitForExistence(timeout: 30))
+        hold(1.5)
+        still("flow-4-level-and-counter")
+
+        launch(["-settings"])
+        let sources = app.buttons["settings-sources"]
+        XCTAssertTrue(sources.waitForExistence(timeout: 6))
+        sources.tap()
+        hold(1.5)
+        let data = app.staticTexts["Pitch accent: Kanjium, CC BY-SA 4.0"]
+        var swipes = 0
+        while !data.isHittable, swipes < 12 {
+            app.swipeUp()
+            swipes += 1
+        }
+        hold(1)
+        still("flow-5-sources")
+    }
+
     /// The rail exists once per page in the feed; this is the copy on the page in view.
     private func onScreen(_ identifier: String) -> XCUIElement {
         let matches = app.buttons.matching(identifier: identifier).allElementsBoundByIndex
