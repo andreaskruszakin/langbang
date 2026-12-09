@@ -65,7 +65,7 @@ struct RoundEndPage: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(LBColor.accentText)
                         .multilineTextAlignment(.center)
-                    if app.autoplay {
+                    if app.handsFree {
                         CountdownLine(progress: countdown, height: 3)
                             .clipShape(Capsule())
                     }
@@ -78,10 +78,11 @@ struct RoundEndPage: View {
             }
         }
         .ignoresSafeArea()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("round-end")
         .onAppear { shown = true }
         .task {
-            guard app.autoplay else { return }
+            guard app.handsFree else { return }
             withAnimation(LBMotion.countdown(StudyRules.countdown)) { countdown = 1 }
             try? await Task.sleep(for: .seconds(StudyRules.countdown))
             guard !Task.isCancelled, model.activePage?.kind == .roundEnd else { return }

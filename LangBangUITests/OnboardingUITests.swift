@@ -9,7 +9,7 @@ final class OnboardingUITests: XCTestCase {
     }
 
     /// "We just met" skips Check and starts with English under every line.
-    func testThirteenStepsSkippingTheCheck() {
+    func testFourteenStepsSkippingTheCheck() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted"]
         app.launch()
@@ -22,7 +22,7 @@ final class OnboardingUITests: XCTestCase {
 
     /// "It's getting serious" gets its own line on Good news, and all six words answered right
     /// lead on to Why.
-    func testThirteenStepsPassingAllSixWords() {
+    func testFourteenStepsPassingAllSixWords() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-seed", "7"]
         app.launch()
@@ -37,8 +37,9 @@ extension XCUIApplication {
     /// The right meaning of each word in study.json's placement test, in order.
     static let placementAnswers = ["eat", "tasty", "recipe", "recording", "ultimate", "salt rice ball"]
 
-    /// Walks all thirteen onboarding steps from a fresh launch, asserting each headline, and waits
-    /// for the feed's first new-word card. `topics` are the ones `reason` should have picked.
+    /// Walks all fourteen onboarding steps from a fresh launch, asserting each headline, and waits
+    /// for the feed's first new-word card (or, past all six words, its first clip). `topics` are the
+    /// ones `reason` should have picked.
     func walkOnboarding(level: String, check: CheckPath = .skip, reason: String, topics: [String], goal: String,
                         smallCard: String = "You’re not bad at languages.", file: StaticString = #filePath,
                         line: UInt = #line) {
@@ -82,6 +83,9 @@ extension XCUIApplication {
         expect(smallCard)
         next.tap()
 
+        expect("Here’s how it goes down")
+        buttons["got-it"].tap()
+
         expect("What are you into?")
         for topic in topics {
             XCTAssertTrue(buttons["topic-\(topic)"].isSelected, "topic-\(topic) not picked", file: file, line: line)
@@ -105,7 +109,11 @@ extension XCUIApplication {
 
         expect("Ready to bang?")
         buttons["start"].tap()
-        XCTAssertTrue(descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6),
+        // A learner who passes all six words can know every word in today's clips; then the feed
+        // opens on a clip with no card.
+        let card = descendants(matching: .any)["new-word-card"].firstMatch
+        let clip = descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 6) || (check == .passAll && clip.exists),
                       "The feed didn't open on a new-word card", file: file, line: line)
     }
 }

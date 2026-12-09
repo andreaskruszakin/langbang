@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Your words: every word the learner has met, as a three-column grid of small cards, newest
-/// first, with filters by level. Talk and Settings open from its header. A tap on a card opens the
-/// dictionary on the clip the word came from. Opened from the words seen pill over the feed.
+/// first, with filters by level. Settings opens from its header. A tap on a card opens the
+/// dictionary on the clip the word came from. It is the Words tab, which the words seen pill over
+/// the feed also opens.
 struct YourWordsView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
+    @Bindable var app: AppModel
     @State private var path: [Destination] = LaunchOptions.current.startPath
     @State private var filter: Filter = .all
     @State private var selection: DictionarySelection?
@@ -13,7 +13,7 @@ struct YourWordsView: View {
     /// The clip `player` holds, so a second word from the same clip reuses it.
     @State private var playerClipID: String?
 
-    enum Destination: Hashable { case talk, settings }
+    enum Destination: Hashable { case settings }
 
     enum Filter: String, CaseIterable, Identifiable {
         case all = "All", new = "New", learning = "Learning", top = "Top level"
@@ -66,32 +66,25 @@ struct YourWordsView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Destination.self) { destination in
                 switch destination {
-                case .talk:
-                    TalkView().tint(.white)
                 case .settings:
                     SettingsView().tint(.white)
                 }
             }
         }
+        // The bar sits over paper here, so it takes the light look.
+        .toolbarColorScheme(.light, for: .tabBar)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("your-words")
         .sheet(item: $selection, onDismiss: { player?.pause() }) { selection in
             DictionarySheet(selection: selection) { token in hear(token, in: selection.clip) }
         }
-        .accessibilityIdentifier("your-words")
     }
 
     private var header: some View {
         HStack {
-            HeaderButton(label: "Back to the feed", id: "close-words") { dismiss() } content: {
-                Image(systemName: "chevron.down").font(.system(size: 15, weight: .semibold))
-            }
             Spacer()
-            HStack(spacing: 6) {
-                HeaderButton(label: "Talk", id: "open-talk") { path.append(.talk) } content: {
-                    LBIcon.talk.image(20)
-                }
-                HeaderButton(label: "Settings", id: "open-settings") { path.append(.settings) } content: {
-                    LBIcon.settings.image(20)
-                }
+            HeaderButton(label: "Settings", id: "open-settings") { path.append(.settings) } content: {
+                LBIcon.settings.image(20)
             }
         }
         .padding(.top, 8)
@@ -141,7 +134,7 @@ struct YourWordsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Every word you meet in a clip lands here, as a card.")
                 .font(.system(size: 17))
-            Button { dismiss() } label: {
+            Button { app.tab = .watch } label: {
                 Text("Watch a clip")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(LBColor.paper)
@@ -203,8 +196,8 @@ private struct HeaderButton<Content: View>: View {
 }
 
 private extension LaunchOptions {
-    /// `-talk` and `-settings` open Your words with that screen already pushed.
+    /// `-settings` opens Your words with Settings already pushed.
     var startPath: [YourWordsView.Destination] {
-        openTalk ? [.talk] : openSettings ? [.settings] : []
+        openSettings ? [.settings] : []
     }
 }

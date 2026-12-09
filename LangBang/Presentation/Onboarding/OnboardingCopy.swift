@@ -41,6 +41,20 @@ enum OnboardingCopy {
         static let line = ("Drills are boring. ", "Here you only watch.")
     }
 
+    /// How it works: one round in three rows, each beside a small moving picture.
+    enum HowItWorks {
+        static let title = "Here’s how it goes down"
+        static let rows = [
+            ("Meet one new word", "It lands on a card, and the card is yours to keep."),
+            ("Watch it in action", "Short clips you can follow, with your word in them. They repeat until you swipe on."),
+            ("Prove it stuck", "Five quick checks. Get one right and that word moves up a level."),
+        ]
+        static let fine = "That’s one round. About two minutes."
+        static let button = "Got it"
+        /// The word the pictures use: its reading, how it shows in a clip, and its meaning.
+        static let sample = (word: "最高", reading: "saikō ni", inClip: "最高に", meaning: "supremely")
+    }
+
     enum Topics {
         static let title = "What are you into?"
         static let subtitle = "Pick one or two. We won’t tell."

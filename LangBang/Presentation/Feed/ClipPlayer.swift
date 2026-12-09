@@ -1,15 +1,15 @@
 import AVFoundation
 import Observation
 
-/// Plays one clip: once with autoplay on, then tells the feed; twice with it off, then waits.
-/// Publishes the playhead so subtitles can light the spoken word, remembers how far the learner got
-/// (for the 80% rule), and can play a short snippet for a card or the dictionary.
+/// Plays one clip: over and over until the learner swipes on, or once with hands-free on, then tells
+/// the feed. Publishes the playhead so subtitles can light the spoken word, remembers how far the
+/// learner got (for the 80% rule), and can play a short snippet for a card or the dictionary.
 @Observable
 final class ClipPlayer {
     let player: AVPlayer
     private(set) var time: Double = 0
     private(set) var isPlaying = false
-    /// Played up to its plays limit and stopped. Replay in the More sheet starts it again.
+    /// Played once with `repeats` off and stopped. Replay in the More sheet starts it again.
     private(set) var isWaiting = false
     private(set) var isSlow = false
     /// Paused by a tap on the video, as opposed to by a card or a scroll.
@@ -17,11 +17,15 @@ final class ClipPlayer {
     /// The furthest the playhead got since the last restart, in seconds. A full play counts as the
     /// whole duration.
     private(set) var furthest: Double = 0
-    /// Called when the clip stops after its plays: the feed moves on when autoplay is on.
+    /// Called when the clip stops at its end with `repeats` off: the feed moves on.
     @ObservationIgnored var onFinish: (() -> Void)?
-
-    private var plays = 0
-    private var playsBeforeStop = 2
+    /// Starts the clip over at its end instead of stopping. The feed sets it from hands-free.
+    @ObservationIgnored var repeats = true
+    /// Called once, the first time the playhead passes `markShare` of the clip's length, so a clip
+    /// that keeps repeating counts as watched the moment it has earned it.
+    @ObservationIgnored var onMark: (() -> Void)?
+    @ObservationIgnored var markShare = StudyRules.countShare
+    @ObservationIgnored private var marked = false
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var snippetObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
@@ -37,6 +41,7 @@ final class ClipPlayer {
                 guard let self else { return }
                 self.time = time.seconds
                 self.furthest = max(self.furthest, time.seconds)
+                self.checkMark()
             }
         }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
@@ -71,11 +76,11 @@ final class ClipPlayer {
         userPaused = !isPlaying
     }
 
-    /// Starts the sentence again from the top, with a fresh count of plays: one when the feed moves
-    /// on by itself, two when it waits.
-    func restart(slow: Bool = false, plays limit: Int = 2) {
-        plays = 0
-        playsBeforeStop = limit
+    /// Starts the sentence again from the top: repeating until a swipe, or once when the feed moves
+    /// on by itself.
+    func restart(slow: Bool = false, repeats: Bool = true) {
+        self.repeats = repeats
+        marked = false
         isSlow = slow
         time = 0
         furthest = 0
@@ -111,12 +116,19 @@ final class ClipPlayer {
         snippetObserver = nil
     }
 
+    private func checkMark() {
+        guard !marked, isPlaying, snippetObserver == nil, let duration = player.currentItem?.duration.seconds,
+              duration.isFinite, duration > 0, furthest >= duration * markShare else { return }
+        marked = true
+        onMark?()
+    }
+
     private func handleEnd() {
         guard snippetObserver == nil else { return }
-        plays += 1
         isSlow = false
         furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest)
-        if plays < playsBeforeStop {
+        checkMark()
+        if repeats {
             player.seek(to: .zero)
             play()
         } else {

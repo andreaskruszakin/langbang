@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The vertical feed: one page per clip, test run or round end, swipe up for the next. Cards,
-/// tests and the round end hold the feed still until they are done.
+/// tests and the round end hold the feed still until they are done, and hide the tab bar.
 struct FeedView: View {
     @Environment(AppModel.self) private var app
     @Bindable var model: FeedViewModel
@@ -11,6 +11,16 @@ struct FeedView: View {
     @State private var more: Clip?
 
     var body: some View {
+        // The tab bar's top edge, read before the pages ignore the safe area, so a clip's bottom
+        // row and progress line sit just above the bar.
+        GeometryReader { proxy in
+            feed.environment(\.feedBottomInset, proxy.safeAreaInsets.bottom)
+        }
+        .toolbar(model.hidesTabBar ? .hidden : .visible, for: .tabBar)
+        .animation(LBMotion.arrive, value: model.hidesTabBar)
+    }
+
+    private var feed: some View {
         ZStack(alignment: .top) {
             LBColor.ink.ignoresSafeArea()
             ScrollView(.vertical) {
@@ -55,13 +65,21 @@ struct FeedView: View {
             .presentationBackground(LBColor.ink)
         }
         .sheet(isPresented: $showProgress) { ProgressSheet() }
-        .onChange(of: showTopics || showProgress || more != nil) { _, covered in model.isVisible = !covered }
+        .onChange(of: showTopics || showProgress || more != nil) { _, covered in
+            model.isVisible = !covered && app.tab == .watch
+        }
         .task {
             // A sheet asked for while the feed is still appearing is dropped, so wait a beat.
             try? await Task.sleep(for: .milliseconds(400))
             if app.options.openProgress { showProgress = true }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// How far above the screen's bottom edge the feed's bottom row and progress line sit: the tab
+    /// bar's height while it shows, the home indicator's when it hides.
+    @Entry var feedBottomInset: CGFloat = 34
 }
 
 private extension FeedViewModel.Page {

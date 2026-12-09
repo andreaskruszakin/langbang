@@ -127,6 +127,8 @@ private struct OnboardingSteps: View {
             }
         case .goodNews:
             GoodNewsStep(serious: flow.levelChoice == .serious)
+        case .howItWorks:
+            HowItWorksStep()
         case .topics:
             OnboardingPage(title: OnboardingCopy.Topics.title, subtitle: OnboardingCopy.Topics.subtitle) {
                 FlowLayout(spacing: LBOnboard.optionGap, lineSpacing: LBOnboard.optionGap, leading: true) {
@@ -183,6 +185,8 @@ private struct OnboardingSteps: View {
             EmptyView()
         case .result:
             main(OnboardingCopy.ResultStep.button, id: "commit")
+        case .howItWorks:
+            main(OnboardingCopy.HowItWorks.button, id: "got-it")
         case .reminder:
             Button(OnboardingCopy.Reminder.skip) { move { flow.next() } }
                 .buttonStyle(PaperTextButtonStyle())

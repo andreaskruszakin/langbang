@@ -14,7 +14,7 @@ enum LearningEvent {
     case knowIt(clip: String, word: String)
     case placement(band: Int)
     case subtitleMode(String)
-    case autoplay(Bool)
+    case handsFree(Bool)
     case replay(clip: String), slow(clip: String), share(clip: String), banger(clip: String)
     case report(clip: String, reason: String)
     case topicsChanged([String])
@@ -31,7 +31,7 @@ enum LearningEvent {
         case .knowIt: "i_know_this"
         case .placement: "placement"
         case .subtitleMode: "subtitle_mode"
-        case .autoplay: "autoplay"
+        case .handsFree: "hands_free"
         case .replay: "replay"
         case .slow: "slow"
         case .share: "share"
@@ -52,7 +52,7 @@ enum LearningEvent {
         case .roundEnd(let missed): ["missed": String(missed)]
         case .placement(let band): ["band": String(band)]
         case .subtitleMode(let mode): ["mode": mode]
-        case .autoplay(let on): ["on": String(on)]
+        case .handsFree(let on): ["on": String(on)]
         case .report(let clip, let reason): ["clip": clip, "reason": reason]
         case .topicsChanged(let topics): ["topics": topics.joined(separator: ",")]
         }

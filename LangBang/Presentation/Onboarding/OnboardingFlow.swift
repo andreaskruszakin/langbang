@@ -8,9 +8,10 @@ import SwiftUI
 @MainActor
 @Observable
 final class OnboardingFlow {
-    /// The thirteen screens, in ONBOARDING.md's order. The raw value is the `-onboardingStep` number.
+    /// The fourteen screens, in ONBOARDING.md's order. The raw value is the `-onboardingStep` number.
     enum Step: Int, CaseIterable {
-        case hello, language, level, check, why, goodNews, topics, daily, building, result, reviews, reminder, ready
+        case hello, language, level, check, why, goodNews, howItWorks, topics, daily, building, result, reviews, reminder,
+             ready
     }
 
     private(set) var step: Step = .hello

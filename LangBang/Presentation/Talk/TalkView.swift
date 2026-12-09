@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Talk, opened from Your words: say the words you are learning out loud to Bang, a voice agent, and
-/// hear them back in use.
+/// Talk, the third tab: say the words you are learning out loud to Bang, a voice agent, and hear
+/// them back in use.
 /// Bang himself carries the screen, the icon's two glass bangs (`TalkBang`). There is no title: the
-/// character is the heading.
+/// character is the heading. Once a call starts, Bang comes closer, the help text and the word
+/// chips step away, and what Bang says shows in a speech bubble under him.
 struct TalkView: View {
     @Environment(AppModel.self) private var app
     @State private var conversation = Conversation()
@@ -16,17 +17,29 @@ struct TalkView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 12)
                 character
-                    .frame(width: 300, height: 330)
-                    .accessibilityHidden(true)
-                status
-                    .padding(.top, 28)
+                    .frame(width: isLive ? 360 : 300, height: isLive ? 396 : 330)
+                    .offset(y: isLive ? 26 : 0)
+                    .accessibilityElement()
+                    .accessibilityLabel(statusTitle)
+                    .accessibilityIdentifier("talk-status")
+                ZStack(alignment: .top) {
+                    status
+                        .opacity(isLive ? 0 : 1)
+                    if isLive {
+                        bubble
+                            .transition(.scale(scale: 0.8, anchor: .top).combined(with: .opacity))
+                    }
+                }
+                .padding(.top, isLive ? 40 : 28)
                 Spacer(minLength: 12)
-                lines
+                words
                     .frame(height: 150, alignment: .top)
+                    .opacity(isLive ? 0 : 1)
                 button
                     .padding(.bottom, 24)
             }
             .padding(.horizontal, DSSpacing.screenPadding)
+            .animation(LBMotion.arrive, value: isLive)
         }
         .onDisappear { conversation.stop() }
         .task { await demo?.run() }
@@ -74,28 +87,45 @@ struct TalkView: View {
         .animation(LBMotion.press, value: phase)
     }
 
-    @ViewBuilder private var lines: some View {
-        if conversation.isLive || !conversation.agentLine.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                if !conversation.agentLine.isEmpty {
-                    Text(conversation.agentLine)
-                        .font(LBFont.japanese(19, weight: .semibold))
-                        .foregroundStyle(LBColor.text)
-                        .lineSpacing(4)
+    /// A call is on, or the demo plays one: Bang comes closer and talks in the bubble.
+    private var isLive: Bool { conversation.isLive || (demo.map { $0.mood != .idle } ?? false) }
+
+    /// What Bang just said, on paper with a tail up to him, and the learner's last line under it.
+    /// Before Bang's first words it holds three dots.
+    private var bubble: some View {
+        let said = demo == nil ? conversation.agentLine : Self.demoLine
+        return VStack(spacing: 10) {
+            Text(said.isEmpty ? "…" : said)
+                .font(LBFont.japanese(20, weight: .semibold))
+                .foregroundStyle(LBColor.paperInk)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+                .lineLimit(4)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+                .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(alignment: .top) {
+                    BubbleTail()
+                        .fill(LBColor.paperCard)
+                        .frame(width: 22, height: 10)
+                        .offset(y: -9)
                 }
-                if !conversation.userLine.isEmpty {
-                    Text("You: \(conversation.userLine)")
-                        .font(LBFont.japanese(15, weight: .regular))
-                        .foregroundStyle(LBColor.textMuted)
-                }
+                .contentTransition(.opacity)
+                .animation(LBMotion.press, value: said)
+                .accessibilityIdentifier("talk-bubble")
+            if demo == nil, !conversation.userLine.isEmpty {
+                Text("You: \(conversation.userLine)")
+                    .font(LBFont.japanese(15, weight: .regular))
+                    .foregroundStyle(LBColor.textMuted)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .lineLimit(5)
-            .transition(.opacity)
-        } else {
-            words
         }
+        .frame(maxWidth: 320)
     }
+
+    /// The call's real first line, so a demo still reads the way a call starts.
+    private static let demoLine = "今日は何を食べた？"
 
     /// The words Bang will try to use, so the learner knows what is coming.
     @ViewBuilder private var words: some View {
@@ -171,6 +201,17 @@ struct TalkView: View {
         await conversation.start(
             level: app.level.title,
             savedWords: words.isEmpty ? "none yet, use everyday food words" : words,
-            firstLine: "今日は何を食べた？")
+            firstLine: Self.demoLine)
+    }
+}
+
+/// The bubble's tail: a small rounded triangle pointing up at Bang.
+private struct BubbleTail: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.maxY), control: CGPoint(x: rect.midX, y: rect.minY - rect.height))
+        path.closeSubpath()
+        return path
     }
 }

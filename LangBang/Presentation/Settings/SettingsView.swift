@@ -50,8 +50,8 @@ struct SettingsView: View {
 
                 SettingsGroup("Watching", footer: "Clips start this way. More on a clip still changes it.") {
                     SwitchRow(icon: "forward.fill", title: "Hands-free",
-                              isOn: Binding(get: { app.autoplay }, set: { app.setAutoplay($0) }),
-                              id: "settings-autoplay")
+                              isOn: Binding(get: { app.handsFree }, set: { app.setHandsFree($0) }),
+                              id: "settings-hands-free")
                     SegmentRow(icon: "captions.bubble.fill", title: "Subtitles",
                                options: [(SubtitleMode.all, "All"), (.japanese, "JP"), (.off, "Off")],
                                selection: Binding(get: { app.subtitleDefault }, set: { app.setSubtitles($0) }),

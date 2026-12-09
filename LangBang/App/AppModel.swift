@@ -18,6 +18,10 @@ final class AppModel {
         let amount: Int
     }
 
+    /// The tab bar's three tabs. The words seen pill over the feed opens Words too.
+    enum Tab: Hashable { case watch, words, talk }
+    var tab: Tab = .watch
+
     init(library: ContentLibrary = .bundled(), store: LocalStore = .standard, events: EventLog = EventLog(),
          options: LaunchOptions = .current) {
         self.library = library
@@ -31,6 +35,8 @@ final class AppModel {
         var state = store.load()
         if let topics = options.topics { state.topics = topics }
         self.state = state
+        if options.openWords { tab = .words }
+        if options.openTalk { tab = .talk }
         if options.seedWords { seedWords() }
         if let count = options.seedDays { seedDays(count) }
         if options.seedAwards { seedAwards() }
@@ -123,8 +129,8 @@ final class AppModel {
     }
 
     var slowByDefault: Bool { state.preferences.slowByDefault }
-    var autoplay: Bool { state.preferences.autoplay }
-    func setAutoplay(_ on: Bool) { state.preferences.autoplay = on }
+    var handsFree: Bool { state.preferences.handsFree }
+    func setHandsFree(_ on: Bool) { state.preferences.handsFree = on }
 
     func setLanguage(_ id: String) { state.language = id }
     func setLevel(_ level: Level) { state.level = level }

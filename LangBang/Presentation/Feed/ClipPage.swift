@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// One clip page. A portrait clip fills the screen; a landscape clip sits at 16:9 in the upper
-/// middle on black, with the subtitle line centred under it. The bottom row and the progress line
-/// stay at the bottom edge either way.
+/// middle on black, with the subtitle line centred under it. The right rail stands at the right
+/// edge, the speaker's row sits just above the tab bar, and the progress line runs along the bar's
+/// top edge, either way.
 struct ClipPage: View {
+    @Environment(\.feedBottomInset) private var bottomInset
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let clip: Clip
@@ -15,7 +17,8 @@ struct ClipPage: View {
         let time = isActive ? (player?.time ?? 0) : 0
         GeometryReader { proxy in
             let landscapeHeight = proxy.size.width * 9 / 16
-            let landscapeTop = proxy.size.height * 0.23
+            // High enough that the right rail starts under the video, not over it.
+            let landscapeTop = proxy.size.height * 0.135
             ZStack(alignment: .top) {
                 ClipBackdrop(clip: clip)
                 if clip.isLandscape {
@@ -48,22 +51,38 @@ struct ClipPage: View {
 
                 if model.card == nil || !isActive {
                     SubtitleLine(model: model, page: page, clip: clip, time: time)
-                        .padding(.horizontal, 18)
+                        .padding(.leading, 18)
+                        .padding(.trailing, Self.railWidth)
                         .frame(maxWidth: .infinity, maxHeight: .infinity,
                                alignment: clip.isLandscape ? .top : .bottom)
                         .padding(.top, clip.isLandscape ? landscapeTop + landscapeHeight + 30 : 0)
-                        .padding(.bottom, clip.isLandscape ? 0 : 92)
-                    BottomRow(clip: clip, onMore: { onMore(clip) })
+                        .padding(.bottom, clip.isLandscape ? 0 : bottomInset + 40)
+                    BottomRow(clip: clip)
+                        .padding(.trailing, Self.railWidth)
                         .frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, 30)
+                        .padding(.bottom, bottomInset + 14)
+                    RightRail(model: model, page: page, clip: clip, isSlow: player?.isSlow ?? false,
+                              onMore: { onMore(clip) })
+                        .padding(.trailing, 10)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .padding(.bottom, bottomInset + 12)
                 }
                 ClipProgressLine(progress: clip.duration > 0 ? min(1, time / clip.duration) : 0)
                     .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, bottomInset)
             }
         }
         .ignoresSafeArea()
         .clipped()
+        // For UI tests: which page is in front, and whether it has counted yet.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(isActive ? "active-clip" : "clip-page")
+        .accessibilityLabel(page.id)
+        .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
     }
+
+    /// The room the right rail takes at the right edge.
+    static let railWidth: CGFloat = 72
 }
 
 /// Darkens the top for the bar and the lower half for the subtitles, so white text reads on any frame.
@@ -107,63 +126,25 @@ private struct ClipProgressLine: View {
     }
 }
 
-/// Who is speaking and the topic on the left; Banger and More on the right.
+/// Who is speaking and the topic, under the subtitles.
 private struct BottomRow: View {
     @Environment(AppModel.self) private var app
     let clip: Clip
-    let onMore: () -> Void
-    @State private var presses = 0
 
     var body: some View {
-        let hot = app.isBanger(clip.id)
         HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Text(clip.speaker)
-                    .lineLimit(1)
-                Text(app.library.topic(clip.topic)?.name ?? "")
-                    .opacity(0.62)
-                    .lineLimit(1)
-            }
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(LBColor.text.opacity(0.85))
-            .shadow(color: .black.opacity(0.6), radius: 8)
-            .accessibilityElement(children: .combine)
-
-            Spacer(minLength: 0)
-            Button {
-                presses += 1
-                if !hot { Haptics.tap() }
-                withAnimation(LBMotion.press) { app.toggleBanger(clip.id) }
-            } label: {
-                HStack(spacing: 6) {
-                    LBIcon.banger.image(20)
-                        .iconPress(.banger, trigger: presses)
-                    Text(clip.bangerCount(pressed: hot).formatted(.number.notation(.compactName)))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                }
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(hot ? LBColor.onAccent : LBColor.text)
-                .padding(.horizontal, 9)
-                .frame(minWidth: 40, minHeight: 40)
-                .background(hot ? LBColor.accent : LBColor.pillOnClip, in: Capsule())
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(hot ? "Banger, pressed" : "Banger")
-            .accessibilityIdentifier("banger")
-
-            Button(action: onMore) {
-                LBIcon.more.image(20)
-                    .foregroundStyle(LBColor.text)
-                    .frame(width: 40, height: 40)
-                    .background(LBColor.pillOnClip, in: Circle())
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel("More")
-            .accessibilityIdentifier("more")
+            Text(clip.speaker)
+                .lineLimit(1)
+            Text(app.library.topic(clip.topic)?.name ?? "")
+                .opacity(0.62)
+                .lineLimit(1)
         }
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(LBColor.text.opacity(0.85))
+        .shadow(color: .black.opacity(0.6), radius: 8)
+        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 20)
-        .padding(.trailing, 16)
     }
 }
 

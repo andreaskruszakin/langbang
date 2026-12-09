@@ -236,9 +236,11 @@ struct Preferences: Codable, Equatable {
     var subtitles: SubtitleMode?
     var slowByDefault = false
     var haptics = true
-    /// Hands-free: a clip plays once and the next comes by itself, and cards and the round end run
-    /// on their countdown. On from the first launch.
-    var autoplay = true
+    /// Hands-free: a clip plays once and the next comes by itself, and the round end runs its
+    /// countdown. Off until the learner turns it on; with it off a clip repeats until a swipe. The
+    /// first build stored an `autoplay` key that started on; it is left unread so every install
+    /// starts off.
+    var handsFree = false
 }
 
 extension Preferences {
@@ -251,7 +253,7 @@ extension Preferences {
         subtitles = try values.decodeIfPresent(SubtitleMode.self, forKey: .subtitles)
         slowByDefault = try values.decodeIfPresent(Bool.self, forKey: .slowByDefault) ?? slowByDefault
         haptics = try values.decodeIfPresent(Bool.self, forKey: .haptics) ?? haptics
-        autoplay = try values.decodeIfPresent(Bool.self, forKey: .autoplay) ?? autoplay
+        handsFree = try values.decodeIfPresent(Bool.self, forKey: .handsFree) ?? handsFree
     }
 }
 

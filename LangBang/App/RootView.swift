@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Onboarding on first run, then the feed. There is no tab bar: Your words opens from the words
-/// seen pill and holds Talk and Settings.
+/// Onboarding on first run, then the feed, Your words and Talk in the tab bar.
 struct RootView: View {
     @Environment(AppModel.self) private var app
 
@@ -20,21 +19,40 @@ struct RootView: View {
 private struct MainView: View {
     let app: AppModel
     @State private var feed: FeedViewModel?
-    @State private var showWords = LaunchOptions.current.openWords
 
     var body: some View {
         ZStack {
             LBColor.ink.ignoresSafeArea()
-            if let feed { FeedView(model: feed, onWords: { showWords = true }) }
+            if let feed { MainTabs(app: app, feed: feed) }
         }
         .onAppear {
             guard feed == nil else { return }
-            feed = FeedViewModel(app: app)
-            feed?.isVisible = !showWords
+            feed = FeedViewModel(app: app, visible: app.tab == .watch)
         }
-        .fullScreenCover(isPresented: $showWords) {
-            YourWordsView()
+    }
+}
+
+/// Watch, Words and Talk in the system tab bar. The feed plays only while Watch is in front, and
+/// hides the bar itself on the new-word card, the tests and the round end.
+private struct MainTabs: View {
+    @Bindable var app: AppModel
+    let feed: FeedViewModel
+
+    var body: some View {
+        TabView(selection: $app.tab) {
+            Tab("Watch", image: LBIcon.watch.name, value: AppModel.Tab.watch) {
+                FeedView(model: feed, onWords: { app.tab = .words })
+            }
+            Tab("Words", image: LBIcon.saved.name, value: AppModel.Tab.words) {
+                YourWordsView(app: app)
+            }
+            Tab("Talk", image: LBIcon.talk.name, value: AppModel.Tab.talk) {
+                TalkView()
+            }
         }
-        .onChange(of: showWords) { _, shown in feed?.isVisible = !shown }
+        // Words sits on paper, where a white tab would vanish.
+        .tint(app.tab == .words ? LBColor.paperInk : .white)
+        .background(LBColor.ink.ignoresSafeArea())
+        .onChange(of: app.tab) { _, tab in feed.isVisible = tab == .watch }
     }
 }

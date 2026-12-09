@@ -7,18 +7,18 @@ final class ProgressSettingsUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Onboarding to the feed with a goal of one round: travel picks food and Tokyo life, the first
-    /// clip that counts makes day one, and Progress shows the goal in rounds.
+    /// Onboarding to the feed with a goal of one round: travel picks food and Tokyo life, the feed
+    /// opening makes day one, and Progress shows the goal in rounds.
     func testOnboardingGoalCountsInRoundsAndDayOneCounts() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted"]
         app.launch()
         app.walkOnboarding(level: "level-fewWords", reason: "reason-travel", topics: ["food", "tokyo"], goal: "goal-1")
 
-        // Past the new-word cards, the opening clip plays; it counts once 80% of it has played.
+        // Past the new-word cards, the opening clip plays.
         let play = app.buttons["play-clip"]
         while play.waitForExistence(timeout: 2) { play.tap() }
-        XCTAssertTrue(app.descendants(matching: .any)["day-banner"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.descendants(matching: .any)["active-clip"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["level-pill"].tap()
         let streak = app.descendants(matching: .any)["streak-card"].firstMatch
         XCTAssertTrue(streak.waitForExistence(timeout: 3))

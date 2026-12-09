@@ -21,6 +21,9 @@ struct ClipFrame: View {
             }
         }
         .clipped()
+        // A filled frame overflows its box, and clipping only cuts the drawing: without this a
+        // card's frame caught taps meant for the filters above the grid.
+        .contentShape(Rectangle())
         .accessibilityHidden(true)
         .task(id: "\(url?.lastPathComponent ?? "")@\(seconds)") {
             guard let url else { return }

@@ -3,8 +3,9 @@ import SwiftUI
 /// The new-word card over the opening clip, drawn as a trading card: red frame, its number, its
 /// kind, the clip frame where the word is said, the word with its reading and meaning, three facts,
 /// its level and the "New word!" stamp. One sheen passes over it as it lands. A countdown hairline
-/// runs across the top while hands-free is on; at zero the next card comes or the clip starts.
-/// The hear button says the word again and restarts the countdown.
+/// runs across the top whatever hands-free says; at zero the next card comes or the clip starts. A
+/// finger on the card holds the countdown until it lifts. The hear button says the word again and
+/// restarts the countdown.
 struct NewWordCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,6 +18,8 @@ struct NewWordCard: View {
     /// Bumped by the hear button, so the countdown starts over.
     @State private var round = 0
     @State private var hears = 0
+    /// A finger is on the card: the countdown holds.
+    @State private var held = false
 
     private var word: Word? { app.library.words[wordID] }
     private var tokenIndex: Int? { clip.tokenIndex(of: wordID) }
@@ -30,6 +33,9 @@ struct NewWordCard: View {
                 .accessibilityHidden(true)
             if let word, let token {
                 card(word, token)
+                    .simultaneousGesture(DragGesture(minimumDistance: 0)
+                        .onChanged { _ in held = true }
+                        .onEnded { _ in held = false })
                     .padding(.top, 58)
                     .padding(.horizontal, 28)
                     .scaleEffect(shown || reduceMotion ? 1 : 0.92)
@@ -166,14 +172,19 @@ struct NewWordCard: View {
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(LBColor.accent, lineWidth: 5))
     }
 
-    /// Fills the hairline over the countdown, then moves on. Without hands-free the card waits for
-    /// "Play the clip".
+    /// Fills the hairline over the countdown in tenths of a second, standing still while the card
+    /// is held, then moves on.
     private func runCountdown() async {
-        guard app.autoplay else { return }
+        let tick = 0.1
+        var elapsed = 0.0
         countdown = 0
-        withAnimation(LBMotion.countdown(StudyRules.countdown)) { countdown = 1 }
-        try? await Task.sleep(for: .seconds(StudyRules.countdown))
-        guard !Task.isCancelled else { return }
+        while elapsed < StudyRules.countdown {
+            try? await Task.sleep(for: .seconds(tick))
+            guard !Task.isCancelled else { return }
+            if held { continue }
+            elapsed += tick
+            withAnimation(LBMotion.countdown(tick)) { countdown = min(1, elapsed / StudyRules.countdown) }
+        }
         model.nextCard()
     }
 }

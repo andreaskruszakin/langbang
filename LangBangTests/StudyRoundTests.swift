@@ -232,7 +232,7 @@ final class StudyRoundTests: XCTestCase {
         XCTAssertEqual(state.words["sushi"]?.number, 2)
         XCTAssertEqual(state.words["mizu"]?.level, 4)
         XCTAssertNil(state.words["mizu"]?.number)
-        XCTAssertTrue(state.preferences.autoplay)
+        XCTAssertFalse(state.preferences.handsFree)
 
         // Written back, the v0 keys are gone and the records stay.
         let encoder = JSONEncoder()
@@ -268,5 +268,17 @@ final class StudyRoundTests: XCTestCase {
         XCTAssertEqual(again.preferences.goal, .six)
         let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(state.preferences)) as? [String: Any])
         XCTAssertEqual(raw["goal"] as? Int, 6)
+    }
+
+    // MARK: Hands-free
+
+    /// The first build saved hands-free as on under `autoplay`. Clips now repeat until a swipe, so
+    /// that stored value is not carried over; a value saved under the new key is.
+    func testHandsFreeStartsOffEvenWhenTheFirstBuildSavedItOn() throws {
+        let old = #"{"topics":["food"],"preferences":{"autoplay":true}}"#
+        XCTAssertFalse(try JSONDecoder().decode(LearnerState.self, from: Data(old.utf8)).preferences.handsFree)
+        var state = LearnerState()
+        state.preferences.handsFree = true
+        XCTAssertTrue(try JSONDecoder().decode(LearnerState.self, from: JSONEncoder().encode(state)).preferences.handsFree)
     }
 }

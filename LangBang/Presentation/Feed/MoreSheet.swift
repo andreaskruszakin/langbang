@@ -34,14 +34,14 @@ struct MoreSheet: View {
 
     private var options: some View {
         VStack(spacing: 8) {
-            Toggle(isOn: Binding(get: { app.autoplay }, set: { model.setAutoplay($0) })) {
-                MoreLabel(icon: .auto, title: "Hands-free", detail: "Clips, cards and the round end move on by themselves")
+            Toggle(isOn: Binding(get: { app.handsFree }, set: { model.setHandsFree($0) })) {
+                MoreLabel(icon: .auto, title: "Hands-free", detail: "Clips play once and the next one comes by itself")
             }
             .tint(LBColor.paperInk)
             .padding(.horizontal, 14)
             .frame(minHeight: 62)
             .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .accessibilityIdentifier("more-autoplay")
+            .accessibilityIdentifier("more-hands-free")
 
             HStack(spacing: 8) {
                 LBIcon.subtitles.image(20)

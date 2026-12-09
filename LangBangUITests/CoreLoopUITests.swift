@@ -7,8 +7,9 @@ final class CoreLoopUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// One round from end to end with hands-free on: the cards, the clips playing on by themselves,
-    /// five tests answered, and the round end handing over to the next round's card.
+    /// One round from end to end as the app starts, hands-free off: the cards, each clip repeating
+    /// until it has counted and the test swipes on, five tests answered, and the round end waiting
+    /// for its button, which hands over to the next round's card.
     func testAWholeRound() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seed", "7"]
@@ -16,25 +17,63 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
         playPastCards(app)
 
-        // Eleven clips play through, a few seconds each, and the tests take over.
-        XCTAssertTrue(app.descendants(matching: .any)["test-page"].firstMatch.waitForExistence(timeout: 150))
+        // Each clip repeats until a swipe; swipe once it has counted, until the tests take over.
+        // The tests page loads below the last clip before it is in front, so go by the clip in front.
+        let tests = app.descendants(matching: .any)["test-page"].firstMatch
+        let front = app.descendants(matching: .any)["active-clip"].firstMatch
+        let counted = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'active-clip' AND value == 'counted'")).firstMatch
+        var swipes = 0
+        while front.exists, swipes < 20 {
+            XCTAssertTrue(counted.waitForExistence(timeout: 30), "Clip \(swipes + 1) never counted")
+            app.swipeUp()
+            swipes += 1
+            _ = counted.waitForNonExistence(timeout: 3)
+        }
+        XCTAssertTrue(tests.waitForExistence(timeout: 5), "No tests after \(swipes) clips")
+
         let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
+        let result = app.descendants(matching: .any)["test-result"].firstMatch
+        // The sheet of the test before slides out with its answers disabled; tap the new one.
+        let open = app.buttons.matching(NSPredicate(format: "identifier == 'answer-0' AND enabled == true")).firstMatch
         var answered = 0
         while !roundEnd.exists, answered < 5 {
-            let first = app.buttons["answer-0"]
-            XCTAssertTrue(first.waitForExistence(timeout: 5))
-            first.tap()
-            let result = app.descendants(matching: .any)["test-result"].firstMatch
-            XCTAssertTrue(result.waitForExistence(timeout: 2))
+            XCTAssertTrue(open.waitForExistence(timeout: 5), "No open answer on test \(answered + 1)")
+            open.tap()
+            XCTAssertTrue(result.waitForExistence(timeout: 3), "No result on test \(answered + 1)")
             answered += 1
             // The next test comes 1.5 seconds after the answer.
             _ = result.waitForNonExistence(timeout: 4)
         }
         XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["round-score"].label.hasSuffix("of \(answered) right"), app.staticTexts["round-score"].label)
+        // With hands-free off the round end waits for its button.
+        XCTAssertFalse(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 7))
         app.buttons["next-word"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5)
-            || app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'")).firstMatch.waitForExistence(timeout: 5))
+            || app.descendants(matching: .any)["active-clip"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// Hands-free starts off; turned on in the More sheet, the clip plays once and the next one
+    /// comes by itself.
+    func testHandsFreeFromMoreMovesOnByItself() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
+        app.launch()
+        let active = app.descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(active.waitForExistence(timeout: 5))
+        let first = active.label
+        onScreen(app, "more").tap()
+        let handsFree = app.switches["more-hands-free"]
+        XCTAssertTrue(handsFree.waitForExistence(timeout: 3))
+        XCTAssertEqual(handsFree.value as? String, "0", "Hands-free should start off")
+        // The switch itself sits at the row's right end.
+        handsFree.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(handsFree.value as? String, "1")
+        app.swipeDown(velocity: .fast)
+        let moved = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'active-clip' AND label != %@", first)).firstMatch
+        XCTAssertTrue(moved.waitForExistence(timeout: 30), "The clip never moved on by itself")
     }
 
     func testSubtitleModesFromMore() {
@@ -70,8 +109,9 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertEqual(know.label, "You know this one")
     }
 
-    /// Your words opens from the words seen pill, filters by level, and holds Talk and Settings.
-    func testYourWordsFiltersAndOpensTalk() {
+    /// The words seen pill opens the Words tab: Your words filters by level, a card opens the
+    /// dictionary, Settings sits in its header, and the bar reaches Talk and back to Watch.
+    func testWordsTabFiltersAndHoldsSettings() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords", "-jump", "clip"]
         app.launch()
@@ -85,16 +125,32 @@ final class CoreLoopUITests: XCTestCase {
         let all = cards.count
         XCTAssertGreaterThan(all, 0)
         app.buttons["filter-Top level"].tap()
-        XCTAssertLessThan(cards.count, all)
+        XCTAssertTrue(settles(cards) { $0 < all }, "Top level shows every word")
+        let top = cards.count
         app.buttons["filter-All"].tap()
+        // The grid is lazy, so All shows more cards than Top level, not always the first count.
+        XCTAssertTrue(settles(cards) { $0 > top }, "All shows no more than Top level")
         cards.firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["dictionary"].firstMatch.waitForExistence(timeout: 3))
+        // The dictionary's first tab; the sheet over Words keeps the grid's identifier.
+        XCTAssertTrue(app.buttons["Meaning"].waitForExistence(timeout: 3))
         app.swipeDown(velocity: .fast)
-        app.buttons["open-talk"].tap()
-        XCTAssertTrue(app.buttons["talk-button"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Meaning"].waitForNonExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["open-talk"].exists, "Talk is a tab now, not a header button")
+        let settings = app.buttons["open-settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 3))
+        settings.tap()
+        XCTAssertTrue(app.buttons["settings-goal"].waitForExistence(timeout: 3))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons["close-words"].tap()
+        app.tabBars.buttons["Talk"].tap()
+        XCTAssertTrue(app.buttons["talk-button"].waitForExistence(timeout: 3))
+        app.tabBars.buttons["Watch"].tap()
         XCTAssertTrue(seen.waitForExistence(timeout: 3))
+    }
+
+    /// Waits for a filtered grid to hold the count it should, so the next tap lands on settled cards.
+    private func settles(_ query: XCUIElementQuery, _ holds: @escaping (Int) -> Bool) -> Bool {
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in holds(query.count) }, object: nil)
+        return XCTWaiter.wait(for: [done], timeout: 3) == .completed
     }
 
     /// Taps "Play the clip" until every card of the opening clip is done.

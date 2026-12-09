@@ -65,8 +65,20 @@ final class FeedViewModel {
     }
     /// "Too fast. That one didn't count." over the feed, cleared by the view after it shows.
     var notice: String?
-    /// The feed is on screen. Covered by Your words or a sheet, nothing plays.
-    var isVisible = true { didSet { syncPlayback() } }
+    /// The feed is on screen. Behind another tab or a sheet, nothing plays, and the page in front
+    /// counts as viewed (and a card collects its word) only once the feed shows.
+    var isVisible = true {
+        didSet {
+            guard isVisible, !oldValue else { return syncPlayback() }
+            reportViewed()
+            if let pending = pendingStart, pending == activeID, let page = activePage, let player = player(for: page) {
+                pendingStart = nil
+                start(page, player)
+            } else {
+                syncPlayback()
+            }
+        }
+    }
 
     private let app: AppModel
     @ObservationIgnored private var players: [String: ClipPlayer] = [:]
@@ -76,11 +88,15 @@ final class FeedViewModel {
     /// closes or the view settles, and one visit must count once toward today's clips.
     @ObservationIgnored private var lastViewed: String?
     @ObservationIgnored private var didApplyLaunchOptions = false
+    /// The page that was due to start while the feed was out of sight.
+    @ObservationIgnored private var pendingStart: String?
     /// `-freezeAt` holds the first frame still until the learner scrolls.
     @ObservationIgnored private var holdingFrame = false
 
-    init(app: AppModel) {
+    /// `visible` is false when the app opens on another tab, so nothing counts until Watch shows.
+    init(app: AppModel, visible: Bool = true) {
         self.app = app
+        isVisible = visible
         generator = SeededGenerator(seed: app.options.seed ?? UInt64(Date.now.timeIntervalSince1970))
         subtitleMode = app.subtitleDefault
         restart()
@@ -89,6 +105,13 @@ final class FeedViewModel {
 
     var activeIndex: Int? { pages.firstIndex { $0.id == activeID } }
     var activePage: Page? { activeIndex.map { pages[$0] } }
+
+    /// The tab bar steps aside on the new-word card, the tests and the round end, and comes back
+    /// with the next clip.
+    var hidesTabBar: Bool {
+        guard let page = activePage else { return false }
+        return card != nil || page.clip == nil
+    }
 
     /// The word whose new-word card is showing over the opening clip.
     var card: String? {
@@ -140,6 +163,9 @@ final class FeedViewModel {
               let url = app.library.videoURL(for: clip) else { return nil }
         let player = ClipPlayer(url: url, muted: app.options.muted)
         player.onFinish = { [weak self] in self?.clipFinished(page.id) }
+        if let clip = page.clip {
+            player.onMark = { [weak self] in self?.count(clip, pageID: page.id) }
+        }
         players[page.id] = player
         return player
     }
@@ -155,7 +181,7 @@ final class FeedViewModel {
         activate(newID)
     }
 
-    /// Moves the feed to the next page, the way autoplay and the countdowns do. The view's
+    /// Moves the feed to the next page, the way hands-free and the countdowns do. The view's
     /// `onChange` of `activeID` then runs `activeChanged`, as it does for a swipe.
     func advance() {
         guard let index = activeIndex, index + 1 < pages.count else { return }
@@ -167,10 +193,7 @@ final class FeedViewModel {
         guard let id, let index = pages.firstIndex(where: { $0.id == id }) else { return }
         let page = pages[index]
         if page.kind == .tests { beginTests() }
-        if let clip = page.clip, lastViewed != id {
-            lastViewed = id
-            app.events.log(.clipView(clip: clip.id))
-        }
+        reportViewed()
         players = players.filter { isNear($0.key) }
         guard let player = player(for: page) else { return }
         if !didApplyLaunchOptions {
@@ -187,16 +210,28 @@ final class FeedViewModel {
     /// Plays the page's clip: a test plays its clip once and holds the last frame; a card holds
     /// the frame where its word is said until the card is done.
     private func start(_ page: Page, _ player: ClipPlayer) {
-        guard isVisible, dictionary == nil else { return }
+        guard isVisible else {
+            pendingStart = page.id
+            return
+        }
+        guard dictionary == nil else { return }
         if let word = card, let clip = page.clip {
             showCard(word, in: clip, player)
             return
         }
         if page.kind == .tests {
-            player.restart(plays: 1)
+            player.restart(repeats: false)
             return
         }
-        player.restart(slow: app.slowByDefault, plays: app.autoplay ? 1 : 2)
+        player.restart(slow: app.slowByDefault, repeats: !app.handsFree)
+    }
+
+    /// Logs the page in front as viewed, once per visit and only while the feed shows: that is
+    /// what counts today's clips and marks a new day.
+    private func reportViewed() {
+        guard isVisible, let page = activePage, let clip = page.clip, lastViewed != page.id else { return }
+        lastViewed = page.id
+        app.events.log(.clipView(clip: clip.id))
     }
 
     private func syncPlayback() {
@@ -210,15 +245,27 @@ final class FeedViewModel {
 
     // MARK: What counts
 
-    /// A clip played to its end. With autoplay on, the feed moves on.
+    /// A clip played to its end with hands-free on: the feed moves on.
     private func clipFinished(_ pageID: String) {
-        guard pageID == activeID, activePage?.clip != nil, app.autoplay, dictionary == nil else { return }
+        guard pageID == activeID, activePage?.clip != nil, app.handsFree, dictionary == nil else { return }
         advance()
     }
 
-    /// The learner left a clip. It counts at 80% of its length, once per round; sooner, it gives no
-    /// EXP and comes back two pages later, once. A clip skipped on the way into the tests has no page
-    /// left to come back on, so it stays missed.
+    /// Whether the clip has counted in this round.
+    func isCounted(_ clip: Clip) -> Bool { round?.counted.contains(clip) ?? false }
+
+    /// A clip counts the first time it reaches 80% of its length, once per round, however often it
+    /// repeats after that: it joins the round's counted clips and gives its EXP.
+    private func count(_ clip: Clip, pageID: String) {
+        guard pageID == activeID, card == nil, var round, !round.counted.contains(clip) else { return }
+        round.counted.append(clip)
+        self.round = round
+        app.countClip(clip)
+    }
+
+    /// The learner left a clip. One that never reached 80% gives no EXP and comes back two pages
+    /// later, once. A clip skipped on the way into the tests has no page left to come back on, so it
+    /// stays missed.
     private func leave(_ clip: Clip, pageID: String) {
         guard let player = players[pageID], var round, !round.counted.contains(clip) else { return }
         if StudyRules.counts(stayed: player.furthest, duration: clip.duration) {
@@ -256,7 +303,7 @@ final class FeedViewModel {
         if let next = round.cardsLeft.first {
             showCard(next, in: opening, player)
         } else {
-            player.restart(slow: app.slowByDefault, plays: app.autoplay ? 1 : 2)
+            player.restart(slow: app.slowByDefault, repeats: !app.handsFree)
         }
     }
 
@@ -308,7 +355,7 @@ final class FeedViewModel {
         guard round.testIndex < round.tests.count else { return finishTests() }
         if let activeID {
             players[activeID] = nil
-            if let page = activePage, let player = player(for: page) { player.restart(plays: 1) }
+            if let page = activePage, let player = player(for: page) { player.restart(repeats: false) }
         }
     }
 
@@ -359,13 +406,20 @@ final class FeedViewModel {
     func replay(_ page: Page) {
         guard let clip = page.clip else { return }
         app.events.log(.replay(clip: clip.id))
-        players[page.id]?.restart(plays: app.autoplay ? 1 : 2)
+        players[page.id]?.restart(repeats: !app.handsFree)
     }
 
     func slow(_ page: Page) {
         guard let clip = page.clip else { return }
         app.events.log(.slow(clip: clip.id))
-        players[page.id]?.restart(slow: true, plays: app.autoplay ? 1 : 2)
+        players[page.id]?.restart(slow: true, repeats: !app.handsFree)
+    }
+
+    /// The rail's subtitles button: all rows, Japanese only, off, and round again.
+    func cycleSubtitles() {
+        let modes = SubtitleMode.allCases
+        let index = modes.firstIndex(of: subtitleMode) ?? 0
+        setSubtitles(modes[(index + 1) % modes.count])
     }
 
     func setSubtitles(_ mode: SubtitleMode) {
@@ -373,9 +427,11 @@ final class FeedViewModel {
         app.events.log(.subtitleMode(mode.rawValue))
     }
 
-    func setAutoplay(_ on: Bool) {
-        app.setAutoplay(on)
-        app.events.log(.autoplay(on))
+    func setHandsFree(_ on: Bool) {
+        app.setHandsFree(on)
+        app.events.log(.handsFree(on))
+        // The clip on screen follows the switch from its next end.
+        if let activeID, activePage?.clip != nil { players[activeID]?.repeats = !on }
     }
 
     func logShare(_ clip: Clip) { app.events.log(.share(clip: clip.id)) }

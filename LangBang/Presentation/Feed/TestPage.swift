@@ -37,6 +37,7 @@ struct TestPage: View {
         }
         .ignoresSafeArea()
         .clipped()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("test-page")
     }
 }
