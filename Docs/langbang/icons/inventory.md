@@ -49,6 +49,29 @@ that still draw them.
 | Level up (`levelup`) | Level-up pop | A word moved up one level |
 | More | Feed bottom row | Opens the More sheet |
 
+## Word cards (09-12-2026)
+
+The card suits (`food`, `place`, `thing`; Feeling, Doing, Describing and Time borrow `crush`,
+`quick`, `anime` and `session`), the status icons `st1` to `st4`, and one drawing per word as
+`w_<word id>`. `cards-sheet.png` shows them all at 128pt and 46pt, drawn by `sheet.mjs`.
+
+| Drawing | Word | What it shows |
+|---|---|---|
+| `w_oishii` | 美味しい | A face licking its lips |
+| `w_saikou` | 最高 | A peak with a flag |
+| `w_karaage` | 唐揚げ | A drumstick with a bite out |
+| `w_kuukan` | 空間 | A cube |
+| `w_taberu` | 食べる | A mouth and a morsel |
+| `w_shiomusubi` | 塩むすび | A rice ball with salt |
+| `w_akogare` | 憧れ | A heart on a string |
+| `w_gohan` | ご飯 | A steaming bowl |
+| `w_umai` | うまい | A fork with a sparkle |
+| `w_reshipi` | レシピ | A recipe card with a folded corner |
+| `w_madamada` | まだまだ | An hourglass with sand still on top |
+| `w_tonikaku` | とにかく | An arrow that hops a block |
+
+`thing` was a gem block and read as the Rare gem (`st2`), so it is a luggage tag now.
+
 ## Keep as SF Symbols
 
 | Symbol | Where | Why keep it |

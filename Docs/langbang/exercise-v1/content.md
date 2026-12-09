@@ -54,6 +54,15 @@ All of them are additions. Nothing the app on `main` already decodes was renamed
   `adverb, noun` became `noun, adverb`. `suru verb` stays for a verb whose lemma ends in する
   (覚醒する); `noun, suru verb` is a noun that takes する (収録).
 
+- `cardKind` (on every word a card can show): `food`, `place`, `thing`, `feeling`, `doing`,
+  `describing` or `time`. Set by `scripts/content/cards.py` on every build. Verbs are `doing`;
+  adjectives, adverbs, pre-nouns and conjunctions are `describing`; interjections are `feeling`;
+  nouns and pronouns are set by hand from their meaning. Particles, the copula, auxiliaries and
+  names have no card and no kind.
+- `art` (optional): the word's own drawing, an icon name without its `icon-` prefix (`w_oishii`).
+  The drawings are pen code in `Docs/langbang/icons/picker.html`, exported by `build.mjs`. A word
+  without one shows its kind's drawing.
+
 `study.json` (new):
 
 ```json
@@ -100,7 +109,20 @@ python3 scripts/content/check_rounds.py    # plays study rounds on the bundle (-
 It checks the keys the app already decodes, romaji and gloss on every word token (gloss 14
 characters at most), every form, `definitionJa` and a kanji entry for every kanji in every lemma,
 `width` and `height` against `ffprobe`, sound in every mp4, durations, line ranges, `pos` against
-the list above, credits and licences, and the placement words.
+the list above, credits and licences, the placement words, a `cardKind` from the seven on every
+card word, and an imageset in `Assets.xcassets/Icons` for every `art`.
+
+## How to add a word's drawing
+
+1. Draw it as `ICONS.w_<word id>` in the `<script id="glyphs">` block of
+   `Docs/langbang/icons/picker.html`, in the hand of `w_oishii`, `w_karaage` and `w_gohan`: one bold
+   filled shape with one or two cut-outs, to the edge of the 24 grid, no text, no faces of real
+   people.
+2. `node Docs/langbang/icons/build.mjs` exports it. `git status` should show only the new files and
+   `picker.html`.
+3. `PLAYWRIGHT=<path to node_modules/playwright> node Docs/langbang/icons/sheet.mjs` redraws
+   `cards-sheet.png`. Look at the 46pt column: a drawing that does not read there is left out.
+4. Add the word id to `ART` in `scripts/content/cards.py`, rebuild and run the checks.
 
 `check_rounds.py` follows "How the study flow works" in PLAN.md, with the opening rule below in
 place of the plan's, and a learner who stays for every clip and answers every test right. For the
@@ -218,5 +240,7 @@ native speaker. Entries a native speaker should look at first:
 - real-30: ちっちゃい is written `chitchai` (Hepburn for っち), which reads oddly to some learners.
 - Frequency bands for the new words are estimates, made so that everyday words (かわいい, すごい,
   大丈夫, だめ, いただきます) sit in band 1. A real frequency list should replace them.
+- `cardKind` on nouns and pronouns was set by hand by a model. A few are judgment calls: 夢 and
+  雰囲気 are `feeling`, 終電 and お兄ちゃん are `thing`, 一番 and 至高 are `describing`.
 - Glosses for fillers and sentence-end particles (`(you know)`, `(you see)`, `(right?)`) are one
   reading among several.
