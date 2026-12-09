@@ -1,5 +1,19 @@
 # Changelog
 
+## 09-12-2026, word cards: B is picked, the card icons are in the app's assets, and the build is split
+
+Andreas on version 4: "I think B is great, lets continue". Docs and assets only, no Swift.
+
+- `Docs/langbang/exercise-v1/CARDS.md` records the pick (a big drawing, no panel) and gains "The
+  build": three pieces, who owns which files, and the new optional keys (`cardKind`, `art`,
+  `pitch`, the kanji details, a line's `grammar`).
+- The three suits, the four status icons and the eight word drawings moved from
+  `Docs/langbang/exercise-v1/cards-icons.js` into `Docs/langbang/icons/picker.html`, and
+  `build.mjs` exported them to `LangBang/Resources/Assets.xcassets/Icons` as `icon-food`,
+  `icon-place`, `icon-thing`, `icon-st1` to `icon-st4` and `icon-w_<word id>`. A word drawing keeps
+  the whole 24 grid (`ART_BOX`), because the usual crop clipped the drumstick.
+- `STUDY-FLOW-AUDIT.md` says where each gap now stands.
+
 ## 09-12-2026, word cards version 4: a card that turns like a card, and stamped drawings
 
 Andreas on version 3: "the flip animation still sucks and I think the icons could be embossed on

@@ -73,9 +73,10 @@ sit in the app.
 | 6 | App child | "Unique words seen" under the level bar |
 | 7 | Nobody yet | Wait for Andreas |
 
-The app work goes out with the card game in `CARDS.md`, as one build. Andreas picked how a card's
-status works on 09-12-2026 (earned). The build waits on his pick of what a card shows in place of a
-photo, and on the shader research.
+Gaps 1 and 2 are closed in the content (65 clips, the first three rounds teach 美味しい, 食べる and
+うまい). Andreas picked how a card's status works (earned) and what a card shows (B, a big drawing)
+on 09-12-2026, and the shader research is in. The app work goes out in the three pieces listed
+under "The build" in `CARDS.md`: gap 3 with the card game, gaps 1, 4, 5 and 6 after it.
 
 ## Read this way
 
