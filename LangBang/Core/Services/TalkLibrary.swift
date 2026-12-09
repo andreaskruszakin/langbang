@@ -1,6 +1,7 @@
 import Foundation
 
-/// Real people talking, one short clip per language, for the welcome screen.
+/// Real people talking, one short clip per language. Onboarding v1 played them on its welcome
+/// screen; since v2 no screen shows them, and they stay credited while the bundle carries them.
 /// Freely licensed footage from Wikimedia Commons, listed with its author and licence in `talk.json`
 /// and credited on the Sources screen.
 struct TalkClip: Decodable, Identifiable, Hashable {

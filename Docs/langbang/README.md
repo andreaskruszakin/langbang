@@ -1,40 +1,55 @@
 # LangBang v0
 
-A vertical feed of short Japanese clips, one spoken sentence each. Watching is the lesson: the clip
-plays, loops once and waits. One word per clip is new to you and carries a red underline. Tap any
-word and the clip pauses under a word card. Save the word, and it comes back inside a later clip.
-Let it pass that time and it counts as caught.
+A vertical feed of short Japanese clips, one spoken sentence each, played as rounds. A round opens
+on a clip with a word you don't know yet: a trading card shows that word first, then the clip
+plays, then ten clips built from words you are learning, then five quick checks on what they
+meant. Every word has a level from 1 to 4, and a right answer moves it up one. Clips, right
+answers and finished rounds earn EXP toward the level in the top bar.
 
 The guiding note behind it lives in agent-config: `work/job-search/migaku/2026-12-08-langbang-guiding-note.md`.
 
-![Core loop](core-loop.gif)
+![The v0 loop, before rounds. A new recording waits for a Mac.](core-loop.gif)
 
 ## What's in it
 
-- **Onboarding.** Welcome, language (Japanese live, nine more marked "Soon"), how much you know,
-  why you're learning, topics, a daily goal, your plan read back, a reminder offer, and a try-it
-  step where the first tap on a word happens on a real clip.
-- **Progress.** Top of Saved: days in a row with this week as a strip, today against the daily
-  goal, and words you know, words saved and minutes listened. Tap it for every day on a calendar.
-  The first clip of a new day drops a banner that stamps today red. A missed day starts a new
-  count; nothing threatens it.
-- **Settings.** The gear on Saved: language, level, topics, daily goal, a daily reminder,
-  subtitles and speed a clip starts with, haptics, Sources, reset progress, version.
-- **Feed.** Paging clips, timed subtitles with the spoken word lit, furigana, the new-word underline,
-  a ring on a word you saved earlier, and the right rail: topic, replay, 0.75x, subtitles
-  (JP, JP+EN, off), save the line, share.
-- **Word card.** Reading, play the word, play it in the clip, meaning in this sentence, dictionary
-  meaning and part of speech, how common it is, the line it came from, one more example, the
-  sentence's shape, Save and "I know this".
-- **Saved.** Caught, words and lines up top, every word with its sentence and status, tap to replay.
-- **Sources.** Credits, the placeholder rule, and the local event log.
+- **Onboarding.** Thirteen steps on paper, in the cheeky voice of `exercise-v1/ONBOARDING.md`:
+  Hello ("Language learning with benefits", real words drifting behind it), language (Japanese
+  live, the rest "Soon"), level, Check (up to six words, stopping at the first miss), why, good
+  news with two reviews, topics, how many rounds a day, a short build-up, the curve of what that
+  adds up to, reviews, a reminder shown on a lock screen before the phone asks, and Ready, which
+  turns your first word's card over and opens the feed on it. The reviews, rating and learner count
+  are made up for the demo, and Sources says so.
+- **Feed.** Paging clips, portrait full screen and landscape at 16:9 in the upper half. The top bar
+  has the topic, your level with its EXP ring, and words seen. Each word in the subtitle line is a
+  column: romaji, the word, its level mark, its meaning, with the English line under them. Below
+  sit the speaker, the topic, Banger (the like button) and More. Hands-free is on by default: a
+  clip plays once and the next comes by itself.
+- **New-word card.** A trading card over the opening clip, frozen where the word is said: its
+  number, kind, reading, meaning, form, three facts and its level. It says the word once and
+  counts down five seconds.
+- **Tests.** Five per round, on a paper sheet under the clip's sentence with the tested word lit.
+  Four answers, green for right, red for a wrong pick, and the word's new level.
+- **Round end.** The score, the words that moved up fanned out as cards, and a countdown to the
+  next round.
+- **Dictionary.** Tap any word. A paper sheet with the clip's line on top and four tabs: Meaning,
+  日本語, Kanji and Grammar, and "I know this word".
+- **More.** Hands-free, subtitles (all rows, Japanese only, off), replay, slower, share, report.
+- **Your words.** Every word met, as cards in a grid with filters New, Learning and Top level.
+  Opens from the words seen pill. Talk and Settings are in its header.
+- **Progress.** From the level pill or Settings: days in a row, today's rounds against the daily goal,
+  words seen, and the sticker shelf.
+- **Settings.** Language, level, topics, daily goal, a reminder, hands-free, subtitles and speed,
+  haptics, your progress, Sources, reset progress, version.
+- **Sources.** Credits, the round rules, what a model wrote, and the local event log.
 
 ## What is a placeholder
 
-- `LangBang/Domain/ReturnRule.swift`: a saved word comes back two clips later, a tap means still
-  learning, no tap means caught. Lucas's mechanics replace it.
-- `SentenceShapeStrip`: the sentence as coloured blocks. Labelled "Placeholder" on the card.
-- Frequency bands and dictionary entries are hand-written for the 59 sample words.
+- The round's numbers (ten clips, five tests, four levels, the EXP amounts) are the plan's
+  placeholders, not a tested scheduler. They live in `StudyRules` and `Exp` in
+  `LangBang/Domain/StudyRound.swift`.
+- The Banger count on a clip is made up from the clip's id. There is no backend to count likes.
+- Frequency bands and dictionary entries are hand-written for the sample words. The Japanese
+  definitions, kanji and grammar notes are written by a model.
 
 ## Build and run (Mac)
 
@@ -44,9 +59,16 @@ xcodebuild test -project LangBang.xcodeproj -scheme LangBang \
   -destination "platform=iOS Simulator,name=LangBang iPhone 17 Pro" CODE_SIGNING_ALLOWED=NO
 ```
 
-Launch arguments (`LangBang/App/LaunchOptions.swift`): `-reset`, `-topics food,tokyo`, `-seedSaved`,
-`-tab saved`, `-openCard`, `-freezeAt 2.05`, `-muted`, `-onboardingStep 0...8`, `-triedWord`,
-`-seedDays 4`, `-settings`, `-days`.
+Launch arguments (`LangBang/App/LaunchOptions.swift` lists them all): `-reset`, `-topics food,tokyo`,
+`-seedWords`, `-words`, `-talk`, `-settings`, `-progress`, `-days`, `-jump clip|landscape|tests|end`,
+`-dictionary`, `-seed 7`, `-freezeAt 2.05`, `-muted`, `-onboardingStep 0...12`,
+`-seedDays 4`.
+
+The round engine has its own tests that run without Xcode, on any machine with Swift:
+
+```sh
+swift test                                # LangBang/Domain and LangBang/Core/Models against LangBangTests/Fixtures
+```
 
 Bundle id `com.andreaskruszakin.LangBang`. It links no packages: no Supabase, no RevenueCat.
 Everything is stored on the device in `Application Support/learner.json`, and events go to

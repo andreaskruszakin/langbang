@@ -1,71 +1,60 @@
 import XCTest
 
-/// The plan-making onboarding, the first day it counts, and Settings that survive a relaunch.
+/// The first day counting against the goal picked in onboarding, and Settings that survive a
+/// relaunch.
 final class ProgressSettingsUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    /// Every onboarding step to the feed: the reason picks the topics, the goal reaches the plan,
-    /// the first clip counts as day one, and Saved shows it against the goal.
-    func testOnboardingMakesAPlanAndCountsDayOne() {
+    /// Onboarding to the feed with a goal of one round: travel picks food and Tokyo life, the feed
+    /// opening makes day one, and Progress shows the goal in rounds.
+    func testOnboardingGoalCountsInRoundsAndDayOneCounts() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted"]
         app.launch()
-        app.buttons["get-started"].tap()
-        app.buttons["continue"].tap()
-        app.buttons["level-some"].tap()
-        app.buttons["continue"].tap()
-        app.buttons["reason-travel"].tap()
-        app.buttons["continue"].tap()
-        // Travel starts the learner on food and Tokyo life, now that Tokyo has real people in it.
-        XCTAssertTrue(app.buttons["topic-food"].isSelected)
-        XCTAssertTrue(app.buttons["topic-tokyo"].isSelected)
-        app.buttons["continue"].tap()
-        app.buttons["goal-10"].tap()
-        app.buttons["continue"].tap()
-        let plan = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "10 clips of Japanese a day"))
-        XCTAssertTrue(plan.firstMatch.waitForExistence(timeout: 2))
-        app.buttons["commit"].tap()
-        XCTAssertTrue(app.buttons["remind-me"].waitForExistence(timeout: 2))
-        app.buttons["skip-reminder"].tap()
-        app.buttons["try-word"].tap()
-        app.buttons["start"].tap()
+        app.walkOnboarding(level: "level-fewWords", reason: "reason-travel", topics: ["food", "tokyo"], goal: "goal-1")
 
-        XCTAssertTrue(app.descendants(matching: .any)["day-banner"].firstMatch.waitForExistence(timeout: 5))
-        app.tabBars.buttons["Saved"].tap()
+        // Past the new-word cards, the opening clip plays.
+        let play = app.buttons["play-clip"]
+        while play.waitForExistence(timeout: 2) { play.tap() }
+        XCTAssertTrue(app.descendants(matching: .any)["active-clip"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["level-pill"].tap()
         let streak = app.descendants(matching: .any)["streak-card"].firstMatch
         XCTAssertTrue(streak.waitForExistence(timeout: 3))
         XCTAssertTrue(streak.label.contains("Day one"), streak.label)
-        // One clip started, counted once.
-        XCTAssertTrue(streak.label.contains("1 of 10 clips today"), streak.label)
+        // A clip watched makes the day, and the goal still waits on a whole round.
+        XCTAssertTrue(streak.label.contains("Today's goal is 1 round"), streak.label)
     }
 
     /// Change the daily goal and the subtitle default, relaunch, and both are still set.
     func testSettingsPersistAfterRelaunch() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-tab", "saved"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-settings"]
         app.launch()
-        // Opening on Saved starts no clip on screen, so today hasn't counted.
+        // Opening on Settings plays no clip to the end, so today hasn't counted.
+        let progress = app.buttons["settings-progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        progress.tap()
         let streak = app.descendants(matching: .any)["streak-card"].firstMatch
-        XCTAssertTrue(streak.waitForExistence(timeout: 5))
+        XCTAssertTrue(streak.waitForExistence(timeout: 3))
         XCTAssertTrue(streak.label.contains("No days yet"), streak.label)
-        app.buttons["settings"].firstMatch.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         let goal = app.buttons["settings-goal"]
         XCTAssertTrue(goal.waitForExistence(timeout: 3))
         goal.tap()
-        app.buttons["goal-50"].tap()
+        app.buttons["goal-6"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(goal.waitForExistence(timeout: 3))
-        XCTAssertTrue(goal.label.contains("50 clips"), goal.label)
+        XCTAssertTrue(goal.label.contains("6 rounds"), goal.label)
         app.buttons["settings-subtitles-Off"].tap()
         XCTAssertTrue(app.buttons["settings-subtitles-Off"].isSelected)
 
         app.terminate()
-        app.launchArguments = ["-muted", "-tab", "saved", "-settings"]
+        app.launchArguments = ["-muted", "-settings"]
         app.launch()
         XCTAssertTrue(app.buttons["settings-goal"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["settings-goal"].label.contains("50 clips"), app.buttons["settings-goal"].label)
+        XCTAssertTrue(app.buttons["settings-goal"].label.contains("6 rounds"), app.buttons["settings-goal"].label)
         XCTAssertTrue(app.buttons["settings-subtitles-Off"].isSelected)
     }
 
@@ -77,7 +66,7 @@ final class ProgressSettingsUITests: XCTestCase {
         let sticker = app.descendants(matching: .any)["sticker-threeDays"].firstMatch
         XCTAssertTrue(sticker.waitForExistence(timeout: 8))
         XCTAssertTrue(sticker.label.contains("Not a quitter"), sticker.label)
-        app.tabBars.buttons["Saved"].tap()
+        app.buttons["level-pill"].tap()
         let earned = app.descendants(matching: .any)["shelf-threeDays"].firstMatch
         XCTAssertTrue(earned.waitForExistence(timeout: 3))
         XCTAssertTrue(earned.label.contains("earned"), earned.label)

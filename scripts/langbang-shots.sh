@@ -25,20 +25,37 @@ shot() { # name, wait seconds, launch args...
   xcrun simctl io "$UDID" screenshot "$OUT/$name.png" >/dev/null 2>&1
   echo "$OUT/$name.png"
 }
-shot 01-welcome 3 -reset -muted
-shot 01b-language 3 -reset -muted -onboardingStep 1
-shot 01c-level 3 -reset -muted -onboardingStep 2
-shot 01d-why 3 -reset -muted -onboardingStep 3
-shot 01e-topics 3 -reset -muted -onboardingStep 4
-shot 01f-goal 3 -reset -muted -onboardingStep 5
-shot 01g-plan 3 -reset -muted -onboardingStep 6
-shot 01h-reminder 3 -reset -muted -onboardingStep 7
-shot 01i-try-it 4 -reset -muted -onboardingStep 8 -triedWord
-shot 02-feed 5 -reset -muted -topics food,anime -freezeAt 2.05
-shot 02b-new-day 1.6 -reset -muted -topics food,anime -freezeAt 2.05 -seedDays 4
-shot 03-word-card 5 -reset -muted -topics food,anime -freezeAt 2.05 -openCard
-shot 04-saved 3 -reset -muted -topics food,anime -seedSaved -seedDays 4 -seedAwards -tab saved
-shot 05-settings 3 -reset -muted -topics food,anime -tab saved -settings
-shot 04b-days 3 -reset -muted -topics food,anime -seedDays 4 -tab saved -days
-shot 06-talk 3 -reset -muted -topics food -seedSaved -tab talk -freezeAt 0
-shot 07-sticker 7 -reset -muted -topics food,anime -sticker tenInARow -count 10
+# Onboarding, the fourteen steps in order (Docs/langbang/exercise-v1/ONBOARDING.md, plus How it works).
+shot onboarding-01-hello 3 -reset -muted
+shot onboarding-02-language 3 -reset -muted -onboardingStep 1
+shot onboarding-03-level 3 -reset -muted -onboardingStep 2
+shot onboarding-04-check 3 -reset -muted -onboardingStep 3 -seed 7
+shot onboarding-05-why 3 -reset -muted -onboardingStep 4
+shot onboarding-06-good-news 4 -reset -muted -onboardingStep 5
+# How it works brings its three rows in 300 ms apart, so its still waits for all three.
+shot onboarding-07-how-it-works 3 -reset -muted -onboardingStep 6
+shot onboarding-08-topics 3 -reset -muted -onboardingStep 7
+shot onboarding-09-daily 3 -reset -muted -onboardingStep 8
+# Building moves on by itself about 3.6 seconds in, so its still is taken early.
+shot onboarding-10-building 2 -reset -muted -onboardingStep 9
+shot onboarding-11-result 4.5 -reset -muted -onboardingStep 10
+shot onboarding-12-reviews 3 -reset -muted -onboardingStep 11
+shot onboarding-13-reminder 3 -reset -muted -onboardingStep 12
+shot onboarding-14-ready 3 -reset -muted -onboardingStep 13
+# The study flow, the seven steps of option F in proposals.html.
+shot study-1-new-word 4 -reset -muted -topics food,anime -seed 7
+shot study-2-clip 5 -reset -muted -topics food,anime -jump clip -freezeAt 2.05
+shot study-3-dictionary 5 -reset -muted -topics food,anime -jump clip -freezeAt 2.05 -dictionary
+shot study-4-more 5 -reset -muted -topics food,anime -jump clip -freezeAt 2.05 -more
+shot study-5-test 6 -reset -muted -topics food,anime -jump tests -seed 7
+shot study-6-round-end 4 -reset -muted -topics food,anime -jump end -seed 7
+shot study-7-your-words 3 -reset -muted -topics food,anime -seedWords -seedAwards -words
+# One clip of each shape, with the tab bar, the right rail and the progress line over the bar.
+shot clip-portrait 5 -reset -muted -topics food,anime -jump clip -freezeAt 2.05
+shot clip-landscape 5 -reset -muted -topics food,anime -jump landscape -freezeAt 2.05
+shot new-day 1.6 -reset -muted -topics food,anime -jump clip -freezeAt 2.05 -seedDays 4
+shot settings 3 -reset -muted -topics food,anime -settings
+shot progress 3 -reset -muted -topics food,anime -seedWords -seedDays 4 -seedAwards -progress
+shot days 3 -reset -muted -topics food,anime -seedDays 4 -days
+shot talk 3 -reset -muted -topics food -seedWords -talk -freezeAt 0
+shot sticker 7 -reset -muted -topics food,anime -jump clip -sticker tenInARow -count 10

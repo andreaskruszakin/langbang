@@ -1,0 +1,278 @@
+{
+ "topics": [
+  {
+   "id": "food",
+   "name": "Food",
+   "glyph": "食",
+   "kana": "たべもの"
+  }
+ ],
+ "clips": [
+  {
+   "id": "c1",
+   "topic": "food",
+   "english": "Ramen is tasty.",
+   "duration": 2.6,
+   "video": "c1.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "ラーメン",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "ramen"
+    },
+    {
+     "text": "は",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "wa"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "oishii"
+    },
+    {
+     "text": "です",
+     "start": 1.7,
+     "end": 2.2,
+     "word": "desu"
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "topic": "food",
+   "english": "The sushi is tasty.",
+   "duration": 2.1,
+   "video": "c2.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "{寿司|すし}",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "sushi"
+    },
+    {
+     "text": "が",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "ga"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "oishii"
+    }
+   ],
+   "width": 720,
+   "height": 1280
+  },
+  {
+   "id": "c3",
+   "topic": "food",
+   "english": "The rice is tasty.",
+   "duration": 2.6,
+   "video": "c3.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "ご{飯|はん}",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "gohan"
+    },
+    {
+     "text": "が",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "ga"
+    },
+    {
+     "text": "{美味|おい}しい",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "oishii"
+    },
+    {
+     "text": "です",
+     "start": 1.7,
+     "end": 2.2,
+     "word": "desu"
+    }
+   ],
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "c4",
+   "topic": "food",
+   "english": "Sushi is good.",
+   "duration": 2.1,
+   "video": "c4.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "{寿司|すし}",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "sushi"
+    },
+    {
+     "text": "は",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "wa"
+    },
+    {
+     "text": "うまい",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "umai"
+    }
+   ]
+  },
+  {
+   "id": "c5",
+   "topic": "food",
+   "english": "Drink the water.",
+   "duration": 2.1,
+   "video": "c5.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "{水|みず}",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "mizu"
+    },
+    {
+     "text": "が",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "ga"
+    },
+    {
+     "text": "{飲|の}む",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "nomu"
+    }
+   ]
+  },
+  {
+   "id": "c6",
+   "topic": "food",
+   "english": "Tokyo fried chicken.",
+   "duration": 2.1,
+   "video": "c6.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "{東京|とうきょう}",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "tokyo"
+    },
+    {
+     "text": "が",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "ga"
+    },
+    {
+     "text": "{唐揚|からあ}げ",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "karaage"
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "topic": "food",
+   "english": "I eat rice.",
+   "duration": 2.6,
+   "video": "c7.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "ご{飯|はん}",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "gohan"
+    },
+    {
+     "text": "は",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "wa"
+    },
+    {
+     "text": "{食|た}べる",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "taberu"
+    },
+    {
+     "text": "です",
+     "start": 1.7,
+     "end": 2.2,
+     "word": "desu"
+    }
+   ],
+   "lines": [
+    {
+     "english": "Rice,",
+     "from": 0,
+     "to": 2
+    },
+    {
+     "english": "I eat it.",
+     "from": 2,
+     "to": 4
+    }
+   ]
+  },
+  {
+   "id": "c8",
+   "topic": "food",
+   "english": "I eat sushi.",
+   "duration": 2.1,
+   "video": "c8.mp4",
+   "glyph": "食",
+   "voice": "test",
+   "tokens": [
+    {
+     "text": "{寿司|すし}",
+     "start": 0.2,
+     "end": 0.7,
+     "word": "sushi"
+    },
+    {
+     "text": "が",
+     "start": 0.7,
+     "end": 1.2,
+     "word": "ga"
+    },
+    {
+     "text": "{食|た}べる",
+     "start": 1.2,
+     "end": 1.7,
+     "word": "taberu"
+    }
+   ]
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Topic picker on first run, then the feed and the Saved list in TunnelVision's native tab bar.
+/// Onboarding on first run, then the feed, Your words and Talk in the tab bar.
 struct RootView: View {
     @Environment(AppModel.self) private var app
 
@@ -25,72 +25,34 @@ private struct MainView: View {
             LBColor.ink.ignoresSafeArea()
             if let feed { MainTabs(app: app, feed: feed) }
         }
-        .onAppear { if feed == nil { feed = FeedViewModel(app: app) } }
+        .onAppear {
+            guard feed == nil else { return }
+            feed = FeedViewModel(app: app, visible: app.tab == .watch)
+        }
     }
 }
 
+/// Watch, Words and Talk in the system tab bar. The feed plays only while Watch is in front, and
+/// hides the bar itself on the new-word card, the tests and the round end.
 private struct MainTabs: View {
     @Bindable var app: AppModel
     let feed: FeedViewModel
 
     var body: some View {
-        GeometryReader { proxy in
-            TabView(selection: $app.tab) {
-                Tab("Watch", image: LBIcon.watch.name, value: AppModel.Tab.watch) {
-                    FeedView(model: feed)
-                }
-                Tab("Saved", image: LBIcon.saved.name, value: AppModel.Tab.saved) {
-                    SavedView()
-                }
-                .badge(app.saved.count)
-                Tab("Talk", image: LBIcon.talk.name, value: AppModel.Tab.talk) {
-                    TalkView()
-                }
+        TabView(selection: $app.tab) {
+            Tab("Watch", image: LBIcon.watch.name, value: AppModel.Tab.watch) {
+                FeedView(model: feed, onWords: { app.tab = .words })
             }
-            .tint(.white)
-            .overlay { FlyingWord(size: proxy.size) }
+            Tab("Words", image: LBIcon.saved.name, value: AppModel.Tab.words) {
+                YourWordsView(app: app)
+            }
+            Tab("Talk", image: LBIcon.talk.name, value: AppModel.Tab.talk) {
+                TalkView()
+            }
         }
+        // Words sits on paper, where a white tab would vanish.
+        .tint(app.tab == .words ? LBColor.paperInk : .white)
         .background(LBColor.ink.ignoresSafeArea())
-        .onChange(of: app.tab, initial: true) { _, tab in feed.isVisible = tab == .watch }
-    }
-}
-
-/// A saved word flies from the card into the Saved tab.
-private struct FlyingWord: View {
-    @Environment(AppModel.self) private var app
-    let size: CGSize
-    @State private var word: String?
-    @State private var landed = false
-
-    var body: some View {
-        ZStack {
-            if let word {
-                Text(word)
-                    .font(LBFont.japanese(24, weight: .bold))
-                    .foregroundStyle(LBColor.onAccent)
-                    .padding(.horizontal, 16)
-                    .frame(height: 46)
-                    .background(LBColor.accent, in: Capsule())
-                    .scaleEffect(landed ? 0.3 : 1)
-                    .opacity(landed ? 0 : 1)
-                    .position(landed ? CGPoint(x: size.width * 0.62, y: size.height - 4)
-                                     : CGPoint(x: size.width / 2, y: size.height * 0.62))
-            }
-        }
-        .allowsHitTesting(false)
-        .onChange(of: app.flyingWord) { _, new in
-            guard let new else { return }
-            Task {
-                // Let the card's confirmation land and the card close first.
-                try? await Task.sleep(for: .milliseconds(700))
-                landed = false
-                word = new
-                try? await Task.sleep(for: .milliseconds(40))
-                withAnimation(LBMotion.fly) { landed = true }
-                try? await Task.sleep(for: .milliseconds(450))
-                word = nil
-                app.flyingWord = nil
-            }
-        }
+        .onChange(of: app.tab) { _, tab in feed.isVisible = tab == .watch }
     }
 }

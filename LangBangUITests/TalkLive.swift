@@ -12,7 +12,7 @@ final class TalkLive: XCTestCase {
     }
 
     func testBangAnswers() {
-        app.launchArguments = ["-reset", "-topics", "food", "-seedSaved", "-tab", "talk"]
+        app.launchArguments = ["-reset", "-topics", "food", "-seedWords", "-talk"]
         app.launch()
 
         let button = app.buttons["talk-button"]
@@ -20,7 +20,7 @@ final class TalkLive: XCTestCase {
         pause(2)
         button.tap()
 
-        let speaking = app.staticTexts["Bang is talking"]
+        let speaking = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'talk-status' AND label == 'Bang is talking'")).firstMatch
         XCTAssertTrue(speaking.waitForExistence(timeout: 15), "Bang never started talking")
         pause(8)
         XCTAssertEqual(button.label, "End")

@@ -31,6 +31,24 @@ character.
 
 Also swapped when the set landed: the Save word button (`plus.circle.fill` and `checkmark.circle.fill`, which swapped glyph to show state) now carries the Saved bookmark, and the "That word again" badge (`arrow.uturn.backward.circle.fill`) carries Replay.
 
+## Added for the study flow (09-12-2026)
+
+Eight more in the same hand, drawn from option F's icon board (`Docs/langbang/exercise-v1/proposals.html`,
+tab D) and exported by `build.mjs` with the first twelve. The rail, the tab bar and the Caught pill
+went with the study flow, so Watch, Saved, Line and Caught are left in the catalogue for the screens
+that still draw them.
+
+| Icon | Where it appears | What it stands for |
+|---|---|---|
+| Banger | Feed bottom row | The like button. The only icon that changes colour: red when pressed |
+| Report | More sheet | Something is wrong with this clip |
+| Hands-free (`auto`) | More sheet | Autoplay: clips, cards and the round end run on their own |
+| EXP (`level`) | Test result row, round end | Points toward the next level |
+| Words seen (`seen`) | Top bar, second pill | How many different words the learner has heard in clips that counted |
+| Check (`test`) | Test sheet | A test question |
+| Level up (`levelup`) | Level-up pop | A word moved up one level |
+| More | Feed bottom row | Opens the More sheet |
+
 ## Keep as SF Symbols
 
 | Symbol | Where | Why keep it |

@@ -1,38 +1,15 @@
 import Foundation
 
-/// Where a saved word stands. Shown on the Saved list and moved by the return rule.
-enum WordStatus: String, Codable {
-    /// Saved, not seen again yet.
-    case new
-    /// Came back and the learner tapped it again, so it is still being learned.
-    case comingBack
-    /// Came back and the learner let it pass without a tap: recognised.
-    case caught
-
-    var label: String {
-        switch self {
-        case .new: "New"
-        case .comingBack: "Coming back"
-        case .caught: "Caught"
-        }
-    }
-}
-
-/// A saved word keeps the clip and sentence it came from, so the card can always show it in use.
-struct SavedWord: Codable, Identifiable, Hashable {
-    var id: String { wordID }
-    let wordID: String
-    let clipID: String
-    let savedAt: Date
-    var status: WordStatus
-    var timesSeen: Int
-}
-
-/// A whole subtitle line saved from the rail.
-struct SavedSentence: Codable, Identifiable, Hashable {
-    var id: String { clipID }
-    let clipID: String
-    let savedAt: Date
+/// Where one word stands for this learner. A word with no record is unknown, unless the placement
+/// test put its band at the top level (see `LearnerState.level(of:in:)`).
+struct WordRecord: Codable, Hashable {
+    /// 1 to 3 while it is being learned, 4 at the top level.
+    var level: Int
+    /// The order it was collected in, from its new-word card. Nil for a word that started known.
+    var number: Int?
+    /// The clip the learner met it in, for the frame on its card.
+    var clipID: String?
+    var metAt: Date?
 }
 
 /// Everything the learner has done that outlives a session. Stored as one JSON file on the device.
@@ -40,66 +17,138 @@ struct LearnerState: Codable {
     var language: String = "ja"
     var level: Level = .some
     var topics: [String] = []
-    var saved: [SavedWord] = []
-    var savedSentences: [SavedSentence] = []
-    /// Words marked "I know this". They never get the new-word marker again.
-    var known: Set<String> = []
-    var caught: Int = 0
+    /// Every word with a level, keyed by word id.
+    var words: [String: WordRecord] = [:]
+    /// The band the placement test reached: every word at or below it starts at the top level.
+    /// Nil until the test runs or is skipped; the app then uses `study.json`'s default result.
+    var placementBand: Int?
+    /// Clips that counted at least once (the learner stayed for 80% of them).
+    var watched: Set<String> = []
+    /// Different words heard in clips that counted.
+    var seenWords: Set<String> = []
+    /// Words answered wrong last round. They go first in line for the next round's tests.
+    var missed: [String] = []
+    var exp = 0
+    /// Clips the learner pressed Banger on.
+    var bangers: Set<String> = []
     /// Each day the learner watched at least one clip, keyed by `PracticeCalendar.key`.
     var days: [String: PracticeDay] = [:]
     /// Stickers earned, keyed by `Award.rawValue`, with when each was first earned.
     var awards: [String: Date] = [:]
     var preferences = Preferences()
+
+    private enum CodingKeys: String, CodingKey {
+        case language, level, topics, words, placementBand, watched, seenWords, missed, exp, bangers, days, awards,
+             preferences
+    }
+
+    /// v0's keys. Read once on the way in and turned into word records, never written again.
+    private enum LegacyKeys: String, CodingKey { case saved, known }
+    private struct LegacySaved: Decodable {
+        let wordID: String
+        let clipID: String
+        let savedAt: Date
+        let status: String
+    }
 }
 
 extension LearnerState {
     /// Every field is optional on the way in, so a file written before a field existed still loads
-    /// instead of dropping the learner's saved words.
+    /// instead of dropping what the learner has done. A v0 file's saved words become level 1 records
+    /// (level 4 for a caught one), numbered in the order they were saved, and "I know this" words
+    /// become level 4.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let fresh = LearnerState()
         language = try values.decodeIfPresent(String.self, forKey: .language) ?? fresh.language
         level = try values.decodeIfPresent(Level.self, forKey: .level) ?? fresh.level
         topics = try values.decodeIfPresent([String].self, forKey: .topics) ?? fresh.topics
-        saved = try values.decodeIfPresent([SavedWord].self, forKey: .saved) ?? fresh.saved
-        savedSentences = try values.decodeIfPresent([SavedSentence].self, forKey: .savedSentences) ?? fresh.savedSentences
-        known = try values.decodeIfPresent(Set<String>.self, forKey: .known) ?? fresh.known
-        caught = try values.decodeIfPresent(Int.self, forKey: .caught) ?? fresh.caught
+        words = try values.decodeIfPresent([String: WordRecord].self, forKey: .words) ?? fresh.words
+        placementBand = try values.decodeIfPresent(Int.self, forKey: .placementBand)
+        watched = try values.decodeIfPresent(Set<String>.self, forKey: .watched) ?? fresh.watched
+        seenWords = try values.decodeIfPresent(Set<String>.self, forKey: .seenWords) ?? fresh.seenWords
+        missed = try values.decodeIfPresent([String].self, forKey: .missed) ?? fresh.missed
+        exp = try values.decodeIfPresent(Int.self, forKey: .exp) ?? fresh.exp
+        bangers = try values.decodeIfPresent(Set<String>.self, forKey: .bangers) ?? fresh.bangers
         days = try values.decodeIfPresent([String: PracticeDay].self, forKey: .days) ?? fresh.days
         awards = try values.decodeIfPresent([String: Date].self, forKey: .awards) ?? fresh.awards
         preferences = try values.decodeIfPresent(Preferences.self, forKey: .preferences) ?? fresh.preferences
+
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        let saved = (try? legacy.decodeIfPresent([LegacySaved].self, forKey: .saved)) ?? []
+        for (offset, word) in saved.sorted(by: { $0.savedAt < $1.savedAt }).enumerated() where words[word.wordID] == nil {
+            words[word.wordID] = WordRecord(level: word.status == "caught" ? 4 : 1, number: offset + 1,
+                                            clipID: word.clipID, metAt: word.savedAt)
+        }
+        let known = (try? legacy.decodeIfPresent(Set<String>.self, forKey: .known)) ?? []
+        for word in known where words[word] == nil {
+            words[word] = WordRecord(level: 4)
+        }
     }
 }
 
-/// One day of watching: how many clips started and roughly how long the learner listened.
+/// One day of watching: how many clips started, roughly how long the learner listened, and how
+/// many rounds they finished, which is what the daily goal counts.
 struct PracticeDay: Codable, Hashable {
     var clips = 0
     var seconds: Double = 0
+    var rounds = 0
 }
 
-/// How many clips a day the learner means to watch. A clip plays twice in about eight seconds,
-/// so the minutes in `detail` are what the clips add up to.
-enum DailyGoal: Int, Codable, CaseIterable, Identifiable {
-    case light = 10, steady = 25, deep = 50
-    var id: Int { rawValue }
-    var clips: Int { rawValue }
-
-    var title: String { "\(rawValue) clips a day" }
-
-    var detail: String {
-        switch self {
-        case .light: "About a minute, while the kettle boils"
-        case .steady: "About three minutes, a bus ride"
-        case .deep: "About seven minutes, a whole commute"
-        }
+extension PracticeDay {
+    /// A day saved before rounds were counted loads with none.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        clips = try values.decodeIfPresent(Int.self, forKey: .clips) ?? clips
+        seconds = try values.decodeIfPresent(Double.self, forKey: .seconds) ?? seconds
+        rounds = try values.decodeIfPresent(Int.self, forKey: .rounds) ?? rounds
     }
+}
+
+/// How many rounds a day the learner means to finish. A round is ten clips and five tests, about
+/// two minutes. Rounds are the one unit of the goal everywhere: onboarding, today's bar, the
+/// sticker and Settings.
+enum DailyGoal: Int, CaseIterable, Identifiable {
+    case one = 1, three = 3, six = 6
+    var id: Int { rawValue }
+    var rounds: Int { rawValue }
+    var minutes: Int { rounds * 2 }
+
+    /// "3 rounds", or "1 round".
+    var label: String { Self.count(rounds) }
+    var title: String { "\(label) a day" }
+    var detail: String { "About \(minutes) minutes" }
 
     var icon: String {
         switch self {
-        case .light: "cup.and.saucer.fill"
-        case .steady: "tram.fill"
-        case .deep: "headphones"
+        case .one: "cup.and.saucer.fill"
+        case .three: "tram.fill"
+        case .six: "moon.stars.fill"
         }
+    }
+
+    /// "1 round", "3 rounds": one of a thing reads without a plural.
+    static func count(_ rounds: Int) -> String { rounds == 1 ? "1 round" : "\(rounds) rounds" }
+
+    /// The goal closest to a number of rounds a day.
+    static func nearest(rounds: Double) -> DailyGoal {
+        allCases.min { abs(Double($0.rounds) - rounds) < abs(Double($1.rounds) - rounds) } ?? .three
+    }
+}
+
+/// Saved as its number of rounds. A goal saved before rounds existed was a number of clips (10, 25
+/// or 50), none of which is a round count, so it loads as the goal nearest the same clips in rounds:
+/// 10 clips is 1 round, 25 is 3, 50 is 6.
+extension DailyGoal: Codable {
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.singleValueContainer().decode(Int.self)
+        self = DailyGoal(rawValue: saved) ?? .nearest(rounds: Double(saved) / Double(StudyRules.clipsPerRound))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }
 
@@ -179,14 +228,19 @@ extension ReminderTime {
 
 /// What the learner set in onboarding and Settings.
 struct Preferences: Codable, Equatable {
-    var goal: DailyGoal = .steady
+    var goal: DailyGoal = .three
     var reasons: [LearningReason] = []
     /// nil means no reminder.
     var reminder: ReminderTime?
-    /// nil follows the level: Japanese and English for brand new learners, Japanese for the rest.
+    /// nil follows the level: every row for brand new learners, Japanese only for the rest.
     var subtitles: SubtitleMode?
     var slowByDefault = false
     var haptics = true
+    /// Hands-free: a clip plays once and the next comes by itself, and the round end runs its
+    /// countdown. Off until the learner turns it on; with it off a clip repeats until a swipe. The
+    /// first build stored an `autoplay` key that started on; it is left unread so every install
+    /// starts off.
+    var handsFree = false
 }
 
 extension Preferences {
@@ -199,8 +253,23 @@ extension Preferences {
         subtitles = try values.decodeIfPresent(SubtitleMode.self, forKey: .subtitles)
         slowByDefault = try values.decodeIfPresent(Bool.self, forKey: .slowByDefault) ?? slowByDefault
         haptics = try values.decodeIfPresent(Bool.self, forKey: .haptics) ?? haptics
+        handsFree = try values.decodeIfPresent(Bool.self, forKey: .handsFree) ?? handsFree
     }
 }
 
-/// The feed's subtitle mode, stored as a preference by its raw value.
-extension SubtitleMode: Codable {}
+/// How the subtitle line shows, stored as a preference by its raw value. v0's `japanese` and `both`
+/// keep their raw values, so a stored pick still loads.
+enum SubtitleMode: String, Codable, CaseIterable {
+    /// Reading, word, level mark and meaning per word, and the English line under them.
+    case all = "both"
+    case japanese
+    case off
+
+    var label: String {
+        switch self {
+        case .all: "All rows"
+        case .japanese: "Japanese only"
+        case .off: "Off"
+        }
+    }
+}

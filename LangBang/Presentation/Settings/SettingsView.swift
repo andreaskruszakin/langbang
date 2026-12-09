@@ -24,7 +24,7 @@ struct SettingsView: View {
                     NavRow(icon: "square.grid.2x2.fill", title: "Topics", value: topicNames, id: "settings-topics") {
                         TopicsPage()
                     }
-                    NavRow(icon: "target", title: "Daily goal", value: "\(app.goal.clips) clips", id: "settings-goal") {
+                    NavRow(icon: "target", title: "Daily goal", value: app.goal.label, id: "settings-goal") {
                         GoalPage()
                     }
                 }
@@ -48,9 +48,12 @@ struct SettingsView: View {
                     }
                 }
 
-                SettingsGroup("Watching", footer: "Clips start this way. The buttons on the right of a clip still change it.") {
+                SettingsGroup("Watching", footer: "Clips start this way. More on a clip still changes it.") {
+                    SwitchRow(icon: "forward.fill", title: "Hands-free",
+                              isOn: Binding(get: { app.handsFree }, set: { app.setHandsFree($0) }),
+                              id: "settings-hands-free")
                     SegmentRow(icon: "captions.bubble.fill", title: "Subtitles",
-                               options: [(SubtitleMode.japanese, "JP"), (.both, "JP+EN"), (.off, "Off")],
+                               options: [(SubtitleMode.all, "All"), (.japanese, "JP"), (.off, "Off")],
                                selection: Binding(get: { app.subtitleDefault }, set: { app.setSubtitles($0) }),
                                id: "settings-subtitles")
                     SegmentRow(icon: "tortoise.fill", title: "Speed",
@@ -63,13 +66,16 @@ struct SettingsView: View {
                 }
 
                 SettingsGroup("About") {
+                    NavRow(icon: "chart.line.uptrend.xyaxis", title: "Your progress", value: nil, id: "settings-progress") {
+                        ProgressPage()
+                    }
                     NavRow(icon: "text.book.closed.fill", title: "Sources", value: nil, id: "settings-sources") {
                         SourcesView()
                     }
                     RowLabel(icon: "info.circle.fill", title: "Version", value: version)
                 }
 
-                SettingsGroup(footer: "Clears saved words, words you know and the days you watched. Your settings stay.") {
+                SettingsGroup(footer: "Clears your words, their levels, your EXP and the days you watched. Your settings stay.") {
                     Button { confirmReset = true } label: {
                         RowLabel(icon: "arrow.counterclockwise", title: "Reset progress")
                     }
@@ -79,7 +85,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, DSSpacing.screenPadding)
             .padding(.top, 8)
-            .padding(.bottom, 110)
+            .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
         .background(LBColor.ink.ignoresSafeArea())
@@ -99,7 +105,7 @@ struct SettingsView: View {
             Button("Reset", role: .destructive) { app.resetProgress() }
             Button("Keep it", role: .cancel) {}
         } message: {
-            Text("Saved words, words you know and your days go. This can't be undone.")
+            Text("Your words, their levels, your EXP and your days go. This can't be undone.")
         }
     }
 
@@ -114,7 +120,7 @@ struct SettingsView: View {
 
     private var reminderFooter: String {
         if reminderDenied { return "Notifications are off for LangBang. Turn them on in iPhone Settings first." }
-        return "One notification a day at this time, when today's clips are ready. Nothing else."
+        return "One notification a day at this time, naming your newest word. Nothing else."
     }
 
     /// The phone is asked only when the switch goes on. If it says no, the switch goes back off.

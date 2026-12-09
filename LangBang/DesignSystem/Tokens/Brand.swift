@@ -32,17 +32,36 @@ enum LBColor {
     static let primary = Color.white
     static let onPrimary = Color.black
 
-    static func role(_ role: SentenceRole) -> (fill: Color, ink: Color) {
-        switch role {
-        case .topic: (Color(red: 0.16, green: 0.20, blue: 0.30), Color(red: 0.70, green: 0.80, blue: 1.0))
-        case .subject: (Color(red: 0.30, green: 0.17, blue: 0.15), Color(red: 1.0, green: 0.76, blue: 0.68))
-        case .object: (Color(red: 0.17, green: 0.26, blue: 0.15), Color(red: 0.75, green: 0.95, blue: 0.66))
-        case .place: (Color(red: 0.24, green: 0.18, blue: 0.32), Color(red: 0.86, green: 0.76, blue: 1.0))
-        case .time: (Color(red: 0.30, green: 0.25, blue: 0.12), Color(red: 1.0, green: 0.88, blue: 0.55))
-        case .verb: (Color.white, Color.black)
-        case .other: (Color(white: 0.20), textMuted)
-        }
-    }
+    // Paper: every card and sheet in the study flow (option F in exercise-v1/proposals.html).
+    static let paper = Color(red: 0.965, green: 0.957, blue: 0.937)
+    static let paperInk = Color(red: 0.078, green: 0.078, blue: 0.078)
+    static let paperMuted = Color(red: 0.416, green: 0.416, blue: 0.416)
+    /// Answers, chips and tab tracks on paper.
+    static let paperFill = Color.black.opacity(0.06)
+    /// Empty pips on paper.
+    static let paperPip = Color.black.opacity(0.14)
+    /// The red for text on paper, where the bright accent falls under 4.5:1: the cheeky line, +EXP.
+    static let accentOnPaper = Color(red: 0.769, green: 0.047, blue: 0.102)
+    /// The top bar's pills and the bottom row's buttons over a clip.
+    static let pill = Color(red: 0.173, green: 0.173, blue: 0.180).opacity(0.66)
+    static let pillOnClip = Color(white: 0.118).opacity(0.55)
+    /// A right answer.
+    static let right = Color(red: 0.13, green: 0.60, blue: 0.33)
+
+    // Onboarding, drawn on paper (exercise-v1/onboarding.html, "On the nose" on paper).
+    /// Option rows, chips, reviews and the plan card on paper.
+    static let paperCard = Color.white
+    /// A picked option or chip: the accent at 11% over the card.
+    static let paperPicked = Color(red: 0.989, green: 0.897, blue: 0.903)
+    /// The hairline ring of a floating card on paper.
+    static let paperEdge = paperInk.opacity(0.1)
+    /// The ink a floating card's drop shadow is mixed from.
+    static let paperShadow = paperInk.opacity(0.14)
+    /// The lock screen in the reminder preview, and the glass of the banner on it.
+    static let lockScreen = Color(white: 0.043)
+    static let lockBanner = Color.white.opacity(0.16)
+    /// The card back under the top one on Ready: the accent mixed 55% with black.
+    static let cardBackDeep = Color(red: 0.495, green: 0.033, blue: 0.066)
 }
 
 /// System type throughout, as in TunnelVision: bold titles, regular body, Hiragino for Japanese.
@@ -52,6 +71,9 @@ enum LBFont {
     static func japanese(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
         .system(size: size, weight: weight)
     }
+
+    /// Onboarding's headlines: heavy, set tight.
+    static func headline(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy) }
 
     static let body = Font.system(size: 15, weight: .regular)
     static let caption = Font.system(size: 12, weight: .regular)
@@ -64,10 +86,29 @@ enum LBMotion {
     static let pop = Animation.spring(response: 0.3, dampingFraction: 0.7)
     static let leave = Animation.easeIn(duration: 0.16)
     static let fly = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.42)
+    /// The one shine across a new-word card as it lands, after a short wait.
+    static let sheen = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 1.1).delay(0.3)
+    /// A countdown hairline: linear, so its length reads as time left.
+    static func countdown(_ seconds: Double) -> Animation { .linear(duration: seconds) }
+
+    // Onboarding (ONBOARDING.md, "Behaviour the mock cannot show").
+    /// The gap between a step's heading and its options as they rise in.
+    static let stagger = 0.04
+    /// Reviews sliding in on Good news, 80 ms apart.
+    static let review = Animation.spring(response: 0.6, dampingFraction: 0.82)
+    static let reviewGap = 0.08
+    /// The reminder banner springing onto the lock screen.
+    static let banner = Animation.spring(response: 0.5, dampingFraction: 0.7)
+    /// A curve drawing itself on Result: ease-out over 1.3 seconds.
+    static let draw = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 1.3)
+    /// How long each line holds on Building before it rolls up into the next.
+    static let buildingLine: Duration = .milliseconds(900)
+    /// Ready's top card turning over.
+    static let flip = Animation.spring(response: 0.55, dampingFraction: 0.78)
 }
 
 /// TunnelVision's primary button: a white pill with a black label. `bang` makes it red, for the one
-/// action that earns a reward on its screen (saving a word).
+/// action that earns a reward on its screen.
 struct PrimaryPillStyle: ButtonStyle {
     var bang = false
     @Environment(\.isEnabled) private var isEnabled

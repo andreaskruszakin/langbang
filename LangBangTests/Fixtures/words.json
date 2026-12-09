@@ -1,0 +1,157 @@
+[
+ {
+  "id": "wa",
+  "lemma": "は",
+  "romaji": "wa",
+  "meanings": [
+   "topic marker"
+  ],
+  "pos": "particle",
+  "band": 1,
+  "gloss": "(topic)"
+ },
+ {
+  "id": "ga",
+  "lemma": "が",
+  "romaji": "ga",
+  "meanings": [
+   "subject marker"
+  ],
+  "pos": "particle",
+  "band": 1,
+  "gloss": "(who)"
+ },
+ {
+  "id": "desu",
+  "lemma": "です",
+  "romaji": "desu",
+  "meanings": [
+   "is, am, are"
+  ],
+  "pos": "copula",
+  "band": 1
+ },
+ {
+  "id": "taberu",
+  "lemma": "{食|た}べる",
+  "romaji": "taberu",
+  "meanings": [
+   "to eat"
+  ],
+  "pos": "verb (ichidan)",
+  "band": 1
+ },
+ {
+  "id": "nomu",
+  "lemma": "{飲|の}む",
+  "romaji": "nomu",
+  "meanings": [
+   "to drink"
+  ],
+  "pos": "verb (godan)",
+  "band": 1
+ },
+ {
+  "id": "oishii",
+  "lemma": "{美味|おい}しい",
+  "romaji": "oishii",
+  "meanings": [
+   "tasty, delicious"
+  ],
+  "pos": "i-adjective",
+  "band": 1,
+  "gloss": "tasty"
+ },
+ {
+  "id": "umai",
+  "lemma": "うまい",
+  "romaji": "umai",
+  "meanings": [
+   "tasty (casual)"
+  ],
+  "pos": "i-adjective",
+  "band": 3,
+  "gloss": "tasty"
+ },
+ {
+  "id": "gohan",
+  "lemma": "ご{飯|はん}",
+  "romaji": "gohan",
+  "meanings": [
+   "rice, a meal"
+  ],
+  "pos": "noun",
+  "band": 1,
+  "gloss": "rice"
+ },
+ {
+  "id": "mizu",
+  "lemma": "{水|みず}",
+  "romaji": "mizu",
+  "meanings": [
+   "water"
+  ],
+  "pos": "noun",
+  "band": 1
+ },
+ {
+  "id": "sushi",
+  "lemma": "{寿司|すし}",
+  "romaji": "sushi",
+  "meanings": [
+   "sushi"
+  ],
+  "pos": "noun",
+  "band": 2
+ },
+ {
+  "id": "ramen",
+  "lemma": "ラーメン",
+  "romaji": "rāmen",
+  "meanings": [
+   "ramen, noodle soup"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "karaage",
+  "lemma": "{唐揚|からあ}げ",
+  "romaji": "karaage",
+  "meanings": [
+   "fried chicken"
+  ],
+  "pos": "noun",
+  "band": 3
+ },
+ {
+  "id": "kankou",
+  "lemma": "{観光|かんこう}",
+  "romaji": "kankō",
+  "meanings": [
+   "sightseeing"
+  ],
+  "pos": "noun, suru verb",
+  "band": 4
+ },
+ {
+  "id": "issho",
+  "lemma": "{一緒|いっしょ}に",
+  "romaji": "issho ni",
+  "meanings": [
+   "together"
+  ],
+  "pos": "adverb",
+  "band": 2
+ },
+ {
+  "id": "tokyo",
+  "lemma": "{東京|とうきょう}",
+  "romaji": "Tōkyō",
+  "meanings": [
+   "Tokyo"
+  ],
+  "pos": "proper noun",
+  "band": 1
+ }
+]

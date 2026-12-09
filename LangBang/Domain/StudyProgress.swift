@@ -1,0 +1,76 @@
+import Foundation
+
+/// A word moved, for the level-up pop, the test's result row and the round end.
+struct LevelChange: Equatable {
+    let wordID: String
+    let from: Int?
+    let to: Int
+
+    var movedUp: Bool { to > (from ?? 0) }
+}
+
+/// How the learner's state changes as a round plays. `AppModel` calls these and saves the result;
+/// the engine tests call them directly.
+extension LearnerState {
+    /// A word's level: its record, or the top level when the placement test covered it (its band or
+    /// a grammar word). Nil is an unknown word.
+    func level(of wordID: String, in words: [String: Word], defaultBand: Int) -> Int? {
+        if let record = self.words[wordID] { return record.level }
+        guard let word = words[wordID] else { return nil }
+        if word.isGrammar || word.band.rawValue <= (placementBand ?? defaultBand) { return StudyRules.topLevel }
+        return nil
+    }
+
+    /// The number the next collected word gets.
+    var nextNumber: Int { (words.values.compactMap(\.number).max() ?? 0) + 1 }
+
+    /// A new-word card landed: the word starts at level 1 with the next number.
+    @discardableResult
+    mutating func collect(_ wordID: String, from clipID: String, at date: Date = .now) -> LevelChange {
+        if let record = words[wordID] { return LevelChange(wordID: wordID, from: record.level, to: record.level) }
+        words[wordID] = WordRecord(level: 1, number: nextNumber, clipID: clipID, metAt: date)
+        return LevelChange(wordID: wordID, from: nil, to: 1)
+    }
+
+    /// A clip counted: its words are seen, it is watched, and it earns EXP.
+    mutating func countClip(_ clip: Clip) {
+        watched.insert(clip.id)
+        seenWords.formUnion(clip.wordIDs)
+        exp += Exp.clip
+    }
+
+    /// A test answer. Right moves the word up one level and earns EXP. Wrong keeps the level and
+    /// drops a top-level word to 2, since the placement test gave it too much credit; the round
+    /// passes its wrong answers to `finishRound` so they go first in line next round.
+    mutating func answer(_ wordID: String, right: Bool, current: Int?, in clipID: String) -> LevelChange {
+        let from = current ?? 1
+        var record = words[wordID] ?? WordRecord(level: from, number: nil, clipID: clipID, metAt: .now)
+        if right {
+            record.level = min(StudyRules.topLevel, from + 1)
+            exp += Exp.rightAnswer
+        } else {
+            if from == StudyRules.topLevel { record.level = 2 }
+        }
+        words[wordID] = record
+        return LevelChange(wordID: wordID, from: from, to: record.level)
+    }
+
+    /// The round's tests are done. The words missed in it become the next round's first tests.
+    mutating func finishRound(missed thisRound: [String]) {
+        missed = thisRound
+        exp += Exp.round
+    }
+
+    /// "I know this word" in the dictionary.
+    mutating func markKnown(_ wordID: String) {
+        var record = words[wordID] ?? WordRecord(level: StudyRules.topLevel)
+        record.level = StudyRules.topLevel
+        words[wordID] = record
+        missed.removeAll { $0 == wordID }
+    }
+
+    /// Words the learner has met: collected from a card or heard in a clip that counted.
+    var metWords: Set<String> {
+        seenWords.union(words.filter { $0.value.number != nil }.keys)
+    }
+}

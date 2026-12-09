@@ -25,18 +25,24 @@ struct TopicList: View {
 
     private func toggle(_ id: String) {
         tick += 1
-        withAnimation(LBMotion.arrive) {
-            if let index = picked.firstIndex(of: id) {
-                picked.remove(at: index)
-            } else {
-                if picked.count == 2 { picked.removeFirst() }
-                picked.append(id)
-            }
+        withAnimation(LBMotion.arrive) { picked = Self.toggling(id, in: picked) }
+    }
+
+    /// The pick rule both topic pickers share: a second tap drops a topic, and a third pick drops
+    /// the oldest so there are never more than two.
+    static func toggling(_ id: String, in picked: [String]) -> [String] {
+        var picked = picked
+        if let index = picked.firstIndex(of: id) {
+            picked.remove(at: index)
+        } else {
+            if picked.count == 2 { picked.removeFirst() }
+            picked.append(id)
         }
+        return picked
     }
 }
 
-/// The feed's topic switcher, opened from the top chip or the rail's topic avatar.
+/// The feed's topic switcher, opened from the topic chip in the top bar or from Settings.
 struct TopicPickerView: View {
     @Environment(AppModel.self) private var app
     let onDone: ([String]) -> Void

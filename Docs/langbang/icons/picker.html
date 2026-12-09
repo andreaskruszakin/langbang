@@ -208,7 +208,7 @@
 <script id="glyphs">
 /* The icon geometry, shared by the picker and by build.mjs, which exports the SVGs.
    Every icon is drawn on a 24 by 24 grid as an ordered list of solid shapes and cut-outs.
-   The three directions draw the same twelve ideas with different hands:
+   The three directions draw the same twenty ideas with different hands:
    bang (tapered strokes and round dots, from the ¡! mark), glass (chunky rounded solids
    with a soft shine) and sticker (shapes cut with scissors into facets, slightly tilted). */
 var LBIcons = (function () {
@@ -442,6 +442,39 @@ var LBIcons = (function () {
         p.stroke(line([3.6, 16.4], [20.4, 16.4]), { solid: 0.78 });
         p.dot([8.9, 16.4], 1.15 + 1.2 / p.v.dot, true); p.dot([8.9, 16.4], 1.15);
       }
+    } },
+    // Eight more for the study flow (exercise v1, 09-12-2026). Drawn in the bang hand only;
+    // the other directions run the same strokes without the taper.
+    banger: { label: 'Banger', where: 'Feed bottom row (the like button)', draw: function (p) {
+      for (var k = 0; k < 8; k++) { var a = k * 45 + 22.5, long = k % 2 === 0;
+        p.stroke(line(polar(12, 12, long ? 10.4 : 8.8, a), polar(12, 12, 5.6, a)), { taper: [long ? 1.25 : 1.0, 0.4], caps: [1, 1] }); }
+      p.dot([12, 12], 1.25);
+    } },
+    report: { label: 'Report', where: 'More sheet', draw: function (p) {
+      p.stroke(line([6, 3.4], [6, 20.8]), { taper: [1.15, 0.5], caps: [1, 1] });
+      p.shape([[7.6, 4], [19.6, 4], [16.6, 8.5], [19.6, 13], [7.6, 13]], { rk: 0.8 });
+    } },
+    auto: { label: 'Hands-free', where: 'More sheet', draw: function (p) {
+      p.stroke(line([2.8, 12], [9.6, 12]), { taper: [4.3, 1.1], caps: [0.32, 1] });
+      p.stroke(line([10.6, 12], [16.6, 12]), { taper: [3.9, 1.1], caps: [0.32, 1] }); p.dot([20.4, 12], 0.85);
+    } },
+    level: { label: 'EXP', where: '+10 EXP lines', draw: function (p) {
+      p.shape([[13.8, 2.4], [5.2, 13.4], [10.6, 13.4], [9.4, 21.6], [18.8, 10], [12.9, 10]], { rk: 0.7 });
+    } },
+    seen: { label: 'Words seen', where: 'Top bar', draw: function (p) {
+      p.stroke(cubic([2.4, 12.2], [6.4, 4.6], [17.6, 4.6], [21.6, 12.2], 40), { shape: function (t) { return 0.3 + 0.95 * Math.sin(Math.PI * t); } });
+      p.stroke(cubic([2.4, 12.2], [6.4, 19], [17.6, 19], [21.6, 12.2], 40), { shape: function (t) { return 0.3 + 0.55 * Math.sin(Math.PI * t); } });
+      p.dot([12, 11.8], 1.45);
+    } },
+    test: { label: 'Check', where: 'Test sheet', draw: function (p) {
+      p.dot([7.2, 7.2], 0.9); p.dot([16.4, 7.6], 1.75); p.dot([7.2, 16.8], 0.9); p.dot([16.8, 16.8], 0.9);
+    } },
+    levelup: { label: 'Level up', where: 'Level-up pop', draw: function (p) {
+      p.stroke(line([12, 4.6], [5, 12.2]), { taper: [1.35, 0.4], caps: [0.7, 1] });
+      p.stroke(line([12, 4.6], [19, 12.2]), { taper: [1.35, 0.4], caps: [0.7, 1] }); p.dot([12, 17.8], 1.0);
+    } },
+    more: { label: 'More', where: 'Feed bottom row', draw: function (p) {
+      p.dot([5, 12], 1.2); p.dot([12.2, 12], 0.98); p.dot([18.8, 12], 0.76);
     } }
   };
 

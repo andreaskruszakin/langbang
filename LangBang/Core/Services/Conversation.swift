@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import Observation
 
-/// A spoken conversation with Bang, the ElevenLabs agent that practises the learner's saved words.
+/// A spoken conversation with Bang, the ElevenLabs agent that practises the words the learner is still learning.
 ///
 /// The agent is public, so the app only needs its ID: no key ever ships in the bundle. Audio runs both
 /// ways as 16 kHz mono PCM16 over one WebSocket. The mic streams while the session is live, the agent's

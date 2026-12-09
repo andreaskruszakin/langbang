@@ -1,58 +1,52 @@
 import SwiftUI
 
-/// The right-edge stack at thumb height: topic, replay, slow, subtitles, save sentence, share.
-/// No like button on purpose; a like says little about learning.
+/// The right-edge stack at thumb height, back from before the study flow because Andreas missed
+/// it: Banger with its count, replay, slower, subtitles, share, and More for hands-free and report.
 struct RightRail: View {
     @Environment(AppModel.self) private var app
     let model: FeedViewModel
-    let item: FeedViewModel.Item
+    let page: FeedViewModel.Page
+    let clip: Clip
     let isSlow: Bool
-    let onTopic: () -> Void
+    let onMore: () -> Void
     @State private var tick = 0
     @State private var shares = 0
+    @State private var bangs = 0
 
     var body: some View {
-        let sentenceSaved = app.isSentenceSaved(item.clip.id)
-        VStack(spacing: 14) {
-            Button(action: onTopic) {
-                TopicAvatar(glyph: app.library.topic(item.clip.topic)?.glyph ?? "語")
+        let hot = app.isBanger(clip.id)
+        VStack(spacing: 10) {
+            Button {
+                bangs += 1
+                if !hot { Haptics.tap() }
+                withAnimation(LBMotion.press) { app.toggleBanger(clip.id) }
+            } label: {
+                RailLabel(icon: .banger, label: clip.bangerCount(pressed: hot).formatted(.number.notation(.compactName)),
+                          tint: hot ? LBColor.accent : nil, presses: bangs)
             }
-            .accessibilityLabel("Topic: \(app.library.topic(item.clip.topic)?.name ?? "")")
-            .padding(.bottom, 4)
+            .buttonStyle(RailPressStyle())
+            .accessibilityLabel(hot ? "Banger, pressed" : "Banger")
+            .accessibilityIdentifier("banger")
 
             RailButton(icon: .replay, label: "Replay", id: "rail-replay") {
-                model.replay(item); tick += 1
+                model.replay(page); tick += 1
             }
             RailButton(icon: .slow, label: "0.75×", id: "rail-slow", active: isSlow) {
-                model.slow(item); tick += 1
+                model.slow(page); tick += 1
             }
-            RailButton(icon: .subtitles, label: model.subtitleMode.railLabel, id: "rail-subs",
+            RailButton(icon: .subtitles, label: model.subtitleMode.short, id: "rail-subtitles",
                        dimmed: model.subtitleMode == .off) {
                 withAnimation(LBMotion.press) { model.cycleSubtitles() }
                 tick += 1
             }
-            RailButton(icon: .line, label: sentenceSaved ? "Saved" : "Line", id: "rail-save-line", active: sentenceSaved) {
-                model.toggleSentence(item); tick += 1
+            ShareLink(item: model.shareText(clip)) {
+                RailLabel(icon: .share, label: "Share", presses: shares)
             }
-            ShareLink(item: model.shareText(item.clip)) {
-                RailLabel(icon: .share, label: "Share", active: false, presses: shares)
-            }
-            .simultaneousGesture(TapGesture().onEnded { model.logShare(item); shares += 1 })
+            .simultaneousGesture(TapGesture().onEnded { model.logShare(clip); shares += 1 })
             .accessibilityIdentifier("rail-share")
+            RailButton(icon: .more, label: "More", id: "more", action: onMore)
         }
         .sensoryFeedback(.impact(weight: .light), trigger: tick) { _, _ in Haptics.isEnabled }
-    }
-}
-
-private struct TopicAvatar: View {
-    let glyph: String
-
-    var body: some View {
-        Text(glyph)
-            .font(LBFont.japanese(21, weight: .bold))
-            .foregroundStyle(LBColor.onPrimary)
-            .frame(width: 48, height: 48)
-            .background(LBColor.primary, in: Circle())
     }
 }
 
@@ -70,7 +64,7 @@ private struct RailButton: View {
             presses += 1
             action()
         } label: {
-            RailLabel(icon: icon, label: label, active: active, dimmed: dimmed, presses: presses)
+            RailLabel(icon: icon, label: label, tint: active ? LBColor.primary : nil, dimmed: dimmed, presses: presses)
         }
         .buttonStyle(RailPressStyle())
         .accessibilityLabel(label)
@@ -78,12 +72,13 @@ private struct RailButton: View {
     }
 }
 
-/// One rail control. Selected shows as the white disc with a black icon; an option that is
-/// switched off (subtitles) dims its icon to gray. The icon itself never changes.
+/// One rail control: the icon on a glass disc and a short label under it. A control that is on
+/// takes a filled disc (white, or red for Banger); one switched off (subtitles) dims its icon. The
+/// icon itself never changes.
 private struct RailLabel: View {
     let icon: LBIcon
     let label: String
-    let active: Bool
+    var tint: Color?
     var dimmed = false
     let presses: Int
 
@@ -91,13 +86,14 @@ private struct RailLabel: View {
         VStack(spacing: 4) {
             icon.image(22)
                 .iconPress(icon, trigger: presses)
-                .foregroundStyle(active ? LBColor.onPrimary : dimmed ? LBColor.textMuted : LBColor.text)
+                .foregroundStyle(tint == LBColor.primary ? LBColor.onPrimary : dimmed ? LBColor.textMuted : LBColor.text)
                 .frame(width: 46, height: 46)
-                .glassEffect(cornerRadius: 23, tint: active ? LBColor.primary : .black.opacity(0.25))
+                .glassEffect(cornerRadius: 23, tint: tint ?? .black.opacity(0.25))
             Text(label)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(LBColor.text)
                 .monospacedDigit()
+                .contentTransition(.numericText())
                 .shadow(color: .black.opacity(0.5), radius: 4)
         }
         .frame(minWidth: 52)

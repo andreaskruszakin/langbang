@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Saved tab's sticker shelf: every award in a row you scroll sideways. Earned ones in full
+/// The sticker shelf in Your progress: every award in a row you scroll sideways. Earned ones in full
 /// colour at their own tilt, locked ones as a dashed outline of the same shape with the name as
 /// the hint. The one surface at rest that keeps red, because each red piece is already earned.
 struct StickerShelf: View {

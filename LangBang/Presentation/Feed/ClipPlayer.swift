@@ -1,20 +1,31 @@
 import AVFoundation
 import Observation
 
-/// Plays one clip: loops once, then waits. Publishes the playhead so subtitles can light the
-/// spoken word, and can play a short snippet for the word card.
+/// Plays one clip: over and over until the learner swipes on, or once with hands-free on, then tells
+/// the feed. Publishes the playhead so subtitles can light the spoken word, remembers how far the
+/// learner got (for the 80% rule), and can play a short snippet for a card or the dictionary.
 @Observable
 final class ClipPlayer {
     let player: AVPlayer
     private(set) var time: Double = 0
     private(set) var isPlaying = false
-    /// Played twice and stopped. The rail's replay starts it again.
+    /// Played once with `repeats` off and stopped. Replay in the More sheet starts it again.
     private(set) var isWaiting = false
     private(set) var isSlow = false
-    /// Paused by a tap on the video, as opposed to by the card or a scroll.
+    /// Paused by a tap on the video, as opposed to by a card or a scroll.
     private(set) var userPaused = false
-
-    private var plays = 0
+    /// The furthest the playhead got since the last restart, in seconds. A full play counts as the
+    /// whole duration.
+    private(set) var furthest: Double = 0
+    /// Called when the clip stops at its end with `repeats` off: the feed moves on.
+    @ObservationIgnored var onFinish: (() -> Void)?
+    /// Starts the clip over at its end instead of stopping. The feed sets it from hands-free.
+    @ObservationIgnored var repeats = true
+    /// Called once, the first time the playhead passes `markShare` of the clip's length, so a clip
+    /// that keeps repeating counts as watched the moment it has earned it.
+    @ObservationIgnored var onMark: (() -> Void)?
+    @ObservationIgnored var markShare = StudyRules.countShare
+    @ObservationIgnored private var marked = false
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var snippetObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
@@ -26,7 +37,12 @@ final class ClipPlayer {
         player.actionAtItemEnd = .pause
         player.isMuted = muted
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] time in
-            MainActor.assumeIsolated { self?.time = time.seconds }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.time = time.seconds
+                self.furthest = max(self.furthest, time.seconds)
+                self.checkMark()
+            }
         }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
                                                              object: item, queue: .main) { [weak self] _ in
@@ -60,11 +76,14 @@ final class ClipPlayer {
         userPaused = !isPlaying
     }
 
-    /// Starts the sentence again from the top at normal speed, with a fresh loop.
-    func restart(slow: Bool = false) {
-        plays = 0
+    /// Starts the sentence again from the top: repeating until a swipe, or once when the feed moves
+    /// on by itself.
+    func restart(slow: Bool = false, repeats: Bool = true) {
+        self.repeats = repeats
+        marked = false
         isSlow = slow
         time = 0
+        furthest = 0
         player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
         play()
     }
@@ -97,15 +116,25 @@ final class ClipPlayer {
         snippetObserver = nil
     }
 
+    private func checkMark() {
+        guard !marked, isPlaying, snippetObserver == nil, let duration = player.currentItem?.duration.seconds,
+              duration.isFinite, duration > 0, furthest >= duration * markShare else { return }
+        marked = true
+        onMark?()
+    }
+
     private func handleEnd() {
-        plays += 1
+        guard snippetObserver == nil else { return }
         isSlow = false
-        if plays < 2 {
+        furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest)
+        checkMark()
+        if repeats {
             player.seek(to: .zero)
             play()
         } else {
             isPlaying = false
             isWaiting = true
+            onFinish?()
         }
     }
 }

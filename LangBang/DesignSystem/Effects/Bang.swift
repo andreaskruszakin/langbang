@@ -47,13 +47,13 @@ enum Haptics {
     /// A crisp tick: a word tapped.
     static func tap() { play([.tap(0, 0.5, 0.7)]) }
 
-    /// The save: one hard hit, a short low rumble under it, and a light rebound.
+    /// A new word lands: one hard hit, a short low rumble under it, and a light rebound.
     static func bang() {
         play([.tap(0, 1.0, 0.9), .rumble(0, 0.6, 0.1, 0.08), .tap(0.14, 0.3, 0.5)])
     }
 
-    /// A saved word caught: two taps rising, then the hit.
-    static func caught() {
+    /// A word reaches the top level: two taps rising, then the hit.
+    static func levelTop() {
         play([.tap(0, 0.4, 0.6), .tap(0.09, 0.7, 0.8), .tap(0.2, 1.0, 0.9), .rumble(0.2, 0.5, 0.2, 0.12)])
     }
 

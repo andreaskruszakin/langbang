@@ -5,7 +5,7 @@ import SwiftUI
 // never threatened: a missed day starts a new count, with no freezes and no warnings.
 // Red marks one thing at rest, today's stamp once today counts.
 
-/// The top of the Saved tab: days in a row, this week, and today against the daily goal.
+/// The top of Your progress: days in a row, this week, and today against the daily goal.
 struct StreakCard: View {
     @Environment(AppModel.self) private var app
     let onOpen: () -> Void
@@ -30,7 +30,7 @@ struct StreakCard: View {
                         .padding(.top, -10)
                 }
                 WeekStrip(days: app.practisedDays)
-                GoalBar(done: app.today.clips, goal: app.goal.clips)
+                GoalBar(done: app.today.rounds, goal: app.goal.rounds)
             }
             .padding(18)
             .background(LBColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -175,7 +175,7 @@ private struct DayDot: View {
     }
 }
 
-/// Today against the daily goal, as a line and a thin white bar.
+/// Today's finished rounds against the daily goal, as a line and a thin white bar.
 struct GoalBar: View {
     let done: Int
     let goal: Int
@@ -199,14 +199,14 @@ struct GoalBar: View {
 
     private var line: String {
         switch done {
-        case 0: "Today's goal is \(goal) clips"
-        case goal...: "\(done) clips today. Goal done."
-        default: "\(done) of \(goal) clips today"
+        case 0: "Today's goal is \(DailyGoal.count(goal))"
+        case goal...: "\(DailyGoal.count(done)) today. Goal done."
+        default: "\(done) of \(DailyGoal.count(goal)) today"
         }
     }
 }
 
-/// Learning, as numbers: words known (caught plus "I know this"), words saved, minutes listened.
+/// Learning, as numbers: words at the top level, words seen in clips, minutes listened.
 struct KnowStats: View {
     @Environment(AppModel.self) private var app
 
@@ -214,7 +214,7 @@ struct KnowStats: View {
         HStack(spacing: 0) {
             Stat(value: app.wordsKnown, label: app.wordsKnown == 1 ? "Word you know" : "Words you know", id: "stat-known")
             Rectangle().fill(LBColor.hairline).frame(width: 1, height: 48)
-            Stat(value: app.saved.count, label: app.saved.count == 1 ? "Word saved" : "Words saved", id: "stat-saved")
+            Stat(value: app.wordsSeen, label: app.wordsSeen == 1 ? "Word seen" : "Words seen", id: "stat-seen")
             Rectangle().fill(LBColor.hairline).frame(width: 1, height: 48)
             Stat(value: app.minutesListened, label: app.minutesListened == 1 ? "Minute listened" : "Minutes listened",
                  id: "stat-minutes")
@@ -444,5 +444,43 @@ struct DayStartBanner: View {
                 withAnimation(LBMotion.leave) { shown = nil }
             }
         }
+    }
+}
+
+/// Your progress: the streak, what the learner knows, and the sticker shelf. Opened from the level
+/// pill over the feed (`ProgressSheet`) and from Settings.
+struct ProgressPage: View {
+    @Environment(AppModel.self) private var app
+    @State private var showDays = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                StreakCard { showDays = true }
+                KnowStats()
+                StickerShelf()
+            }
+            .padding(.horizontal, DSSpacing.screenPadding)
+            .padding(.bottom, 32)
+        }
+        .scrollIndicators(.hidden)
+        .background(LBColor.ink.ignoresSafeArea())
+        .navigationTitle("Your progress")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showDays) { DaysSheet() }
+        .task {
+            // A sheet asked for while the page is still appearing is dropped, so wait a beat.
+            try? await Task.sleep(for: .milliseconds(400))
+            if app.options.openDays { showDays = true }
+        }
+    }
+}
+
+/// Your progress as a sheet over the feed.
+struct ProgressSheet: View {
+    var body: some View {
+        NavigationStack { ProgressPage() }
+            .presentationBackground(LBColor.ink)
+            .presentationDragIndicator(.visible)
     }
 }

@@ -1,57 +1,8 @@
 import SwiftUI
 
-/// Today's clips against the daily goal, as a ring in the feed's top bar. It ticks up with a pop on
-/// every clip and turns red with a check once the goal is reached.
-struct TodayRing: View {
-    @Environment(AppModel.self) private var app
-    @State private var pop = false
-
-    var body: some View {
-        let done = app.today.clips >= app.goal.clips
-        let progress = min(1, Double(app.today.clips) / Double(max(app.goal.clips, 1)))
-        HStack(spacing: 6) {
-            ZStack {
-                Circle().stroke(LBColor.text.opacity(0.22), lineWidth: 3)
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(done ? LBColor.accent : LBColor.text, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(LBMotion.arrive, value: progress)
-                if done {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .heavy))
-                        .foregroundStyle(LBColor.text)
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
-            .frame(width: 20, height: 20)
-            Text("\(app.today.clips)")
-                .font(.system(size: 17, weight: .bold))
-                .contentTransition(.numericText())
-                .monospacedDigit()
-        }
-        .foregroundStyle(LBColor.text)
-        .padding(.horizontal, 12)
-        .frame(height: 36)
-        .glassEffect(cornerRadius: 18, tint: .black.opacity(0.25))
-        .scaleEffect(pop ? 1.12 : 1)
-        .onChange(of: app.today.clips) { _, _ in
-            withAnimation(LBMotion.pop) { pop = true }
-            Task {
-                try? await Task.sleep(for: .milliseconds(160))
-                withAnimation(LBMotion.arrive) { pop = false }
-            }
-        }
-        .animation(LBMotion.pop, value: done)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(app.today.clips) of \(app.goal.clips) clips today")
-        .accessibilityIdentifier("today-ring")
-    }
-}
-
 /// A sticker slapped onto the feed: every fifth clip in a session, the daily goal, and the firsts.
 /// It drops in from above its size with an overshoot, a shine sweeps across once, ¡ and ! fly out
-/// and the phone thumps; the daily goal comes down like a stamp and the first save peels on from a
+/// and the phone thumps; the daily goal comes down like a stamp and the first round peels on from a
 /// corner. It leaves on its own after a beat. Reduce Motion keeps the sticker and the haptic and
 /// drops the movement. No sound.
 struct CelebrationStamp: View {
@@ -156,13 +107,13 @@ struct CelebrationStamp: View {
     private func haptic(_ award: Award) {
         switch award {
         case .threeDays, .sevenDays: Haptics.streak()
-        case .twentyFiveInARow, .dailyGoal, .firstCatch: Haptics.caught()
+        case .twentyFiveInARow, .dailyGoal, .firstCatch: Haptics.levelTop()
         default: Haptics.bang()
         }
     }
 
     /// Where each sticker comes from. Most slap down from above their size; the goal drops like a
-    /// stamp and squashes once; the first save peels on from its top corner.
+    /// stamp and squashes once; the first round peels on from its top corner.
     private struct Arrival {
         var fromScale: CGFloat = 1.5
         var fromTilt: Double = -14

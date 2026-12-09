@@ -1,280 +1,241 @@
 import SwiftUI
 
-/// First run, in TunnelVision's first-run shape: a welcome, then short steps with a back button
-/// and progress on top and one white pill at the bottom, one decision per screen. Language, how
-/// much you know, why, topics, a daily goal, the plan those add up to, a reminder offer, and a
-/// first tap on a real sentence, so the feed's one gesture is learned before it starts.
+/// First run, on paper, in TunnelVision's shape (ONBOARDING.md): Hello, then twelve steps with a
+/// back button and a progress track on top and the red button pinned to the bottom. The steps
+/// push in from the right going forward and from the left going back; each one's heading and
+/// options rise in 40 ms apart. Ready hands the answers to `AppModel.finishOnboarding`, and the
+/// feed opens on the first word's card.
 struct OnboardingView: View {
-    enum Step: Int, CaseIterable { case welcome, language, level, why, topics, goal, plan, reminder, tryIt }
-
     @Environment(AppModel.self) private var app
-    @State private var step: Step = .welcome
-    @State private var forward = true
-    @State private var language = "ja"
-    @State private var level: Level?
-    @State private var reasons: [LearningReason] = []
-    @State private var topics: [String] = []
-    @State private var goal: DailyGoal = .steady
-    @State private var reminder = ReminderTime(hour: 20, minute: 0)
-    @State private var asking = false
-    @State private var triedWord = false
+    @State private var flow: OnboardingFlow?
 
     var body: some View {
         ZStack(alignment: .top) {
-            LBColor.ink.ignoresSafeArea()
-            VStack(spacing: 0) {
-                if step != .welcome {
-                    StepTopBar(progress: CGFloat(step.rawValue) / CGFloat(Step.allCases.count - 1)) { go(back: true) }
-                        .padding(.horizontal, 14)
-                }
-                ZStack {
-                    content
-                        .id(step)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
-                            removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
+            LBColor.paper.ignoresSafeArea()
+            if let flow { OnboardingSteps(flow: flow) }
         }
         .onAppear {
-            guard let start = app.options.onboardingStep, let jump = Step(rawValue: start) else { return }
-            step = jump
-            if jump.rawValue > Step.level.rawValue { level = .some }
-            if jump.rawValue > Step.why.rawValue { reasons = [.travel, .anime] }
-            if jump.rawValue > Step.topics.rawValue { topics = ["food", "anime"] }
-            triedWord = app.options.triedWord
-        }
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 6) { actions }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 8)
-                .background(
-                    LinearGradient(colors: [LBColor.ink.opacity(0), LBColor.ink], startPoint: .top, endPoint: .init(x: 0.5, y: 0.35))
-                        .ignoresSafeArea(edges: .bottom)
-                )
+            guard flow == nil else { return }
+            flow = OnboardingFlow(liveTopics: Set(app.library.topics.map(\.id)), jumpTo: app.options.onboardingStep)
         }
     }
+}
 
-    @ViewBuilder private var content: some View {
-        switch step {
-        case .welcome:
-            WelcomeStep()
+/// The scaffold around the current step. Split from `OnboardingView` so the flow it reads is never
+/// optional.
+private struct OnboardingSteps: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let flow: OnboardingFlow
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if flow.step != .hello {
+                OnboardingTopBar(progress: flow.progress) { move { flow.back() } }
+                    .transition(.opacity)
+            }
+            ZStack {
+                step
+                    .id(flow.step)
+                    .transition(push)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 6) { dock }
+                .padding(.horizontal, LBOnboard.gutter)
+                .padding(.top, 12)
+                .padding(.bottom, LBOnboard.dockBottom)
+                .background(alignment: .top) {
+                    // Paper under the button, fading out above it, so a step that scrolls slides
+                    // under it and stays readable.
+                    LinearGradient(stops: [.init(color: LBColor.paper.opacity(0), location: 0),
+                                           .init(color: LBColor.paper, location: 0.25)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .padding(.top, -24)
+                        .ignoresSafeArea(edges: .bottom)
+                }
+        }
+        .foregroundStyle(LBColor.paperInk)
+        .sensoryFeedback(.selection, trigger: flow.picks) { _, _ in Haptics.isEnabled }
+        .sensoryFeedback(.impact(weight: .medium), trigger: flow.presses) { _, _ in Haptics.isEnabled }
+    }
+
+    /// Forward pushes in from the trailing edge and back from the leading edge. Arrivals spring
+    /// in; the leaving step goes quicker. Reduce Motion cross-fades.
+    private var push: AnyTransition {
+        guard !reduceMotion else {
+            return .asymmetric(insertion: .opacity.animation(LBMotion.arrive), removal: .opacity.animation(LBMotion.leave))
+        }
+        return .asymmetric(
+            insertion: .move(edge: flow.forward ? .trailing : .leading).combined(with: .opacity).animation(LBMotion.arrive),
+            removal: .move(edge: flow.forward ? .leading : .trailing).combined(with: .opacity).animation(LBMotion.leave))
+    }
+
+    private func move(_ change: () -> Void) {
+        withAnimation(LBMotion.arrive, change)
+    }
+
+    // MARK: Steps
+
+    @ViewBuilder private var step: some View {
+        switch flow.step {
+        case .hello:
+            HelloStep()
         case .language:
-            StepPage(title: "What do you want to learn?",
-                     subtitle: "Japanese is live. The rest are on the way.") {
-                VStack(spacing: 10) {
+            OnboardingPage(title: OnboardingCopy.LanguageStep.title, subtitle: OnboardingCopy.LanguageStep.subtitle) {
+                VStack(spacing: LBOnboard.optionGap) {
                     ForEach(Language.catalogue) { option in
                         let live = app.isLive(option)
-                        SelectRow(selected: language == option.id, enabled: live,
-                                  trailingNote: live ? nil : "Soon", identifier: "language-\(option.id)",
-                                  action: { withAnimation(LBMotion.press) { language = option.id } }) {
-                            GlyphTile(glyph: String(option.native.prefix(2)))
-                        } label: {
-                            Text(option.name)
-                        } detail: {
-                            Text(option.native)
+                        OptionRow(selected: flow.language == option.id, enabled: live,
+                                  note: live ? nil : OnboardingCopy.LanguageStep.soon, identifier: "language-\(option.id)",
+                                  action: { flow.picked(); flow.language = option.id }) {
+                            HStack(spacing: 8) {
+                                Text(option.native).font(LBFont.japanese(17, weight: .semibold))
+                                Text(option.name)
+                            }
                         }
                     }
                 }
             }
         case .level:
-            StepPage(title: "How much \(app.languageName(language)) do you know?",
-                     subtitle: "This sets your subtitles. Change it any time.") {
-                VStack(spacing: 10) {
-                    ForEach(Level.allCases) { option in
-                        SelectRow(selected: level == option, identifier: "level-\(option.rawValue)",
-                                  action: { withAnimation(LBMotion.press) { level = option } }) {
-                            GlyphTile(symbol: option.icon)
-                        } label: {
-                            Text(option.title)
-                        } detail: {
-                            Text(option.detail)
+            OnboardingPage(title: OnboardingCopy.LevelStep.title, subtitle: OnboardingCopy.LevelStep.subtitle) {
+                VStack(spacing: LBOnboard.optionGap) {
+                    ForEach(LevelChoice.allCases) { choice in
+                        OptionRow(selected: flow.levelChoice == choice, identifier: "level-\(choice.rawValue)",
+                                  action: { flow.picked(); flow.levelChoice = choice }) {
+                            Text(OnboardingCopy.level(choice))
                         }
                     }
                 }
+            }
+        case .check:
+            CheckStep { band in
+                app.setPlacement(band: band)
+                move { flow.next() }
             }
         case .why:
-            StepPage(title: "Why \(app.languageName(language))?",
-                     subtitle: "Pick any. Your first clips follow from it.") {
-                VStack(spacing: 10) {
-                    ForEach(LearningReason.allCases) { option in
-                        SelectRow(selected: reasons.contains(option), identifier: "reason-\(option.rawValue)",
-                                  action: { toggle(option) }) {
-                            GlyphTile(symbol: option.icon)
-                        } label: {
-                            Text(option.title)
-                        } detail: {
-                            Text(option.detail)
+            OnboardingPage(title: OnboardingCopy.Why.title, subtitle: OnboardingCopy.Why.subtitle) {
+                VStack(spacing: LBOnboard.optionGap) {
+                    ForEach(OnboardingCopy.reasons, id: \.reason) { option in
+                        OptionRow(selected: flow.reasons.contains(option.reason), identifier: "reason-\(option.reason.rawValue)",
+                                  action: { flow.toggle(option.reason) }) {
+                            Text(option.label)
                         }
                     }
                 }
             }
+        case .goodNews:
+            GoodNewsStep(serious: flow.levelChoice == .serious)
+        case .howItWorks:
+            HowItWorksStep()
         case .topics:
-            StepPage(title: "What do you like watching?",
-                     subtitle: "Pick one or two. Every clip is one real sentence about it.") {
-                TopicList(picked: $topics)
+            OnboardingPage(title: OnboardingCopy.Topics.title, subtitle: OnboardingCopy.Topics.subtitle) {
+                FlowLayout(spacing: LBOnboard.optionGap, lineSpacing: LBOnboard.optionGap, leading: true) {
+                    ForEach(app.library.topics) { topic in
+                        ChoiceChip(glyph: topic.glyph, name: topic.name, selected: flow.topics.contains(topic.id),
+                                   identifier: "topic-\(topic.id)", action: { flow.toggleTopic(topic.id) })
+                    }
+                    ForEach(OnboardingSamples.soonTopics, id: \.name) { topic in
+                        ChoiceChip(glyph: topic.glyph, name: OnboardingCopy.Topics.soon(topic.name), selected: false,
+                                   enabled: false, identifier: "topic-soon-\(topic.name)", action: {})
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        case .goal:
-            StepPage(title: "How much a day?",
-                     subtitle: "Small and every day beats long and once a week. Change it any time.") {
-                VStack(spacing: 10) {
-                    ForEach(DailyGoal.allCases) { option in
-                        SelectRow(selected: goal == option, identifier: "goal-\(option.rawValue)",
-                                  action: { withAnimation(LBMotion.press) { goal = option } }) {
-                            GlyphTile(symbol: option.icon)
-                        } label: {
-                            Text(option.title)
-                        } detail: {
-                            Text(option.detail)
+        case .daily:
+            OnboardingPage(title: OnboardingCopy.Daily.title, subtitle: OnboardingCopy.Daily.subtitle) {
+                VStack(spacing: LBOnboard.optionGap) {
+                    ForEach(DailyGoal.allCases) { goal in
+                        OptionRow(selected: flow.goal == goal, identifier: "goal-\(goal.rawValue)",
+                                  action: { flow.picked(); flow.goal = goal }) {
+                            OptionLabel(title: OnboardingCopy.Daily.name(goal), detail: OnboardingCopy.Daily.detail(goal))
                         }
                     }
                 }
             }
-        case .plan:
-            PlanStep(language: app.languageName(language), level: level ?? .some, reasons: reasons,
-                     topics: topics.compactMap { app.library.topic($0)?.name }, about: app.topicPhrase(topics), goal: goal)
+        case .building:
+            BuildingStep { move { flow.next() } }
+        case .result:
+            ResultStep(goal: flow.goal)
+        case .reviews:
+            ReviewsStep()
         case .reminder:
-            ReminderStep(time: $reminder, about: app.topicPhrase(topics))
-        case .tryIt:
-            TryItStep(tapped: $triedWord)
+            ReminderStep(time: Binding(get: { flow.reminder }, set: { flow.reminder = $0 }),
+                         word: app.newestWord?.written, onPick: flow.picked)
+        case .ready:
+            ReadyStep(flow: flow) { finish() }
         }
     }
 
-    @ViewBuilder private var actions: some View {
-        switch step {
-        case .welcome:
-            Button("Get started") { go() }
-                .buttonStyle(PrimaryPillStyle())
-                .accessibilityIdentifier("get-started")
-        case .language:
-            Button("Continue") { go() }
-                .buttonStyle(PrimaryPillStyle())
-                .accessibilityIdentifier("continue")
-        case .level:
-            Button("Continue") { go() }
-                .buttonStyle(PrimaryPillStyle())
-                .disabled(level == nil)
-                .accessibilityIdentifier("continue")
-        case .why:
-            Button("Continue") {
-                // Reasons pick the first topics; a learner who already chose keeps their choice.
-                if topics.isEmpty {
-                    for topic in reasons.flatMap(\.topics) where !topics.contains(topic) && topics.count < 2 && app.library.topic(topic) != nil {
-                        topics.append(topic)
-                    }
-                }
-                go()
+    // MARK: Buttons
+
+    @ViewBuilder private var dock: some View {
+        switch flow.step {
+        case .hello:
+            main(OnboardingCopy.Hello.button, id: "get-started")
+        case .check:
+            Button(OnboardingCopy.Check.skip) {
+                app.setPlacement(band: app.library.study.placement.defaultResult)
+                move { flow.next() }
             }
-                .buttonStyle(PrimaryPillStyle())
-                .disabled(reasons.isEmpty)
-                .accessibilityIdentifier("continue")
-        case .topics:
-            Button("Continue") { go() }
-                .buttonStyle(PrimaryPillStyle())
-                .disabled(topics.isEmpty)
-                .accessibilityIdentifier("continue")
-        case .goal:
-            Button("Continue") { go() }
-                .buttonStyle(PrimaryPillStyle())
-                .accessibilityIdentifier("continue")
-        case .plan:
-            Button("That's my plan") { go() }
-                .buttonStyle(PrimaryPillStyle())
-                .accessibilityIdentifier("commit")
+            .buttonStyle(PaperTextButtonStyle())
+            .accessibilityIdentifier("skip-placement")
+        case .building:
+            EmptyView()
+        case .result:
+            main(OnboardingCopy.ResultStep.button, id: "commit")
+        case .howItWorks:
+            main(OnboardingCopy.HowItWorks.button, id: "got-it")
         case .reminder:
-            Button("Remind me at \(reminder.label)") {
-                guard !asking else { return }
-                asking = true
-                Task {
-                    _ = await app.turnOnReminder(at: reminder)
-                    asking = false
-                    go()
-                }
-            }
-                .buttonStyle(PrimaryPillStyle())
-                .disabled(asking)
-                .accessibilityIdentifier("remind-me")
-            Button("Not now") { go() }
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(LBColor.textMuted)
-                .frame(maxWidth: .infinity, minHeight: 44)
+            Button(OnboardingCopy.Reminder.skip) { move { flow.next() } }
+                .buttonStyle(PaperTextButtonStyle())
                 .accessibilityIdentifier("skip-reminder")
-        case .tryIt:
-            Button("Start watching") { finish() }
-                .buttonStyle(PrimaryPillStyle())
-                .accessibilityIdentifier("start")
+            Button(OnboardingCopy.Reminder.button(flow.reminder.label)) { askForReminder() }
+                .buttonStyle(BangPillStyle())
+                .disabled(!flow.canContinue)
+                .accessibilityIdentifier("remind-me")
+        case .ready:
+            Button(OnboardingCopy.Ready.button) {
+                flow.press()
+                flow.flipping = true
+            }
+            .buttonStyle(BangPillStyle())
+            .disabled(!flow.canContinue)
+            .accessibilityIdentifier("start")
+        default:
+            main(OnboardingCopy.continueButton, id: "continue")
         }
     }
 
-    private func go(back: Bool = false) {
-        forward = !back
-        withAnimation(LBMotion.arrive) {
-            step = Step(rawValue: step.rawValue + (back ? -1 : 1)) ?? step
+    /// The red button that moves on.
+    private func main(_ title: String, id: String) -> some View {
+        Button(title) {
+            flow.press()
+            move { flow.next() }
+        }
+        .buttonStyle(BangPillStyle())
+        .disabled(!flow.canContinue)
+        .accessibilityIdentifier(id)
+    }
+
+    /// Asks the phone, schedules the reminder the way Settings does, and moves on whatever it says.
+    private func askForReminder() {
+        guard !flow.asking else { return }
+        flow.press()
+        flow.asking = true
+        Task {
+            flow.reminderOn = await app.turnOnReminder(at: flow.reminder)
+            flow.asking = false
+            move { flow.next() }
         }
     }
 
     private func finish() {
         withAnimation(LBMotion.arrive) {
-            app.finishOnboarding(language: language, level: level ?? .some, topics: topics, reasons: reasons, goal: goal)
+            app.finishOnboarding(language: flow.language, level: flow.levelChoice?.level ?? .some, topics: flow.topics,
+                                 reasons: flow.reasons, goal: flow.goal)
         }
-    }
-
-    private func toggle(_ reason: LearningReason) {
-        withAnimation(LBMotion.press) {
-            if let index = reasons.firstIndex(of: reason) { reasons.remove(at: index) } else { reasons.append(reason) }
-        }
-    }
-}
-
-/// Back button in a glass circle and a progress capsule, as in TunnelVision's question steps.
-private struct StepTopBar: View {
-    let progress: CGFloat
-    let onBack: () -> Void
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Button(action: onBack) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(LBColor.text)
-                    .frame(width: 40, height: 40)
-                    .glassEffect(cornerRadius: 20, tint: .white.opacity(0.06), isInteractive: true)
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel("Back")
-            .accessibilityIdentifier("back")
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
-                    Capsule().fill(LBColor.text).frame(width: max(8, proxy.size.width * progress))
-                }
-            }
-            .frame(height: 6)
-            .animation(LBMotion.arrive, value: progress)
-        }
-        .frame(height: 48)
-    }
-}
-
-/// A step's scrolling body: heading, then its rows.
-private struct StepPage<Content: View>: View {
-    let title: String
-    let subtitle: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                StepHeading(title: title, subtitle: subtitle)
-                content
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 20)
-            .padding(.bottom, 24)
-        }
-        .scrollIndicators(.hidden)
     }
 }
 

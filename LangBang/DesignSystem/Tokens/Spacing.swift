@@ -27,9 +27,6 @@ public enum DSSpacing {
     /// Card internal spacing
     public static let cardSpacing: CGFloat = 40
     
-    /// Tab bar padding
-    public static let tabBarPadding: CGFloat = 12
-    
     /// Button internal padding
     public static let buttonPadding: CGFloat = 20
     

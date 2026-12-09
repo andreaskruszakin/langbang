@@ -1,21 +1,35 @@
 import SwiftUI
 
-/// The vertical feed: one sentence per page, swipe up for the next.
+/// The vertical feed: one page per clip, test run or round end, swipe up for the next. Cards,
+/// tests and the round end hold the feed still until they are done, and hide the tab bar.
 struct FeedView: View {
     @Environment(AppModel.self) private var app
     @Bindable var model: FeedViewModel
+    let onWords: () -> Void
     @State private var showTopics = false
+    @State private var showProgress = false
+    @State private var more: Clip?
+    @State private var openedMore = false
 
     var body: some View {
+        // The tab bar's top edge, read before the pages ignore the safe area, so a clip's bottom
+        // row and progress line sit just above the bar.
+        GeometryReader { proxy in
+            feed.environment(\.feedBottomInset, proxy.safeAreaInsets.bottom)
+        }
+        .toolbar(model.hidesTabBar ? .hidden : .visible, for: .tabBar)
+        .animation(LBMotion.arrive, value: model.hidesTabBar)
+    }
+
+    private var feed: some View {
         ZStack(alignment: .top) {
             LBColor.ink.ignoresSafeArea()
             ScrollView(.vertical) {
                 LazyVStack(spacing: 0) {
-                    ForEach(model.items) { item in
-                        ClipPage(model: model, item: item, isActive: item.id == model.activeID,
-                                 onTopic: { showTopics = true })
+                    ForEach(model.pages) { page in
+                        page.view(model: model, isActive: page.id == model.activeID, onMore: { more = $0 })
                             .containerRelativeFrame([.horizontal, .vertical])
-                            .id(item.id)
+                            .id(page.id)
                     }
                 }
                 .scrollTargetLayout()
@@ -23,20 +37,31 @@ struct FeedView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $model.activeID)
             .scrollIndicators(.hidden)
+            .scrollDisabled(model.locksScroll)
             .ignoresSafeArea()
             .onChange(of: model.activeID) { old, new in model.activeChanged(from: old, to: new) }
 
-            FeedTopBar(onTopics: { showTopics = true })
-            ToastView()
+            if let word = model.card, let clip = model.activePage?.clip {
+                NewWordCard(model: model, wordID: word, clip: clip)
+                    .id(word)
+            }
+
+            FeedTopBar(onTopics: { showTopics = true }, onProgress: { showProgress = true }, onWords: onWords)
+            NoticeView(model: model)
             CelebrationStamp()
         }
-        .heatFlash(trigger: app.caught)
-        // Topics change here or in Settings; either way the queue starts over.
-        .onChange(of: app.topics) { _, _ in model.rebuild() }
-        .overlay {
-            if let card = model.card {
-                FloatingWordCard(selection: card, model: model).id(card.id)
-            }
+        // Topics change here or in Settings; either way the feed starts over.
+        .onChange(of: app.topics) { _, _ in model.restart() }
+        .sheet(item: $model.dictionary) { selection in
+            DictionarySheet(selection: selection) { model.playToken($0, on: selection.pageID) }
+        }
+        .task(id: model.activePage?.id) {
+            guard app.options.openMore, !openedMore, let clip = model.activePage?.clip else { return }
+            openedMore = true
+            more = clip
+        }
+        .sheet(item: $more) { clip in
+            MoreSheet(model: model, clip: clip)
         }
         .sheet(isPresented: $showTopics) {
             TopicPickerView { topics in
@@ -45,51 +70,88 @@ struct FeedView: View {
             }
             .presentationBackground(LBColor.ink)
         }
+        .sheet(isPresented: $showProgress) { ProgressSheet() }
+        .onChange(of: showTopics || showProgress || more != nil) { _, covered in
+            model.isVisible = !covered && app.tab == .watch
+        }
+        .task {
+            // A sheet asked for while the feed is still appearing is dropped, so wait a beat.
+            try? await Task.sleep(for: .milliseconds(400))
+            if app.options.openProgress { showProgress = true }
+        }
     }
 }
 
-/// Topic chip left; today's clips and Caught on the right.
+extension EnvironmentValues {
+    /// How far above the screen's bottom edge the feed's bottom row and progress line sit: the tab
+    /// bar's height while it shows, the home indicator's when it hides.
+    @Entry var feedBottomInset: CGFloat = 34
+}
+
+private extension FeedViewModel.Page {
+    @ViewBuilder func view(model: FeedViewModel, isActive: Bool, onMore: @escaping (Clip) -> Void) -> some View {
+        switch kind {
+        case .clip(let clip): ClipPage(model: model, page: self, clip: clip, isActive: isActive, onMore: onMore)
+        case .tests: TestPage(model: model, page: self, isActive: isActive)
+        case .roundEnd: RoundEndPage(model: model)
+        }
+    }
+}
+
+/// The topic chip on the left; the level and the words seen in two glass pills on the right.
+/// "+10 EXP" pops under the level pill and fades. The level pill opens Progress, the words seen
+/// pill opens Your words.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
     let onTopics: () -> Void
+    let onProgress: () -> Void
+    let onWords: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
             Button(action: onTopics) {
                 HStack(spacing: 6) {
                     Text(topicTitle)
-                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 11, weight: .bold))
                 }
-                .foregroundStyle(LBColor.text)
-                .padding(.horizontal, 14)
-                .frame(height: 36)
-                .glassEffect(cornerRadius: 18, tint: .black.opacity(0.25), isInteractive: true)
+                .topBarPill()
             }
             .buttonStyle(PressStyle())
-            .fixedSize()
             .accessibilityLabel("Topics: \(topicTitle)")
             .accessibilityIdentifier("topic-chip")
 
             Spacer(minLength: 0)
-            TodayRing()
-            HStack(spacing: 5) {
-                LBIcon.caught.image(18)
-                Text("\(app.caught)")
-                    .font(.system(size: 17, weight: .bold))
-                    .contentTransition(.numericText())
-                    .monospacedDigit()
+            Button(action: onProgress) {
+                HStack(spacing: 6) {
+                    LevelRing(progress: app.expProgress)
+                    Text("Level \(app.expLevel)")
+                        .contentTransition(.numericText())
+                }
+                .topBarPill()
             }
-            .foregroundStyle(LBColor.text)
-            .padding(.horizontal, 12)
-            .frame(height: 36)
-            .glassEffect(cornerRadius: 18, tint: .black.opacity(0.25))
-            .bangBurst(trigger: app.caught, pieces: 10, reach: 64)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Caught \(app.caught)")
-            .accessibilityIdentifier("caught-count")
+            .buttonStyle(PressStyle())
+            .fixedSize()
+            .overlay(alignment: .bottom) { ExpPop() }
+            .accessibilityLabel("Level \(app.expLevel), \(app.exp) EXP")
+            .accessibilityIdentifier("level-pill")
+
+            Button(action: onWords) {
+                HStack(spacing: 6) {
+                    LBIcon.seen.image(18)
+                    Text("\(app.wordsSeen)")
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+                .topBarPill()
+            }
+            .buttonStyle(PressStyle())
+            .fixedSize()
+            .accessibilityLabel("\(app.wordsSeen) words seen. Your words")
+            .accessibilityIdentifier("words-seen")
         }
+        .animation(LBMotion.arrive, value: app.exp)
         .padding(.horizontal, DSSpacing.screenPadding)
         .padding(.top, 4)
     }
@@ -99,27 +161,94 @@ private struct FeedTopBar: View {
     }
 }
 
-/// "Caught one." pops in over the feed when a returning word passes without a tap.
-private struct ToastView: View {
+private extension View {
+    func topBarPill() -> some View {
+        font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(LBColor.text)
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .background(LBColor.pill, in: Capsule())
+    }
+}
+
+/// The ring in the level pill: how far the learner is toward the next level.
+struct LevelRing: View {
+    let progress: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(LBColor.text.opacity(0.28), lineWidth: 2.6)
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(LBColor.text, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(LBMotion.arrive, value: progress)
+        }
+        .frame(width: 16, height: 16)
+    }
+}
+
+/// "+10 EXP" under the level pill: rises a little and fades over about a second.
+private struct ExpPop: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: AppModel.ExpGain?
+    @State private var risen = false
+
+    var body: some View {
+        ZStack {
+            if let shown {
+                Text("+\(shown.amount) EXP")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(LBColor.accentText)
+                    .fixedSize()
+                    .offset(y: risen || reduceMotion ? 0 : 6)
+                    .transition(.opacity)
+                    .id(shown.id)
+                    .accessibilityIdentifier("exp-pop")
+            }
+        }
+        .offset(y: 22)
+        .allowsHitTesting(false)
+        .onChange(of: app.expGain) { _, gain in
+            guard let gain else { return }
+            risen = false
+            withAnimation(LBMotion.pop) { shown = gain; risen = true }
+            app.expGain = nil
+            Task {
+                try? await Task.sleep(for: .seconds(1.1))
+                guard shown?.id == gain.id else { return }
+                withAnimation(LBMotion.leave) { shown = nil }
+            }
+        }
+    }
+}
+
+/// One short line over the feed, such as "Too fast. That one didn't count."
+private struct NoticeView: View {
+    let model: FeedViewModel
     @State private var shown: String?
 
     var body: some View {
         ZStack {
             if let shown {
-                ConfirmBadge(title: shown, icon: .caught)
-                    .transition(.asymmetric(insertion: .scale(scale: 0.9).combined(with: .opacity),
-                                            removal: .opacity))
-                    .accessibilityIdentifier("caught-toast")
+                Text(shown)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(LBColor.text)
+                    .padding(.horizontal, 16)
+                    .frame(height: 40)
+                    .background(LBColor.pill, in: Capsule())
+                    .transition(.asymmetric(insertion: .scale(scale: 0.94).combined(with: .opacity), removal: .opacity))
+                    .accessibilityIdentifier("notice")
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, 64)
+        .frame(maxWidth: .infinity)
         .allowsHitTesting(false)
-        .onChange(of: app.toast) { _, toast in
-            guard let toast else { return }
-            withAnimation(LBMotion.pop) { shown = toast }
-            Haptics.caught()
-            app.toast = nil
+        .onChange(of: model.notice) { _, notice in
+            guard let notice else { return }
+            withAnimation(LBMotion.pop) { shown = notice }
+            model.notice = nil
             Task {
                 try? await Task.sleep(for: .seconds(1.6))
                 withAnimation(LBMotion.leave) { shown = nil }
