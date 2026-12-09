@@ -28,6 +28,41 @@ A card used to be a clip frame with a red line under it. Now it is a card you co
 - Tests: `CardStatusTests` and `CardGameUITests`. `CoreLoopUITests` now waits on the status pill
   and opens the dictionary from the dealt-up card.
 
+## 09-12-2026, the dictionary gets pitch accent, kanji details and a grammar note for every line
+
+Piece 1 of the card build, the dictionary half, for gap 5 in `STUDY-FLOW-AUDIT.md`. Data only, no
+Swift.
+
+- `scripts/content/fetch_dictionaries.py` (new) downloads Kanjium's `accents.txt`, KANJIDIC2,
+  JMdict, KRADFILE and KanjiVG into a git-ignored `scripts/content/cache/` and writes
+  `scripts/content/dictionary.json`. `scripts/content/dictionary.py` (new) merges it in on every
+  `build_real.py` run.
+- `words.json`: `pitch` on 135 of 165 card words; on every kanji entry `strokes`, `radical`,
+  `strokePaths` (121 of 121), `frequency` (120), `examples` (117) and `partOf` (22).
+- `clips.json`: `grammar` on all 79 lines, written in `scripts/content/grammar.json`. The 52 clips
+  that had no `lines` got one line over all their tokens, which is what the app already showed.
+- `check_content.py` checks pitch against the reading, strokes against paths, grammar parts against
+  their line and the length limits, and prints the coverage and file sizes.
+- `content.md` lists each dataset with its version, licence and attribution line.
+
+## 09-12-2026, word cards get their kind and four more drawings
+
+Piece 1 of the card build in `Docs/langbang/exercise-v1/CARDS.md`, the card half. Data and drawings
+only, no Swift.
+
+- `scripts/content/cards.py` (new) sets `cardKind` on all 165 words a card can show, and `art` on
+  the 12 words with a drawing of their own. `build_real.py` calls `cards.apply()` in `build_words`,
+  so a rebuild keeps both keys in `LangBang/Resources/Content/words.json`.
+- Four new drawings for words that open rounds 1 to 6 and had none: `w_umai` (a fork with a
+  sparkle), `w_reshipi` (a recipe card), `w_madamada` (an hourglass with sand still on top) and
+  `w_tonikaku` (an arrow that hops a block). Pen code in `Docs/langbang/icons/picker.html`, exported
+  by `build.mjs` to `icon-w_<id>.imageset`.
+- The Thing suit (`ICONS.thing`) is a luggage tag now. As a gem block it read as the Rare gem.
+- `Docs/langbang/icons/sheet.mjs` (new) draws every word drawing, suit and status icon at 128pt and
+  46pt into `Docs/langbang/icons/cards-sheet.png`.
+- `check_content.py` fails on a card word with no `cardKind`, a kind outside the seven, and an
+  `art` with no matching imageset.
+
 ## 09-12-2026, word cards: B is picked, the card icons are in the app's assets, and the build is split
 
 Andreas on version 4: "I think B is great, lets continue". Docs and assets only, no Swift.

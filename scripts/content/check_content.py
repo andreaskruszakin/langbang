@@ -14,12 +14,23 @@ What it checks:
 - `pos` comes from the one list below
 - clips' credits are complete and under a licence the app may use
 - study.json names six placement words, commonest first
+- every word a card can show has a `cardKind` from the seven in cards.py, and an `art` names an
+  icon-<art>.imageset in the app's assets
+- a `pitch` spells the word's reading in its morae and falls within them; a kanji's `strokePaths`
+  has one path per stroke
+- a line's `grammar` parts sit inside the line, in order, and cover each of its tokens once; the
+  summary is 120 characters at most, a note 140, a label two to four words
+It ends with the coverage of the dictionary keys and the size of words.json and clips.json, before
+(on origin/main) and now.
 """
 import json, re, subprocess, sys
 from pathlib import Path
 
+import cards
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "LangBang/Resources/Content"
+ICONS = ROOT / "LangBang/Resources/Assets.xcassets/Icons"
 
 POS = {
     "noun", "proper noun", "pronoun", "noun, suru verb", "noun, adverb", "suru verb",
@@ -75,7 +86,53 @@ def check_words(words):
                     fail(at, f"kanji entry {k.get('char')} needs meaning, on and kun")
         if "grammar" in w and not isinstance(w["grammar"], str):
             fail(at, "grammar is not a string")
+        check_card(at, w)
+        check_pitch(at, w)
+        for k in w.get("kanji", []) if isinstance(w.get("kanji"), list) else []:
+            if "strokePaths" in k and len(k["strokePaths"]) != k.get("strokes"):
+                fail(at, f"kanji {k.get('char')} has {len(k['strokePaths'])} strokePaths for {k.get('strokes')} strokes")
     return {w["id"]: w for w in words if "id" in w}
+
+def check_card(at, w):
+    kind = w.get("cardKind")
+    if kind is None and isinstance(w.get("pos"), str) and cards.has_card(w):
+        fail(at, "a card word with no cardKind")
+    if kind is not None and kind not in cards.KINDS:
+        fail(at, f"cardKind {kind!r} is not one of {', '.join(cards.KINDS)}")
+    if "art" in w and not (ICONS / f"icon-{w['art']}.imageset").is_dir():
+        fail(at, f"art {w['art']!r} has no icon-{w['art']}.imageset")
+
+def reading(lemma):
+    return re.sub(r"\{[^|}]*\|([^}]*)\}", r"\1", lemma)
+
+def check_pitch(at, w):
+    p = w.get("pitch")
+    if p is None:
+        return
+    morae = p.get("morae") or []
+    if "".join(morae) != reading(w.get("lemma", "")):
+        fail(at, f"pitch morae {''.join(morae)} do not spell the reading {reading(w.get('lemma', ''))}")
+    if not isinstance(p.get("drop"), int) or not 0 <= p["drop"] <= len(morae):
+        fail(at, f"pitch drop {p.get('drop')} is outside 0 to {len(morae)}")
+
+def check_grammar(at, line):
+    g = line.get("grammar")
+    if g is None:
+        return
+    if not g.get("summary") or len(g["summary"]) > 120:
+        fail(at, f"grammar summary is missing or over 120 characters: {g.get('summary')!r}")
+    covered = line.get("from", 0)
+    for part in g.get("parts", []):
+        a, b = part.get("from"), part.get("to")
+        if a != covered or not isinstance(b, int) or b <= a or b > line.get("to", 0):
+            fail(at, f"grammar part {a} to {b} overlaps, leaves a gap or leaves the line {line.get('from')} to {line.get('to')}")
+        covered = b if isinstance(b, int) else covered
+        if not 2 <= len(str(part.get("label", "")).split()) <= 4:
+            fail(at, f"grammar label {part.get('label')!r} is not two to four words")
+        if not part.get("note") or len(part["note"]) > 140:
+            fail(at, f"grammar note is missing or over 140 characters: {part.get('note')!r}")
+    if covered != line.get("to"):
+        fail(at, f"grammar parts end at token {covered}, the line ends at {line.get('to')}")
 
 def check_clips(clips, words, sources):
     seen = set()
@@ -128,6 +185,8 @@ def check_clips(clips, words, sources):
                 fail(at, f"lines end at token {at_token}, the clip has {len(tokens)}")
             if not 1 <= len(lines) <= 3:
                 fail(at, f"{len(lines)} lines, a clip has one to three")
+            for line in lines:
+                check_grammar(at, line)
         video = OUT / "Clips" / clip.get("video", "")
         info = probe(video)
         if not info:
@@ -171,6 +230,24 @@ def check_study(study, words):
     if not isinstance(placement.get("defaultResult"), int) or not 0 <= placement["defaultResult"] <= 6:
         fail("study.json", "defaultResult is not a band from 0 to 6")
 
+def size_on_main(name):
+    out = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-s", f"origin/main:LangBang/Resources/Content/{name}"],
+                         capture_output=True, text=True)
+    return int(out.stdout) if out.returncode == 0 else None
+
+def coverage(clips, words):
+    card = [w for w in words.values() if cards.has_card(w)]
+    kanji = {k["char"]: k for w in words.values() for k in w.get("kanji", [])}
+    lines = [l for c in clips for l in (c.get("lines") or [{}])]
+    print(f"pitch on {sum('pitch' in w for w in card)} of {len(card)} card words")
+    for key in ("strokes", "radical", "frequency", "strokePaths", "examples", "partOf"):
+        have = sum(1 for k in kanji.values() if k.get(key) not in (None, []))
+        print(f"{key} on {have} of {len(kanji)} kanji")
+    print(f"grammar on {sum('grammar' in l for l in lines)} of {len(lines)} lines")
+    for name in ("words.json", "clips.json"):
+        before, now = size_on_main(name), (OUT / name).stat().st_size
+        print(f"{name}: {before if before is not None else '?'} bytes on origin/main, {now} now")
+
 def main():
     clips = json.loads((OUT / "clips.json").read_text())["clips"]
     words = check_words(json.loads((OUT / "words.json").read_text()))
@@ -182,6 +259,7 @@ def main():
     tokens = sum(1 for c in clips for t in c["tokens"] if t.get("word"))
     print(f"{len(clips)} clips ({landscape} landscape, {multi} with two or three lines), "
           f"{tokens} word tokens, {len(words)} words")
+    coverage(clips, words)
     for p in problems:
         print("FAIL", p)
     print("check_content: " + ("passed" if not problems else f"{len(problems)} problems"))
