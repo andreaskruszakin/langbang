@@ -55,7 +55,7 @@ struct ReadyStep: View {
     private var plan: some View {
         VStack(spacing: 0) {
             row(OnboardingCopy.Ready.learning, app.languageName(flow.language))
-            row(OnboardingCopy.Ready.startingFrom, flow.levelChoice.map(OnboardingCopy.level) ?? OnboardingCopy.level(.fewWords))
+            row(OnboardingCopy.Ready.startingFrom, OnboardingCopy.level(flow.levelChoice ?? .fewWords))
             row(OnboardingCopy.Ready.eachDay, OnboardingCopy.Daily.detail(flow.goal))
             row(OnboardingCopy.Ready.reminder, flow.reminderOn ? flow.reminder.label : OnboardingCopy.Ready.noReminder)
         }
