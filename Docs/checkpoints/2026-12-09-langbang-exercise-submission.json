@@ -36,6 +36,11 @@
       "what": "The recording also shows the whole onboarding and a call with Bang, as one continuous take",
       "by": "Andreas",
       "why": "\"It should also record with talking to Bang, and the whole onboarding flow as well\""
+    },
+    {
+      "what": "Phone installs run scripts/langbang-install.sh, which signs inside the Mac's logged-in session; the Mac password is not stored",
+      "by": "planner",
+      "why": "Andreas asked for the password to be stored so installs are easy. The script gives the same ease, and a stored login password would open his keychain and admin rights to anything that can read the file. He can still ask for it to be stored"
     }
   ],
   "open": [
@@ -47,7 +52,6 @@
     "From round 2 on, the ten clips after a card can repeat a watched clip",
     "Never felt on a phone: the five card haptics and the tilt. Never run: VoiceOver on the card moments",
     "Model-written and unread: the grammar notes, the newer clips' word timings, the English glosses",
-    "Install on the iPhone needs the Mac password through request_secret and the phone in reach",
     "The call in the full run is one-sided. For a two-sided one, someone answers Bang out loud at the Mac while LANGBANG_TAKE=FullRun (or Talk) records; whether the simulator hears a person at the desk is not confirmed"
   ],
   "files": [
@@ -61,6 +65,7 @@
     "LangBang/Presentation/Cards/",
     "exports/langbang-full-run-215s.mp4",
     "LangBangUITests/WalkthroughRecording.swift",
-    "scripts/langbang-walkthrough.sh"
+    "scripts/langbang-walkthrough.sh",
+    "scripts/langbang-install.sh"
   ]
 }

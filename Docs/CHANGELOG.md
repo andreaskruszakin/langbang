@@ -1,5 +1,22 @@
 # Changelog
 
+## 09-12-2026, one command installs the app on the iPhone, with no password
+
+Every install on Andreas's phone needed his Mac login password, asked for each time, because
+signing fails over ssh: the login keychain is locked there. He asked for the password to be stored
+so installs would be easy. Storing it would have put a copy of the password that opens his whole
+keychain where every agent on the devbox could read it.
+
+- `scripts/langbang-install.sh` builds for the paired iPhone, installs and opens the app. Over ssh
+  it hands itself to launchd in the logged-in desktop session (`launchctl bootstrap gui/<uid>`),
+  where the keychain is already open, and prints the job's log. On the devbox it first copies the
+  tree to the Mac. No password is asked for or stored.
+- It finds the phone with `devicectl` and reads the team off the Apple Development certificate, so
+  neither is written into the project. `LANGBANG_PHONE` and `LANGBANG_TEAM` override them.
+- Checked: `codesign` over ssh fails with `errSecInternalComponent` and passes inside the desktop
+  session; the script installed and opened the app on the iPhone twice, the second time in 6 seconds.
+- `.gitignore`: `.derived-phone/`, the phone build's folder.
+
 ## 09-12-2026, one take records the whole app: onboarding, the round, then a call with Bang
 
 Andreas asked for the recording to show the whole onboarding and talking to Bang as well as the
