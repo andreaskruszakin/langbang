@@ -92,6 +92,29 @@
 .hero h1{margin:0;font-size:calc(var(--h) + 10px);line-height:1.0;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
 .hero p{margin:14px 0 0;font-size:17px;line-height:1.35;color:var(--ink2);text-wrap:pretty}
 
+
+/* how it works */
+.hw{display:grid;gap:10px}
+.hwr{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:var(--cardc);border-radius:22px;padding:12px}
+.hwr b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.hwr b small{display:inline-block;width:20px;font-size:14px;font-weight:600;color:var(--ink2)}
+.hwr p{margin:4px 0 0;font-size:14.5px;line-height:1.35;color:var(--ink2);text-wrap:pretty}
+.hwd{width:96px;height:96px;border-radius:14px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.hwd.k{background:#0B0B0B;color:#fff}
+.hc{width:54px;height:74px;border-radius:9px;background:#fff;box-shadow:0 0 0 3px var(--ac);transform:rotate(-6deg);padding:5px;display:flex;flex-direction:column;gap:4px;color:#141414}
+.hc i{display:block;height:26px;border-radius:5px;background:rgba(20,20,20,.12)}
+.hc b{font-size:15px;font-weight:700;line-height:1}
+.hp{display:flex;gap:2px}.hp s{width:8px;height:3px;border-radius:1.5px;background:rgba(20,20,20,.18);text-decoration:none}
+.hp s.f{background:#141414}.hp s.h{background:var(--ac)}
+.hp.w s{width:12px;height:4px;border-radius:2px;background:var(--soft)}.hp.w s.f{background:var(--ink)}.hp.w s.h{background:var(--ac)}
+.hs{display:flex;flex-direction:column;align-items:center;gap:2px}
+.hs i{font-style:normal;font-size:10px;font-weight:500;opacity:.82}
+.hs b{font-size:21px;font-weight:700;line-height:1.1}
+.hs u{display:block;width:100%;height:3px;border-radius:2px;background:var(--ac);margin:1px 0 2px}
+.hq{display:grid;grid-template-columns:34px 34px;gap:4px}
+.hq span{height:20px;border-radius:6px;background:var(--cardc)}
+.hq span.ok{background:color-mix(in srgb,#1E9E57 30%,var(--cardc))}
+
 /* test */
 .q{font-size:26px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
 .q small{display:block;font-size:14px;font-weight:500;color:var(--ink2);margin-bottom:8px;letter-spacing:0}
@@ -480,7 +503,7 @@ if (typeof module !== 'undefined') module.exports = LBIcons;
 <script>
 (function () {
 var INIT = {};
-var STEPS = ['Hello', 'Language', 'Level', 'Check', 'Why', 'Good news', 'Topics', 'Daily', 'Building', 'Result', 'Reviews', 'Reminder', 'Ready'];
+var STEPS = ['Hello', 'Language', 'Level', 'Check', 'Why', 'Good news', 'How it works', 'Topics', 'Daily', 'Building', 'Result', 'Reviews', 'Reminder', 'Ready'];
 var state = { voice: INIT.voice || 'nose', step: INIT.step || 0, ground: INIT.ground || 'paper', h: 34, bh: 56, rad: 16 };
 var uid = 0;
 function ic(n, s) { return LBIcons.svg(n, 'bang', { weight: 2.3, radius: 1.2, dot: 2.0, highlight: 0 }, s, 'k' + (uid++)).replace('<svg', '<svg class="ic"'); }
@@ -497,6 +520,7 @@ var COPY = {
     check: ['Prove it', 'Six words, easiest first. We stop at your first miss.', 'Skip, we just met'],
     why: ['What’s it for?', 'Pick any. Your first clips follow.', ['A trip', 'Anime with no subtitles', 'Someone special', 'Work', 'The thrill of it']],
     news: ['You’re not bad at languages.', 'Good news.', 'Drills are boring. <em>Here you only watch.</em>'],
+    how: ['Here’s how it goes down', 'That’s one round. About two minutes.', [['Meet one new word', 'It lands on a card, and the card is yours to keep.'], ['Watch it in action', 'Short clips you can follow, with your word in them. They repeat until you swipe on.'], ['Prove it stuck', 'Five quick checks. Get one right and that word moves up a level.']], 'Got it'],
     topics: ['What are you into?', 'Pick one or two. We won’t tell.'],
     daily: ['How long can you last?', 'Short and every day beats long and once a week.', [['A quickie', '1 round, about 2 minutes'], ['A proper session', '3 rounds, about 6 minutes'], ['All night', '6 rounds, about 12 minutes']]],
     building: ['Sizing you up', 'Picking your first word', 'Lining up your clips', 'Getting you in the mood'],
@@ -512,6 +536,7 @@ var COPY = {
     check: ['Let’s see what you know', 'Six words, easiest first. We stop at your first miss.', 'Skip, I’m new to this'],
     why: ['Why Japanese?', 'Pick any. Your first clips follow.', ['A trip', 'Anime with no subtitles', 'Someone I know', 'Work', 'Just because']],
     news: ['Most people quit language apps.', 'Good news.', 'Drills are boring. <em>Here you only watch.</em>'],
+    how: ['How it works', 'That’s one round. About two minutes.', [['Meet one new word', 'It lands on a card, and the card is yours to keep.'], ['Watch it in real clips', 'Short clips you can follow, with your word in them. They repeat until you swipe on.'], ['Check it stuck', 'Five quick checks. Get one right and that word moves up a level.']], 'Got it'],
     topics: ['What do you like watching?', 'Pick one or two.'],
     daily: ['How much a day?', 'Short and every day beats long and once a week.', [['One round', 'about 2 minutes'], ['Three rounds', 'about 6 minutes'], ['Six rounds', 'about 12 minutes']]],
     building: ['Reading your answers', 'Picking your first word', 'Lining up your clips', 'Building your plan'],
@@ -522,12 +547,13 @@ var COPY = {
   }
 };
 var VOICES = {
-  nose: { title: 'On the nose', line: 'The voice you asked for: “Language learning with benefits” opens it and “Ready to bang?” closes it, with the same joke carried through the questions.', risk: 'Risk: thirteen screens of innuendo can wear thin, and “How far have you two gone?” has to be read twice before it means your level.' },
+  nose: { title: 'On the nose', line: 'The voice you asked for: “Language learning with benefits” opens it and “Ready to bang?” closes it, with the same joke carried through the questions.', risk: 'Risk: fourteen screens of innuendo can wear thin, and “How far have you two gone?” has to be read twice before it means your level.' },
   calm: { title: 'Dialled back', line: 'Same screens with plain questions. The bang stays in the name, the mark and the last button.', risk: 'Risk: it reads like any language app until the first card.' }
 };
 
 var status = '<div class="st"><b>9:41</b><i></i></div>';
-function bar(n) { return '<div class="bar"><span class="bk">' + chev + '</span><span class="trk"><i style="width:' + Math.round(12 + 88 * n / 11) + '%"></i></span></div>'; }
+var CUR = 0;
+function bar() { return '<div class="bar"><span class="bk">' + chev + '</span><span class="trk"><i style="width:' + Math.round(12 + 88 * (CUR - 1) / (STEPS.length - 2)) + '%"></i></span></div>'; }
 function head(t, s) { return '<div class="hd"><h1>' + t + '</h1>' + (s ? '<p>' + s + '</p>' : '') + '</div>'; }
 function dock(label, text) { return '<div class="dock">' + (text ? '<div class="txt">' + text + '</div>' : '') + (label ? '<div class="cta">' + label + '</div>' : '') + '</div><div class="hm"></div>'; }
 function op(label, sub, on, end, off) { return '<div class="op ' + (on ? 'on' : '') + (off ? ' off' : '') + '"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="end">' + (on ? ic('caught', 20) : (end || '')) + '</span></div>'; }
@@ -546,26 +572,27 @@ function review(title, who, text, style) { return '<div class="rv" style="' + (s
 
 var SCREENS = [
   function (c) { return pills() + status + '<div class="hero"><div class="wm">' + mk(24) + 'LangBang</div><h1>' + c.hello[0] + '</h1><p>' + c.hello[1] + '</p></div>' + dock(c.hello[2]); },
-  function (c) { return status + bar(0) + head(c.language[0], c.language[1]) + '<div class="body" style="top:268px"><div class="ops">' + op('<span class="jpf">日本語</span>&nbsp; Japanese', '', true) + op('Español&nbsp; Spanish', '', false, 'Soon', true) + op('<span class="jpf">한국어</span>&nbsp; Korean', '', false, 'Soon', true) + op('Français&nbsp; French', '', false, 'Soon', true) + op('Deutsch&nbsp; German', '', false, 'Soon', true) + '</div></div>' + dock('Continue'); },
-  function (c) { return status + bar(1) + head(c.level[0], c.level[1]) + '<div class="body" style="top:250px"><div class="ops">' + c.level[2].map(function (l, i) { return op(l, '', i === 1); }).join('') + '</div></div>' + dock('Continue'); },
-  function (c) { return status + bar(2) + head(c.check[0], c.check[1]) + '<div class="body" style="top:262px"><div class="q"><small>Word 2 of 6</small>What does <span class="jpf">美味しい</span> mean?</div><div class="grid2"><div class="an">expensive</div><div class="an">delicious</div><div class="an">early</div><div class="an">lively</div></div></div>' + dock('', c.check[2]); },
-  function (c) { return status + bar(3) + head(c.why[0], c.why[1]) + '<div class="body" style="top:226px"><div class="ops">' + c.why[2].map(function (l, i) { return op(l, '', i === 1 || i === 2); }).join('') + '</div></div>' + dock('Continue'); },
-  function (c) { return status + bar(4) + '<div class="body" style="top:128px;height:560px"><div class="stk back">' + c.news[0] + '</div><div class="stk front"><span>' + c.news[1] + '</span><b>' + c.news[2] + '</b></div>'
+  function (c) { return status + bar() + head(c.language[0], c.language[1]) + '<div class="body" style="top:268px"><div class="ops">' + op('<span class="jpf">日本語</span>&nbsp; Japanese', '', true) + op('Español&nbsp; Spanish', '', false, 'Soon', true) + op('<span class="jpf">한국어</span>&nbsp; Korean', '', false, 'Soon', true) + op('Français&nbsp; French', '', false, 'Soon', true) + op('Deutsch&nbsp; German', '', false, 'Soon', true) + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar() + head(c.level[0], c.level[1]) + '<div class="body" style="top:250px"><div class="ops">' + c.level[2].map(function (l, i) { return op(l, '', i === 1); }).join('') + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar() + head(c.check[0], c.check[1]) + '<div class="body" style="top:262px"><div class="q"><small>Word 2 of 6</small>What does <span class="jpf">美味しい</span> mean?</div><div class="grid2"><div class="an">expensive</div><div class="an">delicious</div><div class="an">early</div><div class="an">lively</div></div></div>' + dock('', c.check[2]); },
+  function (c) { return status + bar() + head(c.why[0], c.why[1]) + '<div class="body" style="top:226px"><div class="ops">' + c.why[2].map(function (l, i) { return op(l, '', i === 1 || i === 2); }).join('') + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar() + '<div class="body" style="top:128px;height:560px"><div class="stk back">' + c.news[0] + '</div><div class="stk front"><span>' + c.news[1] + '</span><b>' + c.news[2] + '</b></div>'
       + review('Finally stuck', 'Nov 3, mika_learns', 'Three apps and two textbooks before this. Turns out I just needed to watch people talk about food.', 'position:absolute;left:0;right:18px;top:246px;transform:rotate(-3deg)')
       + review('Dangerously watchable', 'Oct 21, tomdoesjapan', 'Opened it for five minutes on the train. Missed my stop. Learned <span class="jpf">塩むすび</span>.', 'position:absolute;left:22px;right:0;top:386px;transform:rotate(2deg)') + '</div>' + dock('Continue'); },
-  function (c) { return status + bar(5) + head(c.topics[0], c.topics[1]) + '<div class="body" style="top:' + (c.topics[1].length > 22 ? 236 : 236) + 'px"><div class="chips"><span class="chip on"><b class="jpf">食</b>Food</span><span class="chip on"><b class="jpf">街</b>Tokyo life</span><span class="chip"><b class="jpf">遊</b>Anime and games</span><span class="chip off"><b class="jpf">音</b>Music, soon</span><span class="chip off"><b class="jpf">旅</b>Travel, soon</span><span class="chip off"><b class="jpf">笑</b>Comedy, soon</span></div></div>' + dock('Continue'); },
-  function (c) { return status + bar(6) + head(c.daily[0], c.daily[1]) + '<div class="body" style="top:250px"><div class="ops">' + c.daily[2].map(function (l, i) { return op(l[0], l[1], i === 1); }).join('') + '</div></div>' + dock('Continue'); },
-  function (c) { return status + bar(7) + '<div style="position:absolute;left:0;right:0;top:250px;text-align:center">' + mk(64) + '</div><div class="roll"><span>' + c.building[0] + '</span><b>' + c.building[1] + '</b><span>' + c.building[2] + '</span></div><div class="cap"><i></i></div><div class="hm"></div>'; },
-  function (c) { return status + bar(8) + head(c.result[0], c.result[1]) + '<div class="body" style="top:' + (state.h > 36 ? 330 : 300) + 'px"><div class="chart"><svg viewBox="0 0 318 190"><g stroke="var(--edge)" stroke-width="1" stroke-dasharray="3 5">' + [38, 76, 114, 152].map(function (y) { return '<path d="M0 ' + y + 'H318"/>'; }).join('') + '</g><path d="M4 172 C70 168 130 160 190 156 S280 152 314 151" fill="none" stroke="var(--ink2)" stroke-width="3.5" stroke-linecap="round" opacity=".45"/><path d="M4 172 C80 166 140 138 200 92 S286 26 314 14" fill="none" stroke="var(--ac)" stroke-width="4.5" stroke-linecap="round"/><circle cx="314" cy="14" r="6.5" fill="var(--ac)"/><text x="4" y="14" font-size="12" fill="var(--ink2)" font-family="inherit">Words that stay</text><text x="314" y="186" font-size="12" fill="var(--ink2)" text-anchor="end" font-family="inherit">30 days</text></svg><div class="lg"><span><i style="background:var(--ac)"></i>Meeting a word again in clips</span><span><i style="background:var(--ink2);opacity:.45"></i>Cramming</span></div></div><div class="fine">One new word a round, 3 rounds a day.</div></div>' + dock(c.result[2]); },
-  function (c) { return status + bar(9) + head(c.reviews[0], '') + '<div class="body" style="top:' + (182 + (state.h - 34)) + 'px"><div class="facts"><div class="fact"><b>4.9</b>' + stars + '<span>out of 5 on the App Store</span></div><div class="fact"><b>12,000</b><span style="margin-top:23px">people learning this week</span></div></div><div style="height:10px"></div>'
+  function (c) { var d = ['<div class="hwd"><div class="hc"><i></i><b class="jpf">最高</b><span class="hp"><s class="f"></s><s></s><s></s><s></s></span></div></div>', '<div class="hwd k"><div class="hs"><i>saikō ni</i><b class="jpf">最高に</b><u></u><i>supremely</i></div></div>', '<div class="hwd"><div class="hq"><span></span><span class="ok"></span><span></span><span></span></div><span class="hp w"><s class="f"></s><s class="f h"></s><s></s><s></s></span></div>']; return status + bar() + head(c.how[0], '') + '<div class="body" style="top:' + (218 + (state.h - 34) * 2) + 'px"><div class="hw">' + c.how[2].map(function (r, i) { return '<div class="hwr">' + d[i] + '<div><b><small>' + (i + 1) + '</small>' + r[0] + '</b><p>' + r[1] + '</p></div></div>'; }).join('') + '</div><div class="fine">' + c.how[1] + '</div></div>' + dock(c.how[3]); },
+  function (c) { return status + bar() + head(c.topics[0], c.topics[1]) + '<div class="body" style="top:' + (c.topics[1].length > 22 ? 236 : 236) + 'px"><div class="chips"><span class="chip on"><b class="jpf">食</b>Food</span><span class="chip on"><b class="jpf">街</b>Tokyo life</span><span class="chip"><b class="jpf">遊</b>Anime and games</span><span class="chip off"><b class="jpf">音</b>Music, soon</span><span class="chip off"><b class="jpf">旅</b>Travel, soon</span><span class="chip off"><b class="jpf">笑</b>Comedy, soon</span></div></div>' + dock('Continue'); },
+  function (c) { return status + bar() + head(c.daily[0], c.daily[1]) + '<div class="body" style="top:250px"><div class="ops">' + c.daily[2].map(function (l, i) { return op(l[0], l[1], i === 1); }).join('') + '</div></div>' + dock('Continue'); },
+  function (c) { return status + bar() + '<div style="position:absolute;left:0;right:0;top:250px;text-align:center">' + mk(64) + '</div><div class="roll"><span>' + c.building[0] + '</span><b>' + c.building[1] + '</b><span>' + c.building[2] + '</span></div><div class="cap"><i></i></div><div class="hm"></div>'; },
+  function (c) { return status + bar() + head(c.result[0], c.result[1]) + '<div class="body" style="top:' + (state.h > 36 ? 330 : 300) + 'px"><div class="chart"><svg viewBox="0 0 318 190"><g stroke="var(--edge)" stroke-width="1" stroke-dasharray="3 5">' + [38, 76, 114, 152].map(function (y) { return '<path d="M0 ' + y + 'H318"/>'; }).join('') + '</g><path d="M4 172 C70 168 130 160 190 156 S280 152 314 151" fill="none" stroke="var(--ink2)" stroke-width="3.5" stroke-linecap="round" opacity=".45"/><path d="M4 172 C80 166 140 138 200 92 S286 26 314 14" fill="none" stroke="var(--ac)" stroke-width="4.5" stroke-linecap="round"/><circle cx="314" cy="14" r="6.5" fill="var(--ac)"/><text x="4" y="14" font-size="12" fill="var(--ink2)" font-family="inherit">Words that stay</text><text x="314" y="186" font-size="12" fill="var(--ink2)" text-anchor="end" font-family="inherit">30 days</text></svg><div class="lg"><span><i style="background:var(--ac)"></i>Meeting a word again in clips</span><span><i style="background:var(--ink2);opacity:.45"></i>Cramming</span></div></div><div class="fine">One new word a round, 3 rounds a day.</div></div>' + dock(c.result[2]); },
+  function (c) { return status + bar() + head(c.reviews[0], '') + '<div class="body" style="top:' + (182 + (state.h - 34)) + 'px"><div class="facts"><div class="fact"><b>4.9</b>' + stars + '<span>out of 5 on the App Store</span></div><div class="fact"><b>12,000</b><span style="margin-top:23px">people learning this week</span></div></div><div style="height:10px"></div>'
       + review('The only app I open on purpose', 'Hana K.', 'I have quit every language app I ever paid for. This one I just kept scrolling, and one day I understood a whole ramen review without looking anything up.')
       + '<div style="height:10px"></div>' + review('My commute is in Japanese now', 'Sep 12, devon.w', 'Ten clips, one new word, a little test. It never feels like studying.') + '</div>' + dock(c.reviews[1]); },
-  function (c) { return status + bar(10) + head(c.reminder[0], c.reminder[1]) + '<div class="body" style="top:' + (270 + (state.h - 34) * 2) + 'px"><div class="lock"><div class="d">Wednesday 9 December</div><div class="t">20:00</div><div class="bn"><span class="ai">¡!</span><span style="flex:1;min-width:0"><b>LangBang<span>now</span></b><p>' + c.reminder[2].replace('最高に', '<span class="jpf">最高に</span>') + '</p></span></div></div></div>' + dock(c.reminder[3], 'Not now'); },
-  function (c) { return status + bar(11) + head(c.ready[0], c.ready[1]) + '<div class="body" style="top:' + (216 + (state.h - 34)) + 'px"><div class="deal"><div class="cb b2"><b>¡!</b></div><div class="cb"><b>¡!</b></div></div><div class="plan"><div><span>Learning</span><b>Japanese</b></div><div><span>Starting from</span><b>' + c.level[2][1] + '</b></div><div><span>Each day</span><b>3 rounds, about 6 minutes</b></div><div><span>Reminder</span><b>20:00</b></div></div></div>' + dock(c.ready[2]); }
+  function (c) { return status + bar() + head(c.reminder[0], c.reminder[1]) + '<div class="body" style="top:' + (270 + (state.h - 34) * 2) + 'px"><div class="lock"><div class="d">Wednesday 9 December</div><div class="t">20:00</div><div class="bn"><span class="ai">¡!</span><span style="flex:1;min-width:0"><b>LangBang<span>now</span></b><p>' + c.reminder[2].replace('最高に', '<span class="jpf">最高に</span>') + '</p></span></div></div></div>' + dock(c.reminder[3], 'Not now'); },
+  function (c) { return status + bar() + head(c.ready[0], c.ready[1]) + '<div class="body" style="top:' + (216 + (state.h - 34)) + 'px"><div class="deal"><div class="cb b2"><b>¡!</b></div><div class="cb"><b>¡!</b></div></div><div class="plan"><div><span>Learning</span><b>Japanese</b></div><div><span>Starting from</span><b>' + c.level[2][1] + '</b></div><div><span>Each day</span><b>3 rounds, about 6 minutes</b></div><div><span>Reminder</span><b>20:00</b></div></div></div>' + dock(c.ready[2]); }
 ];
 function phone(step) {
   var style = '--h:' + state.h + 'px;--bh:' + state.bh + 'px;--rad:' + state.rad + 'px';
-  return '<div class="phw"><div class="ph ' + (state.ground === 'black' ? 'dark' : '') + '" style="' + style + '">' + SCREENS[step](COPY[state.voice]) + '</div></div>';
+  return '<div class="phw"><div class="ph ' + (state.ground === 'black' ? 'dark' : '') + '" style="' + style + '">' + (CUR = step, SCREENS[step](COPY[state.voice])) + '</div></div>';
 }
 
 var $ = function (id) { return document.getElementById(id); };
@@ -598,7 +625,7 @@ function renderChrome() {
   $('rec').innerHTML = '<b>My pick: On the nose, on paper.</b> It is what you asked for, and paper matches the word cards, so the first card feels like it belongs. I would keep “How far have you two gone?” only if it tests well on someone who has not seen the app; the plain question is one tap away in Dialled back.';
   $('note').innerHTML = '<b>Where each screen comes from</b><ul>'
     + '<li>From TunnelVision: the word pills drifting behind the opening, the back button with a progress bar, the stacked “good news” card with reviews sliding in, the “building your plan” wait, the curve, the reviews with a rating and a head count, the lock screen that shows the reminder before the phone asks.</li>'
-    + '<li>New for LangBang: the six-word check that sets your level, rounds as the daily goal, and the face-down first card on the last screen that flips into your first new word.</li>'
+    + '<li>New for LangBang: the six-word check that sets your level, the screen that shows how a round goes, rounds as the daily goal, and the face-down first card on the last screen that flips into your first new word.</li>'
     + '<li>Left out: the account, the paywall, friends, app limits and the founders’ note. None of them has anything behind it here.</li>'
     + '<li>Made up for the demo: both reviews on “Good news”, both on “Reviews”, the 4.9 and the 12,000. LangBang has no users yet. Sources in the app will say so, and they have to go before anything public.</li>'
     + '<li>The curve is a sketch of the method, with no numbers on it. “90 new words a month” is arithmetic: one new word a round, three rounds a day, thirty days.</li></ul>';

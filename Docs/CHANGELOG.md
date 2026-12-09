@@ -1,5 +1,14 @@
 # Changelog
 
+## 09-12-2026, the plan after the first run on the phone
+
+Andreas ran the first build on his iPhone and was confused: the tab bar was gone, clips moved on by
+themselves before he could read them, and the onboarding never showed how the app works.
+`Docs/langbang/exercise-v1/PLAN.md` now keeps the tab bar (Watch, Words, Talk) and has a clip repeat
+until the learner swipes on, with hands-free as a switch that starts off.
+`Docs/langbang/exercise-v1/ONBOARDING.md` gains a fourteenth screen, How it works, drawn in
+`Docs/langbang/exercise-v1/onboarding.html`. No app code changed.
+
 ## 09-12-2026, the plan for glass and the real Bang in onboarding
 
 Andreas kept the thirteen onboarding screens and their copy as drawn and asked for them at a higher
