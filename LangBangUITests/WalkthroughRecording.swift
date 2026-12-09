@@ -179,6 +179,54 @@ final class WalkthroughRecording: XCTestCase {
         still("onboarding-14-ready-turned")
     }
 
+    /// The four card moments for the hand-back, before and after: a new word, a right answer, the
+    /// round end and Your words. Runs on any build of the app, so the same script takes the stills
+    /// from `main` and from a branch. LANGBANG_STILLS is the folder; LANGBANG_END_JUMP picks the round
+    /// end (`legendary` brings a card to Legendary, which a build without word cards doesn't know).
+    func testCardStills() throws {
+        let environment = ProcessInfo.processInfo.environment
+        let folder = try XCTUnwrap(environment["LANGBANG_STILLS"])
+        func still(_ name: String) {
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        }
+        func launch(_ arguments: [String]) {
+            app.terminate()
+            app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seed", "7"] + arguments
+            app.launch()
+        }
+
+        launch([])
+        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
+        hold(2.6)
+        still("cards-1-new-word")
+
+        launch(["-jump", "tests"])
+        for index in 0..<4 {
+            let answer = app.buttons.matching(NSPredicate(format: "identifier == 'answer-\(index)' AND enabled == true")).firstMatch
+            XCTAssertTrue(answer.waitForExistence(timeout: 10))
+            answer.tap()
+            if (app.buttons["answer-\(index)"].value as? String) == "Right" {
+                hold(1.7)
+                still("cards-2-right-answer")
+                break
+            }
+            hold(1.8)
+        }
+
+        launch(["-jump", environment["LANGBANG_END_JUMP"] ?? "legendary"])
+        XCTAssertTrue(app.descendants(matching: .any)["round-end"].firstMatch.waitForExistence(timeout: 8))
+        hold(1.8)
+        still("cards-3-round-end")
+        hold(3.2)
+        still("cards-3-round-end-legendary")
+
+        launch(["-seedWords", "-words"])
+        XCTAssertTrue(app.descendants(matching: .any)["your-words"].firstMatch.waitForExistence(timeout: 6))
+        hold(2)
+        still("cards-4-your-words")
+    }
+
     /// The rail exists once per page in the feed; this is the copy on the page in view.
     private func onScreen(_ identifier: String) -> XCUIElement {
         let matches = app.buttons.matching(identifier: identifier).allElementsBoundByIndex
