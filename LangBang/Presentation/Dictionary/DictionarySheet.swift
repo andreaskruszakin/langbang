@@ -3,12 +3,11 @@ import SwiftUI
 /// The dictionary, a paper sheet over the paused clip. On top, the clip's line with the tapped
 /// word tinted and the next line under it; a tap on another word swaps the entry without closing
 /// the sheet. Four tabs: Meaning, 日本語, Kanji and Grammar. "I know this word" sits at the bottom
-/// of Meaning. The feed and Your words both open it; `onHear` plays the token from whichever clip
-/// is behind it.
+/// of Meaning. The feed and Your words both open it. The hear button says the word as the
+/// dictionary writes it, then its meaning, in Fumi's voice.
 struct DictionarySheet: View {
     @Environment(AppModel.self) private var app
     let clip: Clip
-    let onHear: (Token) -> Void
     @State private var tokenIndex: Int
     @State private var tab: Tab = .meaning
     @State private var hears = 0
@@ -18,9 +17,8 @@ struct DictionarySheet: View {
         var id: String { rawValue }
     }
 
-    init(selection: DictionarySelection, onHear: @escaping (Token) -> Void) {
+    init(selection: DictionarySelection) {
         clip = selection.clip
-        self.onHear = onHear
         _tokenIndex = State(initialValue: selection.tokenIndex)
     }
 
@@ -72,7 +70,7 @@ struct DictionarySheet: View {
             Spacer(minLength: 8)
             Button {
                 hears += 1
-                onHear(token)
+                WordVoice.shared.say(word?.reading ?? token.reading, meaning: word?.shortMeaning ?? token.gloss)
             } label: {
                 LBIcon.hear.image(22)
                     .iconPress(.hear, trigger: hears)
@@ -81,6 +79,7 @@ struct DictionarySheet: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("Hear it")
+            .accessibilityIdentifier("dictionary-hear")
         }
     }
 

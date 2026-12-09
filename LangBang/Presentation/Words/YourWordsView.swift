@@ -16,9 +16,6 @@ struct YourWordsView: View {
     @State private var dealt = false
     @State private var gridWidth: CGFloat = 0
     @State private var selection: DictionarySelection?
-    @State private var player: ClipPlayer?
-    /// The clip `player` holds, so a second word from the same clip reuses it.
-    @State private var playerClipID: String?
 
     enum Destination: Hashable { case settings }
 
@@ -91,8 +88,8 @@ struct YourWordsView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("your-words")
         .onAppear { withAnimation { dealt = true } }
-        .sheet(item: $selection, onDismiss: { player?.pause() }) { selection in
-            DictionarySheet(selection: selection) { token in hear(token, in: selection.clip) }
+        .sheet(item: $selection, onDismiss: { WordVoice.shared.stop() }) { selection in
+            DictionarySheet(selection: selection)
         }
     }
 
@@ -230,16 +227,6 @@ struct YourWordsView: View {
         Haptics.tap()
         opened = nil
         selection = DictionarySelection(pageID: "words", clip: clip, tokenIndex: index)
-    }
-
-    /// Plays one token from the word's clip, loading that clip the first time.
-    private func hear(_ token: Token, in clip: Clip) {
-        if playerClipID != clip.id {
-            player?.pause()
-            player = app.library.videoURL(for: clip).map { ClipPlayer(url: $0, muted: false) }
-            playerClipID = clip.id
-        }
-        player?.playSnippet(from: token.start - 0.15, to: token.end + 0.2)
     }
 }
 

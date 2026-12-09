@@ -3,7 +3,7 @@ import Observation
 
 /// Plays one clip: over and over until the learner swipes on, or once with hands-free on, then tells
 /// the feed. Publishes the playhead so subtitles can light the spoken word, remembers how far the
-/// learner got (for the 80% rule), and can play a short snippet for a card or the dictionary.
+/// learner got (for the 80% rule).
 @Observable
 final class ClipPlayer {
     let player: AVPlayer
@@ -27,7 +27,6 @@ final class ClipPlayer {
     @ObservationIgnored var markShare = StudyRules.countShare
     @ObservationIgnored private var marked = false
     @ObservationIgnored private var timeObserver: Any?
-    @ObservationIgnored private var snippetObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
 
     init(url: URL, muted: Bool) {
@@ -59,7 +58,6 @@ final class ClipPlayer {
     }
 
     func play() {
-        clearSnippet()
         userPaused = false
         isWaiting = false
         player.playImmediately(atRate: isSlow ? 0.75 : 1)
@@ -88,22 +86,6 @@ final class ClipPlayer {
         play()
     }
 
-    /// Plays `from`..`to` once and pauses. Used by the card's "play clip" button.
-    func playSnippet(from: Double, to: Double) {
-        clearSnippet()
-        isSlow = false
-        player.seek(to: CMTime(seconds: max(0, from), preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
-        player.playImmediately(atRate: 1)
-        isPlaying = true
-        snippetObserver = player.addBoundaryTimeObserver(forTimes: [NSValue(time: CMTime(seconds: to, preferredTimescale: 600))],
-                                                         queue: .main) { [weak self] in
-            MainActor.assumeIsolated {
-                self?.pause()
-                self?.clearSnippet()
-            }
-        }
-    }
-
     /// Seeks and holds a frame, for deterministic stills.
     func freeze(at seconds: Double) {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
@@ -111,20 +93,14 @@ final class ClipPlayer {
         pause()
     }
 
-    private func clearSnippet() {
-        if let snippetObserver { player.removeTimeObserver(snippetObserver) }
-        snippetObserver = nil
-    }
-
     private func checkMark() {
-        guard !marked, isPlaying, snippetObserver == nil, let duration = player.currentItem?.duration.seconds,
+        guard !marked, isPlaying, let duration = player.currentItem?.duration.seconds,
               duration.isFinite, duration > 0, furthest >= duration * markShare else { return }
         marked = true
         onMark?()
     }
 
     private func handleEnd() {
-        guard snippetObserver == nil else { return }
         isSlow = false
         furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest)
         checkMark()

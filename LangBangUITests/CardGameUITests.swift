@@ -87,6 +87,42 @@ final class CardGameUITests: XCTestCase {
         XCTAssertTrue(card(app, "face up").exists, "Carrying the card turned it over")
     }
 
+    /// The card says its word in Japanese and then its meaning in English, from the recordings in the
+    /// app, when it lands and again on the hear button. The dictionary's hear button does the same.
+    func testHearSaysTheWordThenItsMeaning() throws {
+        var app = launch([])
+        XCTAssertTrue(card(app, "face up").waitForExistence(timeout: 6), "The card never turned face up")
+        try assertSaid(app, times: 1, "on landing")
+        app.buttons["hear-it"].tap()
+        try assertSaid(app, times: 2, "on the card's hear button")
+        app.terminate()
+
+        app = launch(["-jump", "clip"])
+        let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
+        XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 6))
+        (tokens.allElementsBoundByIndex.first { $0.isHittable } ?? tokens.firstMatch).tap()
+        let hear = app.buttons["dictionary-hear"]
+        XCTAssertTrue(hear.waitForExistence(timeout: 3), "The dictionary has no hear button")
+        hear.tap()
+        try assertSaid(app, times: 1, "in the dictionary")
+    }
+
+    /// The trace holds `times` pairs of a Japanese recording followed by an English one, and no line
+    /// fell back to the system voice.
+    private func assertSaid(_ app: XCUIApplication, times: Int, _ moment: String,
+                            file: StaticString = #filePath, line: UInt = #line) throws {
+        let said = NSPredicate { _, _ in
+            self.traced(app).filter { $0.name.hasPrefix("voice-") || $0.name.hasPrefix("system-") }.count >= times * 2
+        }
+        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: said, object: nil)], timeout: 3)
+        let lines = traced(app).map(\.name).filter { $0.hasPrefix("voice-") || $0.hasPrefix("system-") }
+        XCTAssertEqual(lines.count, times * 2, "Said \(lines) \(moment)", file: file, line: line)
+        for pair in stride(from: 0, to: lines.count - 1, by: 2) {
+            XCTAssertTrue(lines[pair].hasPrefix("voice-ja-"), "\(lines) \(moment)", file: file, line: line)
+            XCTAssertTrue(lines[pair + 1].hasPrefix("voice-en-"), "\(lines) \(moment)", file: file, line: line)
+        }
+    }
+
     /// "Play the clip" sends the card into the words counter, which counts it.
     func testPlayTheClipCountsTheWord() {
         let app = launch([])

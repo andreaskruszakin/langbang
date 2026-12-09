@@ -79,7 +79,7 @@ struct NewWordCard: View {
     /// blur clears.
     private func take() {
         guard !taken else { return }
-        Speaker.shared.stop()
+        WordVoice.shared.stop()
         CardHaptic.tick.play()
         taken = true
         Task {
