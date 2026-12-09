@@ -1,5 +1,17 @@
 # Changelog
 
+## 09-12-2026, the full walkthrough shows today's build
+
+The one-take recording was made before the dictionary tabs, hands-free bangs, the Slower toggle and
+the scrub line landed, so it showed a build Jannik would no longer see. Andreas asked for it to go
+in the email to Jannik.
+
+- `exports/langbang-full-run-210s.mp4` replaces `langbang-full-run-215s.mp4`: onboarding, a round
+  with hands-free bangs and the dictionary open on a word, Your words, then the call with Bang.
+  Recorded with `LANGBANG_TAKE=FullRun scripts/langbang-walkthrough.sh`, H.264 High at the
+  simulator's size. The call is still one-sided: nobody answers Bang during the take.
+- README points at the new file.
+
 ## 09-12-2026, the app builds with no warnings
 
 The install for Andreas's phone printed three Swift warnings. One was a real parser bug: in
