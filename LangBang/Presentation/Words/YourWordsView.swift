@@ -189,10 +189,10 @@ struct YourWordsView: View {
     /// Nothing met yet: one line on how words get here and one way back to the clips.
     private var empty: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Every word you meet in a clip lands here, as a card.")
+            Text("Every word you meet in a bang lands here, as a card.")
                 .font(.system(size: 17))
             Button { app.tab = .watch } label: {
-                Text("Watch a clip")
+                Text("Watch a bang")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(LBColor.paper)
                     .frame(maxWidth: .infinity)

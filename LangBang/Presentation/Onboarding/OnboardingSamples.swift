@@ -25,7 +25,7 @@ enum OnboardingSamples {
         Review(title: "The only app I open on purpose", byline: "Hana K.",
                text: "I have quit every language app I ever paid for. This one I just kept scrolling, and one day I understood a whole ramen review without looking anything up."),
         Review(title: "My commute is in Japanese now", byline: "Sep 12, devon.w",
-               text: "Ten clips, one new word, a little test. It never feels like studying."),
+               text: "Ten bangs, one new word, a little test. It never feels like studying."),
     ]
 
     static let rating = "4.9"

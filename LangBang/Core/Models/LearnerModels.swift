@@ -259,11 +259,11 @@ struct Preferences: Codable, Equatable {
     var subtitles: SubtitleMode?
     var slowByDefault = false
     var haptics = true
-    /// Hands-free: a clip plays once and the next comes by itself, and the round end runs its
-    /// countdown. Off until the learner turns it on; with it off a clip repeats until a swipe. The
-    /// first build stored an `autoplay` key that started on; it is left unread so every install
-    /// starts off.
-    var handsFree = false
+    /// Hands-free: a bang plays once and the next comes by itself, and the round end runs its
+    /// countdown, so the learner can watch without touching the phone, as the brand brief asks. On
+    /// until the learner turns it off; with it off a bang repeats until a swipe. A value saved under
+    /// this key wins; the first build's `autoplay` key is left unread.
+    var handsFree = true
 }
 
 extension Preferences {

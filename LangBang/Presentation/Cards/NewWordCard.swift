@@ -3,7 +3,7 @@ import SwiftUI
 /// The new-word moment over the opening clip (CARDS.md, "What moves", New word). The clip's paused
 /// frame blurs behind; the word's card is dealt in face down, lands and turns over. Face up, it
 /// speaks: the word as it was said in the clip, then its meaning. Then the five second countdown runs
-/// along its top. At zero, or on "Play the clip", the card flies into the words counter, the counter
+/// along its top. At zero, or on "Play the bang", the card flies into the words counter, the counter
 /// counts it, the blur clears and the clip plays. A finger on the card holds the countdown; a tap
 /// turns it over; the hear button says both again and starts the countdown over.
 struct NewWordCard: View {
@@ -36,7 +36,7 @@ struct NewWordCard: View {
                             .onChanged { _ in held = true }
                             .onEnded { _ in held = false })
                         .padding(.top, LBCard.newWordTop)
-                    Button("Play the clip", action: take)
+                    Button("Play the bang", action: take)
                         .buttonStyle(CardButtonStyle())
                         .padding(.horizontal, 24)
                         .padding(.bottom, 8)
@@ -108,7 +108,7 @@ struct NewWordCard: View {
     }
 }
 
-/// The white button under a card that has the stage, 58pt tall: "Play the clip", "Next word",
+/// The white button under a card that has the stage, 58pt tall: "Play the bang", "Next word",
 /// "Keep going". `dark` is the ink one, for paper.
 struct CardButtonStyle: ButtonStyle {
     var dark = false

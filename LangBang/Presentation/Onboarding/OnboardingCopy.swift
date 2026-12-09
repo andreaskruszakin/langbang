@@ -48,7 +48,7 @@ enum OnboardingCopy {
 
     enum Why {
         static let title = "What’s got you so keen?"
-        static let say = "Pick any. I’ll line up clips to match."
+        static let say = "Pick any. I’ll line up bangs to match."
     }
 
     enum GoodNews {
@@ -65,7 +65,7 @@ enum OnboardingCopy {
         static let say = "That’s one round. Two minutes, tops."
         static let rows = [
             ("Meet one new word", "It lands on a card, and the card is yours to keep."),
-            ("Watch it in action", "Short clips you can follow, with your word in them. They repeat until you swipe on."),
+            ("Watch it in action", "Short clips called bangs, each with your word in it. They play one after another, no tapping."),
             ("Prove it stuck", "Five quick checks. Get one right and that word moves up a level."),
         ]
         static let button = "Got it"
@@ -115,7 +115,7 @@ enum OnboardingCopy {
     }
 
     enum Building {
-        static let lines = ["Sizing you up", "Picking your first word", "Lining up your clips", "Getting you in the mood"]
+        static let lines = ["Sizing you up", "Picking your first word", "Lining up your bangs", "Getting you in the mood"]
     }
 
     enum ResultStep {
@@ -131,7 +131,7 @@ enum OnboardingCopy {
         static let button = "I can do that"
         static let axis = "Words that stay"
         static let span = "30 days"
-        static let spaced = "Meeting a word again in clips"
+        static let spaced = "Meeting a word again in bangs"
         static let cramming = "Cramming"
         static func fine(_ goal: DailyGoal) -> String { "One new word a round, \(goal.label) a day." }
     }

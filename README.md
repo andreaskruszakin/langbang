@@ -42,7 +42,10 @@ brand agency's system doesn't exist yet.
 1. **Onboarding.** Bang, the mark with a face, hosts it: a language (Japanese is live; the rest say
    "Soon"), how much you know, a six-word check that places you, why you are learning, what you
    like watching and a daily goal. Every tap answers back, and the plan is read back at the end.
-2. **A round.** One new word, eleven clips, five checks.
+2. **A round.** One new word, eleven clips, five checks. In the app a clip is called a bang, as the
+   brand brief names it, and the bangs play hands-free: each plays once and the next comes by
+   itself, so you can watch without touching the phone. More on a bang turns that off, and then a
+   bang repeats until you swipe.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
      was said in its clip, then its meaning. A line along the card's top counts five seconds, and
      then the card flies into the words counter and its clip plays.

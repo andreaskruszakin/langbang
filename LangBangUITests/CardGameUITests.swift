@@ -97,7 +97,7 @@ final class CardGameUITests: XCTestCase {
         try assertSaid(app, times: 2, "on the card's hear button")
         app.terminate()
 
-        app = launch(["-jump", "clip"])
+        app = launch(["-jump", "clip", "-freezeAt", "2.05"])
         let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
         XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 6))
         (tokens.allElementsBoundByIndex.first { $0.isHittable } ?? tokens.firstMatch).tap()

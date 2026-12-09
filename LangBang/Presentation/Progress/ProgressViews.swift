@@ -24,7 +24,7 @@ struct StreakCard: View {
                         .foregroundStyle(LBColor.textMuted)
                 }
                 if app.streak > 0, app.today.clips == 0 {
-                    Text("Watch a clip and today counts too.")
+                    Text("Watch a bang and today counts too.")
                         .font(LBFont.body)
                         .foregroundStyle(LBColor.textMuted)
                         .padding(.top, -10)
@@ -56,7 +56,7 @@ struct StreakHeadline: View {
                 Text("No days yet")
                     .font(.system(size: size * 0.5, weight: .semibold))
                     .foregroundStyle(LBColor.text)
-                Text("Any day you watch a clip counts.")
+                Text("Any day you watch a bang counts.")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(LBColor.textMuted)
             case 1:
@@ -266,7 +266,7 @@ struct DaysSheet: View {
                     fact("\(app.minutesListened)", "Minutes listened")
                 }
                 MonthCalendar(month: $month, days: app.practisedDays)
-                Text("Any day you watch a clip counts. A run that stops just starts again from one.")
+                Text("Any day you watch a bang counts. A run that stops just starts again from one.")
                     .font(LBFont.body)
                     .foregroundStyle(LBColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)

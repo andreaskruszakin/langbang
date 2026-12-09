@@ -10,7 +10,7 @@ struct MoreSheet: View {
     @State private var reporting = false
     @State private var reported = false
 
-    private static let reasons = ["Wrong subtitle", "Wrong translation", "Bad clip", "Something else"]
+    private static let reasons = ["Wrong subtitle", "Wrong translation", "Bad bang", "Something else"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -35,7 +35,7 @@ struct MoreSheet: View {
     private var options: some View {
         VStack(spacing: 8) {
             Toggle(isOn: Binding(get: { app.handsFree }, set: { model.setHandsFree($0) })) {
-                MoreLabel(icon: .auto, title: "Hands-free", detail: "Clips play once and the next one comes by itself")
+                MoreLabel(icon: .auto, title: "Hands-free", detail: "Bangs play once and the next one comes by itself")
             }
             .tint(LBColor.paperInk)
             .padding(.horizontal, 14)
@@ -96,7 +96,7 @@ struct MoreSheet: View {
 
     private var report: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(reported ? "Thanks. That's in the log." : "What's wrong with this clip?")
+            Text(reported ? "Thanks. That's in the log." : "What's wrong with this bang?")
                 .font(.system(size: 20, weight: .semibold))
                 .padding(.bottom, 6)
                 .accessibilityIdentifier("report-title")
