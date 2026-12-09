@@ -12,6 +12,109 @@ to band 3 and めっちゃ to band 1, with ご飯 and 唐揚げ as the first two
 clips, real-51 to real-65, from the same Ryuji and Suit Travel videos, with 3 new words (全部, かける,
 非常に) and 4 kanji. A beginner's first round now opens on a 2-word clip and no clip in it runs past 7
 words. `check_rounds.py` checks all of that and prints the numbers.
+## 09-12-2026, word cards version 3: thinner edges and a cleaner card
+
+Andreas on version 2: "I dont think they do look as polished as they could and alos make the stroke
+on edges smaller". Docs and a mock only.
+
+- `Docs/langbang/exercise-v1/cards.html` is now version 3; version 2 moved to `cards-v2.html`. The
+  frame is 2px (1.5px on small cards), the small text is one size, a hairline splits the word from
+  its facts, the card's number sits in the bottom corner, the stamp is a solid sticker beside the
+  drawing, and the shadow is one soft drop.
+- Values taken from `Docs/langbang/research/card-foil-shaders.md`: Epic colours the paper only, a
+  resting card sways 8°, blur is 24 over a clip and 14 over the collection.
+- `Docs/langbang/exercise-v1/CARDS.md` carries the new values, the ask word for word and
+  `cards-v2-v3.jpg`, the two versions side by side. The other stills are retaken.
+
+## 09-12-2026, research: foil, holo and gold shaders for earned card statuses
+
+Andreas picked earned statuses (every card starts Common and climbs to Rare, Epic and Legendary as
+tests on its word go right) and asked to "research how to refine this better, especially the
+shaders", with drawn icons instead of clip images and a "nice blur overlay" instead of flat black.
+`Docs/langbang/research/card-foil-shaders.md` is that research, with a source on every claim.
+
+- How real foil reads, in shader terms: a highlight that follows the hand, colour that shifts with
+  tilt, and contrast between foil and not-foil. The grid at 112 pt shows each finish as a still.
+- Three original `colorEffect` shaders (`sheen`, `holo`, `goldFoil`) with a `CardFinish` modifier,
+  a precompile step and the three spots most likely to fail to compile. Nothing was compiled.
+- A `TiltSource` on gravity with time-based smoothing and a slow re-centre, switched off under
+  Reduce Motion, Low Power Mode, heat and in the background.
+- Blur: blur the grid behind a dealt-up card, and over video blur the paused frame as an image,
+  since a shader can't read the player and a material can't grow its blur. Values, accessibility
+  fallbacks, a performance budget and a "Could not open" list.
+
+## 09-12-2026, the app read against the Study Flow Narrative, and word cards as a card game
+
+Andreas asked to "follow this doc and check how close our app is right now to this experience", and
+for cards that "fly in, rotate, kind of like a cards game vibe" with "different statuses of these,
+like a legendary card. A common card, rare". Docs and a mock only; no Swift changed.
+
+- `Docs/langbang/exercise-v1/STUDY-FLOW-AUDIT.md`: the narrative line by line against `main`. The
+  order of a round is right. The biggest gap is content: a round's new word is said in one clip of
+  50, so the ten clips after the card never say it again. Six smaller gaps are in the app (the card
+  is silent, the test asks before the clip plays, a thinner dictionary, the counter has no name,
+  no easy first clip, 2T never shown), each with who fixes it.
+- `Docs/langbang/exercise-v1/CARDS.md`: the plan for the cards. Andreas picked "B", a status that is
+  earned, then asked for status icons, no clip photos on cards, refined shaders and blur in place of
+  flat dark overlays. The plan holds the four rules that keep an earned status honest, the four
+  statuses and their icons, what moves, the foil layers, haptics, copy, awkward cases and checks.
+  Open: what a card shows in place of a photo (three ways, B recommended).
+- `Docs/langbang/exercise-v1/cards.html`: version 2 of the mock, with dials and Copy config.
+  `cards-v1.html` is the version the pick was made from. Stills: `cards-moments.jpg`,
+  `cards-art-directions.jpg`, `cards-statuses.jpg`.
+- `Docs/langbang/exercise-v1/cards-icons.js`: new pen code for three kinds (`food`, `place`,
+  `thing`), four statuses (`st1` to `st4`) and eight word drawings (`w_oishii`, `w_saikou`,
+  `w_karaage`, `w_kuukan`, `w_taberu`, `w_shiomusubi`, `w_akogare`, `w_gohan`).
+- `Docs/checkpoints/2026-12-09-langbang-cards-and-audit.json`: decisions and what is open.
+
+## 09-12-2026, onboarding gets Bang as its host, and the fun and craft passes
+
+Andreas wanted an onboarding that is fun to go through, with Bang in it instead of a text mark.
+This builds `ONBOARDING.md`'s "Fun pass" and "Craft pass" in voice A, "Bang talks back", against
+`exercise-v1/onboarding-v2.html`.
+
+- Bang hosts every screen: `OnboardingHost` and `BangCharacter` in `OnboardingBang.swift` draw one
+  Bang above the steps. He flies between his places on a spring, talks when a screen opens, hops on
+  a pick and shakes his head at a refusal. His line sits in a bubble beside him
+  (`OnboardingFlow.say`, VoiceOver reads it out). The keyframes are the mock's (`BangPose`).
+- The glossy mark: `BangArt.swift` draws the icon's two bangs as vector shapes (`BangFigure`,
+  `BangMark`), and the text mark "¡!" is gone. On Hello the word pills drift through glass Bang,
+  `TalkBang` on a paper path: `talkBang` in `TalkBang.metal` takes `bendStrength`, `through`,
+  `paper`, `centre` and `box`, and their defaults leave Talk as it was (14 and 28%).
+- Copy is voice A: each screen has Bang's opening line and an answer per pick
+  (`OnboardingCopy`). Result reads "You're 92% ready to bang Japanese", the same for everyone, and
+  Bang does the sum from the daily pick (`DailyGoal.wordsPerMonth`, tested in `DailyGoalTests`).
+- Craft: headlines land word by word (`OnboardingHeadline`, a `TextRenderer`), rows rise in 45 ms
+  apart, a pick punches to 1.04 and ticks, the main button sleeps in gray until a pick and wakes with
+  a pop, and the track warms the flame from gray to red. The dials live in `LBOnboard.Dials`.
+- Moments: bursts of small bangs on Hello, a right answer and Ready (`OnboardingBursts`); the Good
+  news card drops in; Result counts up to 92; the reminder banner slides onto the lock screen;
+  Ready's card turns over when the last button is held, with a rising buzz (`Haptics.startRise`).
+  Six named haptics go through the haptics setting (`OnboardHaptic`).
+- Eleven new icons (levels, reasons, daily goals) are in `Docs/langbang/icons/picker.html` and the
+  asset catalogue. The reminder banner shows the real app icon (`AppIconArt`).
+- Tests: `OnboardingUITests` walks the fourteen screens in voice A and checks Level's button stays
+  asleep until a pick and that Bang's line changes. `WalkthroughRecording.testPickedStills` takes
+  the stills that need taps, and `scripts/langbang-shots.sh` runs it.
+
+## 09-12-2026, research: what makes words feel like a card game
+
+Andreas wants the new-word cards and Your words to feel "really gamified", "fun and rewarding" and
+"not boring": cards that fly in and turn, an icon each, a collection to enjoy, and statuses such as
+common, rare and legendary. `Docs/langbang/research/card-game-feel.md` is the research for that
+design, with a source on every claim.
+
+- Rarity: fixed per word from its frequency band, three tiers (Common, Rare, Legendary), names kept
+  out. Today's 196 non-name words split 159, 29 and 8. A foil finish is earned only by a right test
+  answer that reaches level 4, and is never taken away. The hand-estimated bands have to be replaced
+  by a real frequency list before rarity ships.
+- The reveal: six beats per tier with durations, springs and the onboarding's named haptics, marked
+  as proposals because no source gave timings and no footage was timed.
+- The deal, the collection (a set per clip, silhouettes for the words a set lacks), the evidence on
+  rewards and vocabulary recall, dark patterns, Apple's loot box rule and age rating questions, and
+  the SwiftUI pieces the first research left out (a turn with a correct back face, dealing, a fan,
+  a throw, shader licences).
+- "Could not open" lists the blocked pages, the unwatched talks and the paywalled papers.
 
 ## 09-12-2026, the study flow builds and runs: tab bar, right rail, clips that repeat, How it works
 

@@ -1,8 +1,9 @@
 import XCTest
 
-/// Onboarding from Hello to the feed (Docs/langbang/exercise-v1/ONBOARDING.md, "Checks"): every
-/// step's headline in order, Check skipped once and passed on all six words once, and the feed
-/// opening on the first word's card.
+/// Onboarding from Hello to the feed (Docs/langbang/exercise-v1/ONBOARDING.md, "Checks" and the fun
+/// pass's checks): every step's voice A headline in order, the main button asleep until a pick,
+/// Bang's line changing when something is picked, Check skipped once and passed on all six words
+/// once, and the last button reaching the feed's first word card.
 final class OnboardingUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -29,6 +30,51 @@ final class OnboardingUITests: XCTestCase {
         app.walkOnboarding(level: "level-serious", check: .passAll, reason: "reason-travel", topics: ["food", "tokyo"],
                            goal: "goal-6", smallCard: "You already know the hard part.")
     }
+
+    /// Dropping the only pick on Why puts the main button back to sleep.
+    func testUnpickingTheLastReasonPutsContinueToSleep() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-onboardingStep", "4"]
+        app.launch()
+        let reason = app.buttons["reason-anime"]
+        XCTAssertTrue(reason.waitForExistence(timeout: 5))
+        reason.tap()
+        XCTAssertTrue(app.buttons["continue"].isEnabled)
+        reason.tap()
+        XCTAssertFalse(reason.isSelected)
+        XCTAssertFalse(app.buttons["continue"].isEnabled)
+    }
+
+    /// Two quick taps on the main button move one screen, not two.
+    func testADoubleTapMovesOneScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-onboardingStep", "4"]
+        app.launch()
+        XCTAssertTrue(app.buttons["reason-anime"].waitForExistence(timeout: 5))
+        app.buttons["reason-anime"].tap()
+        app.buttons["continue"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        XCTAssertTrue(app.staticTexts["You’re not bad at languages."].waitForExistence(timeout: 3),
+                      "On screen: \(app.staticTexts.allElementsBoundByIndex.prefix(6).map(\.label))")
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 1.5)
+        XCTAssertFalse(app.staticTexts["Here’s how it goes down"].exists)
+    }
+
+    /// Refusing notifications still lands on Ready, with the reminder off. The phone asks once per
+    /// install, so this checks the refusal only when the alert shows.
+    func testRefusedReminderStillReachesReady() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-onboardingStep", "12"]
+        app.launch()
+        XCTAssertTrue(app.buttons["remind-me"].waitForExistence(timeout: 5))
+        app.buttons["remind-me"].tap()
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        guard alert.waitForExistence(timeout: 4) else {
+            throw XCTSkip("Notifications were already decided on this install")
+        }
+        alert.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Ready to bang?"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Off"].exists)
+    }
 }
 
 extension XCUIApplication {
@@ -48,17 +94,40 @@ extension XCUIApplication {
                           file: file, line: line)
         }
         let next = buttons["continue"]
+        /// Bang's bubble, once it says `text`.
+        // Reads the bubble every tenth of a second: a line said on the way out of a screen ("Not
+        // now") is up for about a second, shorter than a predicate expectation's polling.
+        func expectBang(_ text: String) {
+            let bubble = staticTexts["bang-line"]
+            let deadline = Date.now.addingTimeInterval(3)
+            var heard = "nothing"
+            while Date.now < deadline {
+                if bubble.exists { heard = bubble.label }
+                if heard == text { return }
+                _ = XCTWaiter.wait(for: [XCTestExpectation(description: "tick")], timeout: 0.1)
+            }
+            XCTFail("Bang said \"\(heard)\", not \"\(text)\"", file: file, line: line)
+        }
 
         expect("Language learning with benefits", timeout: 6)
         buttons["get-started"].tap()
 
-        expect("Who do you want to get to know?")
-        XCTAssertFalse(buttons["language-ko"].isEnabled, file: file, line: line)
+        expect("Who’s your type?")
+        expectBang("Japanese is ready. The others are still getting dressed.")
+        // A language that isn't ready can't be picked; Bang says why.
+        buttons["language-ko"].tap()
+        expectBang("Patience. Still getting dressed.")
+        XCTAssertFalse(buttons["language-ko"].isSelected, file: file, line: line)
         next.tap()
 
         expect("How far have you two gone?")
-        XCTAssertFalse(next.isEnabled, file: file, line: line)
+        expectBang("No judgement. I’ll check anyway.")
+        XCTAssertFalse(next.isEnabled, "Continue is awake before a pick", file: file, line: line)
         buttons[level].tap()
+        XCTAssertTrue(next.isEnabled, file: file, line: line)
+        let answers = ["level-justMet": "Fresh. I like fresh.", "level-fewWords": "So you’ve flirted.",
+                       "level-conversation": "Look at you two.", "level-serious": "Should I leave you two alone?"]
+        expectBang(answers[level] ?? "")
         next.tap()
 
         expect("Prove it")
@@ -69,12 +138,12 @@ extension XCUIApplication {
         case .passAll:
             for answer in Self.placementAnswers {
                 let button = buttons[answer]
-                XCTAssertTrue(button.waitForExistence(timeout: 3), "No answer \"\(answer)\"", file: file, line: line)
+                XCTAssertTrue(button.waitForExistence(timeout: 4), "No answer \"\(answer)\"", file: file, line: line)
                 button.tap()
             }
         }
 
-        expect("What’s it for?", timeout: 5)
+        expect("What’s got you so keen?", timeout: 5)
         XCTAssertFalse(next.isEnabled, file: file, line: line)
         buttons[reason].tap()
         next.tap()
@@ -93,22 +162,28 @@ extension XCUIApplication {
         next.tap()
 
         expect("How long can you last?")
+        XCTAssertFalse(next.isEnabled, file: file, line: line)
         buttons[goal].tap()
         next.tap()
 
         XCTAssertTrue(descendants(matching: .any)["building"].firstMatch.waitForExistence(timeout: 3), file: file, line: line)
         let rounds = Int(goal.split(separator: "-").last ?? "3") ?? 3
-        expect("\(rounds == 1 ? "1 round" : "\(rounds) rounds") a day is \(rounds * 30) new words a month", timeout: 6)
+        expect("You’re 92% ready to bang Japanese", timeout: 7)
+        expectBang("The other 8% is showing up. \(rounds == 1 ? "1 round" : "\(rounds) rounds") a day is \(rounds * 30) new words a month.")
         buttons["commit"].tap()
 
         expect("Everyone’s doing it")
         next.tap()
 
-        expect("Want us to text you?")
+        expect("Want me to text you?")
         buttons["skip-reminder"].tap()
+        expectBang("Playing hard to get. Fine.")
 
-        expect("Ready to bang?")
+        expect("Ready to bang?", timeout: 4)
         buttons["start"].tap()
+        let watch = buttons["start-watching"]
+        XCTAssertTrue(watch.waitForExistence(timeout: 3), "The card didn't turn over", file: file, line: line)
+        watch.tap()
         // A learner who passes all six words can know every word in today's clips; then the feed
         // opens on a clip with no card.
         let card = descendants(matching: .any)["new-word-card"].firstMatch

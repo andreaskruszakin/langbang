@@ -1,26 +1,31 @@
 import SwiftUI
 
-/// Ready: two red card backs with the ¡! mark, the top one tilted, and the plan read back under
-/// them. "Bang" (the dock's button sets `flow.flipping`) turns the top card over to the first word's
-/// small card, then `onFinish` hands over to the feed, which opens on that word's new-word card.
-/// Under Reduce Motion the card cross-fades.
+/// Ready: two red card backs with the real mark, the top one tilted, and the plan read back under
+/// them. A light sweeps once across the top card as it arrives. The last button (`ReadyButton`)
+/// turns the top card over to the first word's small card, which grows to 110%, and Bang says what
+/// the word means. "Start watching" then opens the feed on that word's new-word card. Under Reduce
+/// Motion the card cross-fades and the light stays off.
 struct ReadyStep: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let flow: OnboardingFlow
-    let onFinish: () -> Void
-    @State private var angle: Double = 0
 
     var body: some View {
-        OnboardingPage(title: OnboardingCopy.Ready.title, subtitle: OnboardingCopy.Ready.subtitle) {
+        QuestionPage(title: OnboardingCopy.Ready.title) {
             VStack(spacing: 0) {
                 deal
-                    .frame(height: 250)
+                    .frame(height: 226)
+                    .onboardingRise(1)
                 plan
+                    .onboardingRise(2)
             }
         }
-        .task(id: flow.flipping) {
-            if flow.flipping { await flip() }
+        .onChange(of: flow.flipped) { _, flipped in
+            guard flipped else { return }
+            flow.act(.hop)
+            if let first = firstWord {
+                flow.say(OnboardingCopy.Ready.flipped(word: first.word.written, meaning: first.word.shortMeaning))
+            }
         }
     }
 
@@ -38,7 +43,7 @@ struct ReadyStep: View {
             CardBack(deep: true)
                 .rotationEffect(.degrees(5))
                 .offset(x: 26, y: 8)
-            FlipCard(angle: angle, still: reduceMotion) {
+            FlipCard(angle: flow.flipped ? 180 : 0, still: reduceMotion) {
                 CardBack(deep: false)
             } face: {
                 if let first = firstWord {
@@ -46,10 +51,17 @@ struct ReadyStep: View {
                         .frame(width: LBOnboard.cardBack.width)
                 }
             }
-            .rotationEffect(.degrees(-6))
+            .scaleEffect(flow.flipped ? 1.1 : 1)
+            .rotationEffect(.degrees(flow.flipped ? -2 : -6))
+            .animation(reduceMotion ? .easeOut(duration: 0.3) : LBMotion.flip, value: flow.flipped)
         }
+        .onGeometryChange(for: CGPoint.self) { proxy in
+            let frame = proxy.frame(in: .named(OnboardingSpace.name))
+            return CGPoint(x: frame.midX, y: frame.midY)
+        } action: { flow.readyCard = $0 }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(angle < 90 ? "Your first word, face down" : firstWord.map { "\($0.word.written), \($0.word.shortMeaning)" } ?? "")
+        .accessibilityLabel(!flow.flipped ? "Your first word, face down"
+                            : firstWord.map { "\($0.word.written), \($0.word.shortMeaning)" } ?? "")
     }
 
     private var plan: some View {
@@ -80,39 +92,131 @@ struct ReadyStep: View {
         .padding(.vertical, 9)
         .accessibilityElement(children: .combine)
     }
+}
 
-    /// Turns the card, lets the word sit for a beat, then opens the feed. With no word to show
-    /// (every clip already known), it goes straight on.
-    private func flip() async {
-        guard firstWord != nil else {
-            onFinish()
-            return
+/// The last button. Held, it fills from the left for up to 1.2 seconds while the screen trembles
+/// and the buzz climbs (Rise). Let go, it throws 16 to 50 small bangs from the card, more the longer
+/// the hold, and the card turns over with a thud. A quick tap works and throws the small burst.
+/// Then it reads "Start watching" and opens the feed. VoiceOver gets one action for each.
+struct ReadyButton: View {
+    let flow: OnboardingFlow
+    let onFinish: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var height = LBOnboard.button
+    @State private var held: Date?
+    @State private var charge: CGFloat = 0
+
+    var body: some View {
+        Text(flow.flipped ? OnboardingCopy.Ready.start : OnboardingCopy.Ready.button)
+            .font(.system(size: 18, weight: .bold))
+            .tracking(-0.18)
+            .foregroundStyle(LBColor.onAccent)
+            .contentTransition(.opacity)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background {
+                Capsule()
+                    .fill(LBColor.accent)
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(Color.black.opacity(0.24))
+                            .scaleEffect(x: charge, y: 1, anchor: .leading)
+                    }
+                    .clipShape(Capsule())
+            }
+            .glassEffect(cornerRadius: height / 2, tint: LBColor.accent)
+            .contentShape(Capsule())
+            .scaleEffect(held == nil ? 1 : 0.97)
+            .animation(LBMotion.press, value: held == nil)
+            .animation(.easeOut(duration: 0.2), value: flow.flipped)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in press() }
+                    .onEnded { _ in release() }
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(flow.flipped ? OnboardingCopy.Ready.start : OnboardingCopy.Ready.button)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { flow.flipped ? start() : turn(after: 0.4) }
+            .accessibilityIdentifier(flow.flipped ? "start-watching" : "start")
+            .onDisappear {
+                Haptics.stopRise()
+                flow.trembling = false
+            }
+    }
+
+    private func press() {
+        guard held == nil else { return }
+        held = .now
+        guard !flow.flipped else { return }
+        Haptics.startRise()
+        flow.trembling = !reduceMotion
+        withAnimation(.linear(duration: 1.2)) { charge = 1 }
+    }
+
+    private func release() {
+        guard let start = held else { return }
+        held = nil
+        if flow.flipped {
+            self.start()
+        } else {
+            turn(after: min(1, Date.now.timeIntervalSince(start) / 1.2))
         }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.3) : LBMotion.flip) { angle = 180 }
-        try? await Task.sleep(for: .milliseconds(1300))
-        guard !Task.isCancelled else { return }
+    }
+
+    /// The card turns; `charge` (0...1) sets how many small bangs fly.
+    private func turn(after charged: Double) {
+        guard !flow.flipped else { return }
+        Haptics.stopRise()
+        OnboardHaptic.thud.play()
+        flow.trembling = false
+        withAnimation(.easeOut(duration: 0.15)) { charge = 0 }
+        flow.burst(at: flow.readyCard, pieces: 16 + Int((34 * charged).rounded()))
+        flow.flipped = true
+    }
+
+    private func start() {
+        OnboardHaptic.baBang.play()
+        flow.act(.talk)
         onFinish()
     }
 }
 
-/// A red card back: the ¡! mark inside a thin inset frame. `deep` is the one underneath.
+/// A red card back: the real mark in white inside a thin inset frame. `deep` is the one underneath.
+/// The top card catches one sweep of light as it arrives.
 private struct CardBack: View {
     let deep: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var swept = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: LBOnboard.cardBackCorner, style: .continuous)
-        BangMark(size: 78, color: LBColor.onAccent)
-            .opacity(deep ? 0 : 1)
-            .frame(width: LBOnboard.cardBack.width, height: LBOnboard.cardBack.height)
-            .background(deep ? LBColor.cardBackDeep : LBColor.accent, in: shape)
-            .overlay {
+        ZStack {
+            shape.fill(deep ? LBColor.cardBackDeep : LBColor.accent)
+            if !deep {
                 // Concentric with the card: its corner minus the 7 point inset.
                 RoundedRectangle(cornerRadius: LBOnboard.cardBackCorner - 7, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.28), lineWidth: 2)
                     .padding(7)
-                    .opacity(deep ? 0 : 1)
+                BangMark(height: 92, color: LBColor.onAccent)
+                if !reduceMotion {
+                    LinearGradient(colors: [.white.opacity(0), .white.opacity(0.35), .white.opacity(0)],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 70)
+                        .rotationEffect(.degrees(20))
+                        .offset(x: swept ? LBOnboard.cardBack.width : -LBOnboard.cardBack.width)
+                        .clipShape(shape)
+                        .allowsHitTesting(false)
+                }
             }
-            .shadow(color: deep ? .clear : LBColor.accent.opacity(0.3), radius: 16, y: 12)
+        }
+        .frame(width: LBOnboard.cardBack.width, height: LBOnboard.cardBack.height)
+        .clipShape(shape)
+        .shadow(color: deep ? .clear : LBColor.accent.opacity(0.3), radius: 16, y: 12)
+        .onAppear {
+            guard !deep, !reduceMotion else { return }
+            withAnimation(LBMotion.sheen) { swept = true }
+        }
     }
 }
 

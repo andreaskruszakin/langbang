@@ -1,0 +1,1021 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>LangBang word cards v3: thinner edges, cleaner layout, quieter foil</title>
+<style>
+
+.w{--c-card:var(--card,#fff);--c-border:var(--border,#e4e2dc);--c-fg:var(--foreground,#141414);--c-mut:var(--muted-foreground,#6b6862);--c-sec:var(--secondary,#f0eee9);--c-bg:var(--background,#fff);--c-ring:var(--ring,#8a8a8a);--ff:var(--font-sans,-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif);--rr:var(--radius,12px);
+  font-family:var(--ff);color:var(--c-fg);font-size:13px;line-height:1.45}
+.w *{box-sizing:border-box}
+.top{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.stage{flex:1 1 360px;min-width:0;display:flex;justify-content:center;background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--rr);padding:16px}
+.panel{flex:0 0 204px;background:var(--c-card);border:1px solid var(--c-border);border-radius:var(--rr);padding:12px}
+@media (max-width:600px){.panel{flex:1 1 100%}}
+.panel h4{margin:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.panel h4 span{margin-left:auto;font-weight:500;font-size:12px;color:var(--c-mut);background:var(--c-sec);border-radius:6px;padding:1px 7px}
+.panel .who{margin:4px 0 10px;color:var(--c-mut);font-size:12px}
+.dial{position:relative;height:30px;border-radius:7px;background:var(--c-sec);margin-bottom:6px;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none;outline:none}
+.dial:focus-visible{box-shadow:0 0 0 2px var(--c-ring)}
+.dial i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--c-fg) 12%,transparent)}
+.dial b,.dial em{position:absolute;top:0;line-height:30px;font-size:12px;font-style:normal}
+.dial b{left:9px;font-weight:500}.dial em{right:9px;color:var(--c-mut);font-variant-numeric:tabular-nums}
+.copy{width:100%;height:32px;border:0;border-radius:8px;background:var(--c-fg);color:var(--c-bg);font:600 12px var(--ff);cursor:pointer;margin-top:4px}
+.cfg{margin-top:8px;font:11px/1.4 var(--ff);color:var(--c-mut);word-break:break-all;display:none}
+.hap{margin-top:12px;padding-top:10px;border-top:1px solid var(--c-border)}
+.hap h4 em{margin-left:auto;font-style:normal;font-weight:600;font-size:12px}
+.hbars{position:relative;height:34px;margin:8px 0 6px;border-radius:7px;background:var(--c-sec);overflow:hidden}
+.hbars i{position:absolute;bottom:5px;width:5px;border-radius:2.5px;background:#E60F1F;transform-origin:50% 100%;animation:hb .3s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes hb{from{transform:scaleY(0)}}
+.hap p{margin:0;font-size:12px;color:var(--c-mut);min-height:34px}
+.seg{display:flex;gap:4px;background:var(--c-sec);border-radius:10px;padding:4px;margin-top:12px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-height:32px;border:0;border-radius:7px;background:transparent;color:var(--c-mut);font:500 12.5px var(--ff);cursor:pointer;padding:4px 10px;white-space:nowrap}
+.seg button.on{background:var(--c-bg);color:var(--c-fg);font-weight:600;box-shadow:0 0 0 .5px var(--c-border)}
+.rows{margin-top:12px;display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:4px 14px;padding:9px 10px;border-radius:8px;cursor:pointer}
+@media (max-width:600px){.row{grid-template-columns:1fr}}
+.row.on{background:var(--c-sec)}
+.row h5{margin:0;font-size:13px;font-weight:600}
+.row p{margin:0}.row .risk{color:var(--c-mut)}
+.note{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--c-sec)}
+.note b{font-weight:600}
+.note ul{margin:6px 0 0;padding-left:18px}.note li{margin:2px 0}
+.note table{width:100%;border-collapse:collapse;margin-top:6px}
+.note td{padding:4px 10px 4px 0;vertical-align:top;border-top:1px solid var(--c-border)}
+.note td:first-child{font-weight:600;white-space:nowrap}
+.note td:last-child{color:var(--c-mut)}
+.rec{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--accent-surface,var(--c-sec))}
+.rec b{font-weight:600}
+
+
+/* ---------- the phone ---------- */
+.phw{width:calc(390px*var(--s));height:calc(844px*var(--s));flex:none}
+.phw.j{animation:jolt .13s linear}
+.phw.j2{animation:jolt .13s linear 2}
+@keyframes jolt{25%{transform:translate(1.2px,-.8px)}75%{transform:translate(-1.2px,.8px)}}
+.ph{--ac:#E60F1F;--paper:#F6F4EF;--ink:#141414;--ink2:#6B6862;--gold:#C9A02C;--vio:#6A4CF0;--ok:#1E9E57;
+  --fly:720ms;--turns:1;--tilt:8;--sheen:.7;--fan:24;--blur:24px;--spr:cubic-bezier(.3,1.56,.45,1);
+  width:390px;height:844px;transform:scale(var(--s));transform-origin:0 0;border-radius:46px;overflow:hidden;background:#0B0B0B;position:relative;color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:16px;line-height:1.3;-webkit-font-smoothing:antialiased;user-select:none}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;outline:none}
+.ph button:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 55%,transparent)}
+.ph.light{background:var(--paper);color:var(--ink)}
+.jpf{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif}
+.ic{display:block;flex:none}
+.st{position:absolute;top:0;left:0;right:0;height:50px;z-index:12}
+.st b{position:absolute;left:44px;top:17px;font-size:16px;font-weight:600}
+.st i{position:absolute;right:38px;top:20px;width:25px;height:12px;border-radius:4px;background:currentColor;opacity:.9}
+.hm{position:absolute;bottom:8px;left:128px;width:134px;height:5px;border-radius:3px;background:currentColor;opacity:.8;z-index:12}
+/* the clip underneath, and the blur that sits on it while a card has the stage */
+.bgc{position:absolute;inset:0;background-size:cover;background-position:50% 30%}
+.veil{position:absolute;inset:0;background:rgba(11,11,11,.28);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.35);backdrop-filter:blur(var(--blur)) saturate(1.35);transition:opacity .5s}
+.veil.off{opacity:0}
+.tb{position:absolute;top:58px;left:16px;right:16px;display:flex;gap:8px;align-items:center;z-index:6}
+.pl{height:38px;padding:0 13px;border-radius:19px;background:rgba(255,255,255,.16);display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pl.end{margin-left:auto}
+.pl.pop{animation:plp .45s var(--spr)}
+@keyframes plp{40%{transform:scale(1.28)}}
+.exp{position:absolute;right:66px;top:102px;font-size:14px;font-weight:700;color:#fff;z-index:7;animation:exp 1.3s ease-out forwards}
+@keyframes exp{0%{transform:translateY(10px);opacity:0}20%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateY(-8px);opacity:0}}
+.scene{position:absolute;inset:0;perspective:1100px}
+.say{position:absolute;left:28px;right:28px;bottom:118px;font-size:17px;font-weight:600;color:#FF5560;z-index:5}
+.ph .cta{position:absolute;left:24px;right:24px;bottom:42px;height:58px;border-radius:29px;background:#fff;color:#141414;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:transform .1s;z-index:5}
+.ph .cta:active{transform:scale(.97)}
+.it{animation:it .4s var(--spr) backwards;animation-delay:calc(var(--i,0)*60ms + var(--d,0ms))}
+@keyframes it{from{opacity:0;transform:translateY(18px) scale(.96)}}
+
+/* ---------- a card ---------- */
+.cw{position:absolute;left:45px;top:128px;width:300px;height:432px;transform-style:preserve-3d;z-index:4}
+.cw.deal{animation:flyx var(--fly) cubic-bezier(.2,.7,.3,1) backwards}
+.cy,.cs{width:100%;height:100%;transform-style:preserve-3d}
+.cs{transform:rotateY(var(--flip,0deg));transition:transform .5s var(--spr)}
+.cw.deal .cy{animation:flyy var(--fly) cubic-bezier(.3,1.45,.5,1) backwards}
+.cw.deal .cs{animation:flys var(--fly) cubic-bezier(.2,.8,.3,1) backwards}
+@keyframes flyx{from{transform:translateX(250px)}}
+@keyframes flyy{from{transform:translateY(560px) scale(.45)}}
+@keyframes flys{from{transform:rotateZ(calc(var(--turns)*360deg + 34deg)) rotateY(180deg)}}
+.cw.take{animation:take .5s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes take{to{transform:translate(118px,-262px) scale(.1) rotate(24deg);opacity:.2}}
+.cw.rise{animation:rise .6s var(--spr) backwards}
+@keyframes rise{from{transform:translateY(250px) scale(.3);opacity:0}}
+.c3{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateZ(-2deg) rotateX(calc(var(--rx,0)*1deg)) rotateY(calc(var(--ry,0)*1deg))}
+.c3.up{animation:upg .9s cubic-bezier(.4,0,.2,1)}
+@keyframes upg{0%{transform:rotateZ(-2deg) scale(1)}40%{transform:rotateZ(0deg) rotateY(180deg) scale(1.16)}100%{transform:rotateZ(-2deg) rotateY(360deg) scale(1)}}
+/* .cfo is the 3D shell. .cf inside it is a flat, isolated layer, so the foil's blend modes hold while the card turns. */
+.cfo,.cb{position:absolute;inset:0;border-radius:22px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.cb{overflow:hidden}
+.cfo{box-shadow:0 0 0 .5px rgba(20,20,20,.14),0 1px 2px rgba(20,20,20,.12),0 18px 40px -12px rgba(20,20,20,.38)}
+.cb{background:var(--ac);transform:rotateY(180deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .5px rgba(20,20,20,.14),0 1px 2px rgba(20,20,20,.12),0 18px 40px -12px rgba(20,20,20,.38)}
+.cb:before{content:"";position:absolute;inset:8px;border-radius:15px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.cf{position:absolute;inset:0;border-radius:22px;overflow:hidden;isolation:isolate;background:#fff;color:#141414;padding:18px 18px 16px;display:flex;flex-direction:column;font-size:13.5px}
+.cf:after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 2px #141414;pointer-events:none;z-index:3}
+.cd{position:absolute;left:24px;right:24px;top:8px;height:2.5px;border-radius:2px;background:rgba(20,20,20,.1);overflow:hidden;z-index:4}
+.cd i{display:block;height:100%;width:0;background:currentColor;opacity:.75}
+.cd.run i{animation:cd 5s linear calc(var(--fly) + 300ms) forwards}
+@keyframes cd{to{width:100%}}
+.ct{display:flex;align-items:center;gap:6px;font-weight:600;height:24px}
+.cbm .no{margin-left:auto;color:var(--ink2);font-weight:400;font-variant-numeric:tabular-nums}
+.ct .tier{margin-left:auto;height:24px;padding:0 10px 0 7px;border-radius:12px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;background:rgba(20,20,20,.06)}
+.art{position:relative;margin-top:10px;flex:none;display:flex;align-items:center;justify-content:center}
+.ph .hear{position:absolute;right:18px;width:40px;height:40px;border-radius:50%;background:rgba(20,20,20,.06);color:inherit;display:flex;align-items:center;justify-content:center;transition:transform .1s}
+.ph .hear:active{transform:scale(.9)}
+.rd{color:var(--ink2);margin-top:10px}
+.wd{font-size:54px;font-weight:800;line-height:1.08;letter-spacing:-.01em;white-space:nowrap;margin-left:-2px}
+.mn{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.fx2{display:grid;grid-template-columns:104px 1fr;gap:4px 8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(20,20,20,.1)}
+.fx2 span{color:var(--ink2)}
+.fx2 b{font-weight:400}
+.qt{margin-top:12px;padding-top:12px;border-top:1px solid rgba(20,20,20,.1);font-size:15px;line-height:1.35}
+.qt span{display:block;color:var(--ink2);font-size:13.5px}
+.cbm{display:flex;align-items:center;gap:9px;margin-top:auto;font-weight:500;height:18px}
+.lad{display:flex;gap:6px;align-items:center}
+.lad span{opacity:.2}.lad span.f{opacity:1}
+.lad span.new{color:var(--ac);animation:ladin .5s var(--spr)}
+@keyframes ladin{from{transform:scale(0)}}
+.stamp{position:absolute;right:18px;top:60px;padding:4px 10px;border-radius:8px;background:var(--ac);color:#fff;font-size:14px;font-weight:700;transform:rotate(-6deg);z-index:5}
+.cw.deal .stamp{animation:stamp .36s cubic-bezier(.3,1.7,.5,1) calc(var(--fly) + 140ms) backwards}
+.stamp.hit{animation:stamp .36s cubic-bezier(.3,1.7,.5,1)}
+@keyframes stamp{from{transform:rotate(-30deg) scale(2.6);opacity:0}}
+/* art, three ways */
+[data-art=A] .art{height:136px;border-radius:12px;background:#F4F2ED}
+[data-art=B] .art{height:136px;justify-content:flex-start;margin-left:-4px}
+[data-art=C] .art{display:none}
+[data-art=C] .rd{margin-top:22px}
+[data-art=C] .stamp{top:auto;bottom:44px}
+[data-art=C] .qt{font-size:16px}
+[data-art=C] .wd{font-size:64px}
+[data-art=C] .mn{font-size:28px;margin-top:2px}
+[data-art=B] .wd{font-size:58px}
+[data-art=A] .hear{top:140px;right:26px}
+[data-art=B] .hear{top:100px}
+[data-art=A] .stamp{right:28px;top:62px}
+[data-art=C] .hear{top:66px}
+/* status: frame and colours. 1 Common, 2 Rare, 3 Epic, 4 Legendary */
+.cf[data-st="2"]:after{box-shadow:inset 0 0 0 2px var(--ac)}
+.cf[data-st="2"] .tier{background:color-mix(in srgb,var(--ac) 10%,#fff);color:var(--ac)}
+[data-art=A] [data-st="2"] .art{background:color-mix(in srgb,var(--ac) 9%,#fff)}
+.cf[data-st="3"]{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from calc(210deg + var(--ry,0)*5deg),#7B5CFF,#19C2E8,#3DDC84,#FFD23F,#FF5C8A,#7B5CFF) border-box;border:2.5px solid transparent;padding:15.5px 15.5px 13.5px}
+.cf[data-st="3"]:after{box-shadow:none}
+.cf[data-st="3"] .tier{background:#EFEBFF;color:var(--vio)}
+[data-art=A] [data-st="3"] .art{background:#F0ECFF}
+.cf[data-st="4"]{background:#0E0E0E;color:#fff}
+.cf[data-st="4"]:after{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 0 6px #0E0E0E,inset 0 0 0 6.75px rgba(201,160,44,.7)}
+.cf[data-st="4"] .tier{background:rgba(255,255,255,.14)}
+.cf[data-st="4"] .rd,.cf[data-st="4"] .fx2 span,.cf[data-st="4"] .cbm .no,.cf[data-st="4"] .qt span{color:#DCD7CE}
+.cf[data-st="4"] .qt,.cf[data-st="4"] .fx2{border-top-color:rgba(255,255,255,.22)}
+.cf[data-st="4"] .hear{background:rgba(255,255,255,.14)}
+.cf[data-st="4"] .cd{background:rgba(255,255,255,.14)}
+[data-art=A] [data-st="4"] .art{background:rgba(255,255,255,.08)}
+.cf[data-st="4"] .lad span{opacity:.32}.cf[data-st="4"] .lad span.f{opacity:1}
+/* foil: two layers that slide with the tilt. In the app these are Metal shaders. */
+.fl{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:2;background-size:300% 300%}
+.fl.a{background-position:calc(50% + var(--ry,0)*3.2%) calc(50% + var(--rx,0)*-3.2%)}
+.fl.b{background-position:calc(50% + var(--ry,0)*-4.6%) calc(50% + var(--rx,0)*4.6%)}
+/* Rare: a tinted shadow band on the paper and a white band on the ink and frame */
+[data-st="2"] .fl.a{opacity:var(--sheen);background-image:linear-gradient(115deg,transparent 30%,rgba(230,15,31,.11) 44%,transparent 50%,rgba(60,70,110,.09) 60%,transparent 72%);mix-blend-mode:multiply}
+[data-st="2"] .fl.b{opacity:var(--sheen);background-image:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%);mix-blend-mode:soft-light}
+/* Epic: one iridescent band that crosses the paper. The ink stays ink, so the word reads at every angle. */
+[data-st="3"] .fl.a{opacity:var(--sheen);background-size:260% 260%;background-image:linear-gradient(115deg,transparent 33%,#FFD3E4 39%,#D9D3FF 45%,#CDEEFF 50%,#D2FFE6 55%,#FFF1BD 61%,transparent 67%);mix-blend-mode:multiply}
+[data-st="3"] .fl.b{opacity:calc(var(--sheen)*.7);background-image:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%);mix-blend-mode:soft-light}
+/* Legendary: everything white on the card prints in gold, with glitter and a glare */
+[data-st="4"] .fl.a{opacity:1;background-image:linear-gradient(115deg,#B08A2C,#F3CF63 28%,#FFF3C4 44%,#D9B03C 60%,#B08A2C 80%,#F3CF63);mix-blend-mode:multiply}
+[data-st="4"] .fl.b{opacity:var(--sheen);background-image:radial-gradient(circle at 30% 20%,rgba(255,240,190,.95) 0 1px,transparent 1.7px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.85) 0 .8px,transparent 1.4px),radial-gradient(circle at 15% 80%,rgba(255,226,150,.9) 0 1.2px,transparent 1.9px),radial-gradient(circle at calc(50% + var(--ry,0)*2.4%) calc(50% + var(--rx,0)*-2.4%),rgba(255,236,170,.34),transparent 46%);background-size:43px 61px,67px 47px,89px 103px,100% 100%;background-position:calc(var(--ry,0)*1.9px) calc(var(--rx,0)*-1.9px),calc(var(--ry,0)*-2.7px + 11px) calc(var(--rx,0)*2.7px + 7px),calc(var(--ry,0)*3.6px + 23px) calc(var(--rx,0)*-3.6px + 31px),0 0;mix-blend-mode:screen}
+.flash{position:absolute;inset:-20px;border-radius:40px;background:#fff;opacity:0;pointer-events:none;z-index:6}
+.flash.go{animation:flash .5s ease-out}
+@keyframes flash{20%{opacity:.85}}
+
+/* mini cards */
+.mc{position:relative;width:112px;height:150px;border-radius:13px;background:#fff;color:#141414;padding:9px 10px;overflow:hidden;box-shadow:0 0 0 .5px rgba(20,20,20,.12),0 1px 2px rgba(20,20,20,.1),0 8px 18px -8px rgba(20,20,20,.28);display:flex;flex-direction:column;flex:none}
+.mc:after{content:"";position:absolute;inset:0;border-radius:13px;box-shadow:inset 0 0 0 1.5px #141414;pointer-events:none;z-index:3}
+.mc .mt{display:flex;align-items:center;justify-content:space-between}
+.mc .art{margin-top:5px;height:60px}
+[data-art=A] .mc .art{height:60px;border-radius:7px}
+[data-art=B] .mc .art{height:60px;margin-top:5px}
+.mc .wd{font-size:19px;margin-top:6px;line-height:1.1}
+[data-art=C] .mc .wd{font-size:25px;margin-top:22px}
+.mc .mn{font-size:12px;font-weight:600;color:var(--ink2);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+[data-art=C] .mc .mn{font-size:12.5px;margin-top:3px}
+.mc[data-st="2"]:after{box-shadow:inset 0 0 0 1.5px var(--ac)}
+.mc[data-st="2"] .tr{color:var(--ac)}
+.mc[data-st="3"]{background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from 210deg,#7B5CFF,#19C2E8,#3DDC84,#FFD23F,#FF5C8A,#7B5CFF) border-box;border:2px solid transparent;padding:7px 8px}
+.mc[data-st="3"]:after{box-shadow:none}
+.mc[data-st="3"] .tr{color:var(--vio)}
+.mc[data-st="4"]{background:#0E0E0E;color:#fff}.mc[data-st="4"]:after{box-shadow:inset 0 0 0 1.5px var(--gold)}
+.mc[data-st="4"] .mn{color:#DCD7CE}
+.mc .fl{border-radius:13px}
+.mc[data-st="3"] .fl.a{opacity:calc(var(--sheen)*.6)}
+.mc .need{position:absolute;right:7px;bottom:8px;width:8px;height:8px;border-radius:50%;background:var(--ac);z-index:4}
+.mc.bk{background:rgba(20,20,20,.06);box-shadow:none;align-items:center;justify-content:center}
+.mc.bk:after{box-shadow:inset 0 0 0 1px rgba(20,20,20,.1);inset:6px;border-radius:8px}
+
+/* right answer: the word's card pops out of the answer, turns over into its next status, and leaves as EXP */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:372px;border-radius:30px 30px 0 0;background:var(--paper);color:var(--ink);padding:22px 20px;z-index:3}
+.sheet small{display:block;font-size:14px;color:var(--ink2);font-weight:500}
+.sheet h3{margin:6px 0 14px;font-size:24px;font-weight:800;letter-spacing:-.01em}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ph .an{height:70px;border-radius:16px;background:rgba(20,20,20,.07);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;transition:transform .1s,background .2s}
+.ph .an:active{transform:scale(.97)}
+.ph .an.ok{background:color-mix(in srgb,var(--ok) 28%,#fff);font-weight:700}
+.ph .an.dim{opacity:.45}
+.pw{position:absolute;left:139px;top:262px;z-index:6;perspective:700px;animation:pwin .5s var(--spr) backwards}
+@keyframes pwin{from{transform:translateY(230px) scale(.35);opacity:0}}
+.pw.take{animation:ptake .5s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes ptake{to{transform:translate(64px,-262px) scale(.12) rotate(20deg);opacity:.2}}
+.p3.up{animation:pup .8s cubic-bezier(.4,0,.2,1)}
+@keyframes pup{0%{transform:rotateY(0) scale(1)}49.9%{transform:rotateY(90deg) scale(1.3)}50%{transform:rotateY(-90deg) scale(1.3)}100%{transform:rotateY(0) scale(1.12)}}
+.p3.big{transform:scale(1.12)}
+.toast{position:absolute;left:50%;top:210px;transform:translateX(-50%);height:38px;padding:0 14px 0 10px;border-radius:19px;background:#fff;color:#141414;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap;z-index:7;animation:toast .45s var(--spr) backwards;box-shadow:0 12px 32px -8px rgba(20,20,20,.4)}
+.toast em{font-style:normal;font-weight:500;color:var(--ink2)}
+@keyframes toast{from{transform:translate(-50%,24px) scale(.8);opacity:0}}
+
+/* round end */
+.re{position:absolute;left:0;right:0;top:118px;text-align:center}
+.re small{display:block;font-size:16px;color:#D9D4CB;font-weight:500}
+.re h2{margin:4px 0 0;font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.re p{margin:8px 0 0;font-size:17px;color:#EDE9E1}
+.fan{position:absolute;left:0;right:0;top:330px;height:300px}
+.ph .fc{position:absolute;left:139px;top:40px;transform-origin:50% 190%;transform:rotate(calc(var(--a)*1deg));transition:transform .4s var(--spr);animation:fan .62s var(--spr) backwards;animation-delay:calc(260ms + var(--i)*110ms)}
+@keyframes fan{from{transform:translate(170px,420px) rotate(120deg) scale(.5);opacity:0}}
+.ph .fc.up{transform:rotate(calc(var(--a)*1deg)) translateY(-46px) scale(1.14);z-index:5}
+
+/* your words */
+.yw{position:absolute;left:20px;right:20px;top:64px}
+.yw h2{margin:0;font-size:32px;font-weight:800;letter-spacing:-.02em}
+.yw p{margin:2px 0 12px;font-size:15px;color:var(--ink2)}
+.chips{display:flex;gap:6px;overflow:hidden;margin-right:-20px}
+.ph .chip{height:34px;padding:0 12px 0 9px;border-radius:17px;background:rgba(20,20,20,.07);font-size:14px;font-weight:500;display:flex;align-items:center;gap:5px;white-space:nowrap;flex:none}
+.ph .chip.on{background:#141414;color:#fff;font-weight:600;padding:0 13px}
+.grid{display:grid;grid-template-columns:repeat(3,112px);gap:10px 7px;margin-top:14px;justify-content:space-between}
+.ph .gc{animation:gin .5s var(--spr) backwards;animation-delay:calc(var(--i)*45ms);transition:transform .12s}
+.ph .gc:active{transform:scale(.95)}
+@keyframes gin{from{opacity:0;transform:translateY(60px) rotate(calc(var(--r)*1deg)) scale(.8)}}
+.tab{position:absolute;left:92px;right:92px;bottom:26px;height:62px;border-radius:31px;background:rgba(255,255,255,.82);box-shadow:0 0 0 .5px rgba(20,20,20,.1),0 12px 32px -8px rgba(20,20,20,.25);display:flex;align-items:center;justify-content:space-around;font-size:11px;font-weight:600;color:var(--ink);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:5}
+.tab span{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.55}.tab span.on{opacity:1}
+/* a card brought forward: what is behind it blurs, it does not go black */
+.ov{position:absolute;inset:0;z-index:9;background:rgba(11,11,11,.28);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.35);backdrop-filter:blur(var(--blur)) saturate(1.35);animation:ovin .35s ease-out}
+.light .ov{background:rgba(246,244,239,.5);-webkit-backdrop-filter:blur(calc(var(--blur)*.6)) saturate(1.2);backdrop-filter:blur(calc(var(--blur)*.6)) saturate(1.2)}
+.light .ov .say{color:var(--ac)}
+@keyframes ovin{from{opacity:0;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+.ov .cw{top:150px}
+.light .ov .cta{background:#141414;color:#fff}
+
+.fx{position:absolute;inset:0;pointer-events:none;z-index:13;overflow:hidden}
+.pt{position:absolute;width:9px;height:22px;margin:-11px 0 0 -4.5px;animation:pt var(--d) cubic-bezier(.1,.7,.3,1) forwards}
+.pt:before{content:"";position:absolute;left:0;top:0;width:9px;height:13px;background:var(--c);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);border-radius:4px 4px 0 0}
+.pt:after{content:"";position:absolute;left:1.5px;bottom:0;width:6px;height:6px;border-radius:50%;background:var(--c)}
+@keyframes pt{0%{transform:translate(0,0) rotate(0) scale(.3);opacity:1}75%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(var(--k));opacity:0}}
+@media (prefers-reduced-motion:reduce){.ph *,.ph *:before,.ph *:after,.phw{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="top">
+    <div class="stage" id="stage"></div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+  <div class="seg" id="steps" role="tablist" aria-label="Moments"></div>
+  <div class="seg" id="tabs" role="tablist" aria-label="What the card shows in place of a photo"></div>
+  <div class="rows" id="rows"></div>
+  <div class="rec" id="rec"></div>
+  <div class="note" id="note"></div>
+  <div class="note" id="note2"></div>
+</div>
+
+<script>
+/* The icon geometry, shared by the picker and by build.mjs, which exports the SVGs.
+   Every icon is drawn on a 24 by 24 grid as an ordered list of solid shapes and cut-outs.
+   The three directions draw the same twenty ideas with different hands:
+   bang (tapered strokes and round dots, from the ¡! mark), glass (chunky rounded solids
+   with a soft shine) and sticker (shapes cut with scissors into facets, slightly tilted). */
+var LBIcons = (function () {
+  var rad = function (d) { return d * Math.PI / 180; };
+  // Angles run clockwise from twelve o'clock.
+  var polar = function (cx, cy, r, a) { return [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))]; };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function line(a, b, n) { n = n || 16; var o = []; for (var i = 0; i <= n; i++) o.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); return o; }
+  function arc(cx, cy, r, a0, a1, n) { n = n || 48; var o = []; for (var i = 0; i <= n; i++) o.push(polar(cx, cy, r, lerp(a0, a1, i / n))); return o; }
+  function spiral(cx, cy, r0, r1, a0, a1, n) { n = n || 120; var o = []; for (var i = 0; i <= n; i++) { var t = i / n; o.push(polar(cx, cy, lerp(r0, r1, t), lerp(a0, a1, t))); } return o; }
+  function cubic(p0, p1, p2, p3, n) {
+    n = n || 24; var o = [];
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, u = 1 - t;
+      o.push([u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]);
+    }
+    return o;
+  }
+  function join() { var o = []; for (var i = 0; i < arguments.length; i++) { var s = arguments[i]; o = o.concat(o.length ? s.slice(1) : s); } return o; }
+  function circle(c, r) { var n = Math.max(24, Math.round(r * 18)); return arc(c[0], c[1], r, 0, 360, n).slice(0, -1); }
+
+  // A filled outline around a centre line whose width follows w(t), with caps that bulge
+  // by a share of the half width (1 is a full round cap, 0 is flat).
+  function stroke(pts, w, capStart, capEnd) {
+    var L = [0];
+    for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    var total = L[L.length - 1] || 1, left = [], right = [], tan = [];
+    for (var j = 0; j < pts.length; j++) {
+      var a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)];
+      var dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
+      var tx = dx / m, ty = dy / m, nx = -ty, ny = tx, h = w(L[j] / total) / 2;
+      tan.push([tx, ty, nx, ny, h]);
+      left.push([pts[j][0] + nx * h, pts[j][1] + ny * h]);
+      right.push([pts[j][0] - nx * h, pts[j][1] - ny * h]);
+    }
+    function cap(p, t, sign, depth) {
+      var o = [];
+      for (var k = 1; k < 12; k++) {
+        var th = Math.PI * k / 12, c = Math.cos(th), s = Math.sin(th);
+        o.push([p[0] + sign * (t[2] * c * t[4] + t[0] * s * t[4] * depth), p[1] + sign * (t[3] * c * t[4] + t[1] * s * t[4] * depth)]);
+      }
+      return o;
+    }
+    var e = pts.length - 1;
+    return left.concat(cap(pts[e], tan[e], 1, capEnd), right.reverse(), cap(pts[0], tan[0], -1, capStart));
+  }
+
+  // Rounds the corners of a polygon (closed) or a polyline (open) by r.
+  function rounded(v, r, closed) {
+    if (closed === undefined) closed = true;
+    if (!r) return v.slice();
+    var o = [], n = v.length;
+    for (var i = 0; i < n; i++) {
+      if (!closed && (i === 0 || i === n - 1)) { o.push(v[i]); continue; }
+      var p = v[(i - 1 + n) % n], c = v[i], q = v[(i + 1) % n];
+      var d1 = Math.hypot(p[0] - c[0], p[1] - c[1]), d2 = Math.hypot(q[0] - c[0], q[1] - c[1]);
+      var d = Math.min(r, d1 / 2, d2 / 2);
+      var a = [c[0] + (p[0] - c[0]) / d1 * d, c[1] + (p[1] - c[1]) / d1 * d];
+      var b = [c[0] + (q[0] - c[0]) / d2 * d, c[1] + (q[1] - c[1]) / d2 * d];
+      for (var k = 0; k <= 8; k++) {
+        var t = k / 8, u = 1 - t;
+        o.push([u*u*a[0] + 2*u*t*c[0] + t*t*b[0], u*u*a[1] + 2*u*t*c[1] + t*t*b[1]]);
+      }
+    }
+    return o;
+  }
+
+  // Ramer-Douglas-Peucker on a closed outline: curves become straight scissor cuts.
+  function simplify(pts, eps) {
+    function rdp(a) {
+      if (a.length < 3) return a;
+      var s = a[0], e = a[a.length - 1], dx = e[0] - s[0], dy = e[1] - s[1], m = Math.hypot(dx, dy) || 1e-9, best = 0, idx = 0;
+      for (var i = 1; i < a.length - 1; i++) {
+        var d = Math.abs(dy * a[i][0] - dx * a[i][1] + e[0] * s[1] - e[1] * s[0]) / m;
+        if (d > best) { best = d; idx = i; }
+      }
+      if (best <= eps) return [s, e];
+      return rdp(a.slice(0, idx + 1)).slice(0, -1).concat(rdp(a.slice(idx)));
+    }
+    var far = 0, fi = 0;
+    for (var i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]); if (d > far) { far = d; fi = i; } }
+    var a = rdp(pts.slice(0, fi + 1)), b = rdp(pts.slice(fi).concat([pts[0]]));
+    return a.slice(0, -1).concat(b.slice(0, -1));
+  }
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h; }
+  function rotate(pts, deg, c) { c = c || [12, 12]; var s = Math.sin(rad(deg)), k = Math.cos(rad(deg)); return pts.map(function (p) { var x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * k - y * s, c[1] + x * s + y * k]; }); }
+
+  // The brand mark's body, from Docs/langbang/icon/bangs-picked-2026-12-08.svg.
+  var BODY = join(cubic([366, 250], [366, 205], [506, 205], [506, 250], 20), line([506, 250], [466, 630], 8), cubic([466, 630], [462, 664], [410, 664], [406, 630], 16), line([406, 630], [366, 250], 8)).slice(0, -1);
+
+  // Pen: the drawing hand of one direction. Strokes taper only in the bang direction,
+  // unless a stroke asks to taper everywhere (a quote mark's tail).
+  function Pen(kind, v) {
+    this.kind = kind; this.v = v; this.ops = [];
+  }
+  Pen.prototype.add = function (pts, cut) { this.ops.push({ cut: !!cut, pts: pts }); return this; };
+  Pen.prototype.stroke = function (pts, o) {
+    o = o || {};
+    var W = this.v.weight, tp = o.taper || [1, 1], bang = this.kind === 'bang';
+    var w;
+    if (bang || o.always) w = o.shape ? function (t) { return W * o.shape(t); } : function (t) { return W * lerp(tp[0], tp[1], t); };
+    else { var u = o.solid || 1; w = function () { return W * u; }; }
+    var cs = o.caps ? o.caps[0] : 1, ce = o.caps ? o.caps[1] : 1;
+    if (!bang && !o.always) { cs = 1; ce = 1; }
+    return this.add(stroke(o.round ? rounded(pts, o.round, false) : pts, w, cs, ce), o.cut);
+  };
+  Pen.prototype.dot = function (c, k, cut) { return this.add(circle(c, this.v.dot * (k || 1)), cut); };
+  Pen.prototype.shape = function (verts, o) { o = o || {}; var r = o.r !== undefined ? o.r : this.v.radius * (o.rk || 1); return this.add(rounded(verts, r, true), o.cut); };
+
+  var ICONS = {
+    watch: { label: 'Watch', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') { p.stroke(line([4.6, 12], [14.4, 12]), { taper: [4.9, 1.15], caps: [0.32, 1] }); p.dot([19.3, 12], 1); }
+      else p.shape([[5.6, 4], [5.6, 20], [19.8, 12]], { rk: 1.1 });
+    } },
+    saved: { label: 'Saved', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') { p.shape([[5.2, 2.8], [18.8, 2.8], [16.6, 21.4], [12, 17.2], [7.4, 21.4]], { rk: 1.2 }); p.dot([12, 8.4], 0.9, true); }
+      else p.shape([[5.5, 2.8], [18.5, 2.8], [18.5, 21.2], [12, 16.4], [5.5, 21.2]]);
+    } },
+    talk: { label: 'Talk', where: 'Tab bar', draw: function (p) {
+      if (p.kind === 'bang') {
+        var s = 0.0335, wx = p.v.weight / 2.3, dk = p.v.dot / 2;
+        var bang = function (flip) {
+          var body = BODY.map(function (q) { return [436 + (q[0] - 436) * wx, q[1]]; });
+          var dot = circle([436, 766], 64 * dk).map(function (q) { return q; });
+          return [body, dot].map(function (poly) {
+            var r = rotate(poly, 8, [436, 512]);
+            if (flip) r = rotate(r, 180, [512, 512]);
+            r = rotate(r, -6, [512, 512]);
+            return r.map(function (q) { return [12 + (q[0] - 512) * 0.92 * s, 12 + (q[1] - 512) * 0.92 * s]; });
+          });
+        };
+        bang(false).concat(bang(true)).forEach(function (poly) { p.add(poly); });
+      } else {
+        p.stroke(line([9.3, 3.8], [9.3, 13.2]), { solid: 1.45 }); p.dot([9.3, 19.2], 1);
+        p.stroke(line([14.7, 10.8], [14.7, 20.2]), { solid: 1.45 }); p.dot([14.7, 4.8], 1);
+      }
+    } },
+    replay: { label: 'Replay', where: 'Feed rail', draw: function (p) {
+      var a = arc(12, 12.8, 7.4, 300, 14, 64);
+      p.stroke(a, { taper: [0.5, 1.25], caps: [1, 0.2] });
+      var e = a[a.length - 1], f = a[a.length - 2], tx = e[0] - f[0], ty = e[1] - f[1], m = Math.hypot(tx, ty);
+      tx /= m; ty /= m;
+      var h = p.kind === 'bang' ? 3.5 : 2.4 + p.v.weight * 0.45, L = h * 1.15;
+      p.shape([[e[0] + tx * L, e[1] + ty * L], [e[0] - ty * h - tx * 0.4, e[1] + tx * h - ty * 0.4], [e[0] + ty * h - tx * 0.4, e[1] - tx * h - ty * 0.4]], { rk: 0.45 });
+    } },
+    slow: { label: '0.75×', where: 'Feed rail', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(spiral(10.6, 11, 6.3, 1.2, 215, 215 + 520), { taper: [1.35, 0.5] });
+        p.stroke(cubic([3.2, 19.2], [9, 19.4], [17, 19.6], [20, 15.6]), { taper: [0.45, 1.5], caps: [1, 1] });
+        p.stroke(line([19.8, 15], [20.5, 11.2]), { taper: [0.75, 0.4] });
+        p.dot([20.7, 9.7], 0.62);
+      } else {
+        p.dot([10.6, 11.2], 3.05 * 2.3 / p.v.dot);
+        p.stroke(spiral(10.6, 11.2, 4.6, 0.6, 215, 215 + 380), { solid: 0.42, cut: true });
+        p.stroke(cubic([3.4, 19.3], [9, 19.4], [17, 19.6], [20, 15.8]), { solid: 0.95 });
+        p.stroke(line([19.9, 15.2], [20.5, 11.6]), { solid: 0.5 });
+        p.dot([20.6, 10.2], 0.5);
+      }
+    } },
+    subtitles: { label: 'JP', where: 'Feed rail', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([4.2, 8.6], [20, 8.6]), { taper: [1.3, 0.45], caps: [0.6, 1] });
+        p.stroke(line([4.2, 15.4], [13.8, 15.4]), { taper: [1.3, 0.5], caps: [0.6, 1] });
+        p.dot([18.4, 15.4], 0.82);
+      } else {
+        p.shape([[2.5, 4], [21.5, 4], [21.5, 17.4], [11, 17.4], [6.6, 21.4], [6.6, 17.4], [2.5, 17.4]]);
+        p.stroke(line([6.8, 9], [17.2, 9]), { solid: 0.6, cut: true });
+        p.stroke(line([6.8, 12.8], [12.2, 12.8]), { solid: 0.6, cut: true });
+        p.stroke(line([15.2, 12.8], [17.2, 12.8]), { solid: 0.6, cut: true });
+      }
+    } },
+    line: { label: 'Line', where: 'Feed rail', draw: function (p) {
+      var k = p.kind === 'bang' ? 1.2 : 1.15;
+      [7.6, 16.4].forEach(function (x) {
+        p.dot([x, 8.6], k);
+        p.stroke(cubic([x + 0.9, 8.8], [x + 2.4, 11.4], [x + 1.2, 15], [x - 2.6, 17.2]), { always: true, taper: [p.v.dot * 1.55 / p.v.weight, 0.28], caps: [0.2, 1] });
+      });
+    } },
+    share: { label: 'Share', where: 'Feed rail', draw: function (p) {
+      p.stroke(cubic([4, 20.2], [4.4, 13.4], [8.4, 10.4], [14, 10.4]), { taper: [0.5, 1.45], solid: 1.2, caps: [1, 0] });
+      p.shape([[20.8, 10.4], [13.2, 3.8], [13.2, 17]], { rk: 0.6 });
+    } },
+    caught: { label: 'Caught', where: 'Top bar and toast', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([19.6, 4.8], [10.2, 17.8]), { taper: [1.5, 0.3], caps: [0.7, 1] });
+        p.stroke(line([4.4, 11.6], [10.2, 17.8]), { taper: [1.3, 0.3], caps: [0.7, 1] });
+      } else {
+        var seal = []; for (var i = 0; i < 144; i++) { var a = i * 2.5; seal.push(polar(12, 12, 9.6 + 0.85 * Math.cos(rad(a * 12)), a)); }
+        p.add(seal);
+        p.stroke([[7.8, 12.3], [10.7, 15.1], [16.4, 9.1]], { solid: 0.62, cut: true, round: 0.8 });
+      }
+    } },
+    streak: { label: 'Streak', where: 'Saved tab and day banner', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(cubic([12.4, 16.6], [11, 12.6], [16.6, 9.6], [14, 2.8]), { shape: function (t) { return lerp(4.1, 0.2, Math.pow(t, 0.75)); }, caps: [1, 1] });
+        p.dot([7.4, 7.6], 0.85);
+      } else {
+        p.add(join(
+          cubic([12, 21.6], [8.2, 21.6], [4.8, 19], [4.8, 14.8]),
+          cubic([4.8, 14.8], [4.8, 11.8], [6.6, 10], [8.2, 9.2]),
+          cubic([8.2, 9.2], [8.4, 11.4], [9.4, 12.6], [10.6, 12.6]),
+          cubic([10.6, 12.6], [10, 8.6], [11, 5.2], [13.4, 2.4]),
+          cubic([13.4, 2.4], [17.6, 6.4], [19.4, 10.8], [19.2, 14.8]),
+          cubic([19.2, 14.8], [19, 19], [15.8, 21.6], [12, 21.6])
+        ).slice(0, -1));
+      }
+    } },
+    hear: { label: 'Hear it', where: 'Word card and Saved rows', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([3.4, 12], [11, 12]), { taper: [1.7, 5.6], caps: [0.4, 0.15] });
+        p.stroke(arc(11, 12, 4.9, 52, 128), { shape: function (t) { return 0.35 + 0.85 * Math.sin(Math.PI * t); } });
+        p.stroke(arc(11, 12, 8.6, 48, 132), { shape: function (t) { return 0.35 + 0.85 * Math.sin(Math.PI * t); } });
+      } else {
+        p.shape([[2.8, 8.6], [6.8, 8.6], [11.8, 4], [11.8, 20], [6.8, 15.4], [2.8, 15.4]], { rk: 0.6 });
+        p.stroke(arc(11.8, 12, 4.4, 55, 125), { solid: 0.8 });
+        p.stroke(arc(11.8, 12, 8.2, 50, 130), { solid: 0.8 });
+      }
+    } },
+    settings: { label: 'Settings', where: 'Saved tab', draw: function (p) {
+      if (p.kind === 'bang') {
+        p.stroke(line([3.4, 7.6], [11.6, 7.6]), { taper: [1.25, 0.5], caps: [0.6, 1] });
+        p.stroke(line([18.7, 7.6], [20.6, 7.6]), { taper: [0.55, 0.45] });
+        p.dot([15.1, 7.6], 1.15);
+        p.stroke(line([3.4, 16.4], [5.4, 16.4]), { taper: [1.25, 1.1], caps: [0.6, 1] });
+        p.stroke(line([12.4, 16.4], [20.6, 16.4]), { taper: [1.0, 0.45] });
+        p.dot([8.9, 16.4], 1.15);
+      } else {
+        p.stroke(line([3.6, 7.6], [20.4, 7.6]), { solid: 0.78 });
+        p.dot([15.1, 7.6], 1.15 + 1.2 / p.v.dot, true); p.dot([15.1, 7.6], 1.15);
+        p.stroke(line([3.6, 16.4], [20.4, 16.4]), { solid: 0.78 });
+        p.dot([8.9, 16.4], 1.15 + 1.2 / p.v.dot, true); p.dot([8.9, 16.4], 1.15);
+      }
+    } },
+    // Eight more for the study flow (exercise v1, 09-12-2026). Drawn in the bang hand only;
+    // the other directions run the same strokes without the taper.
+    banger: { label: 'Banger', where: 'Feed bottom row (the like button)', draw: function (p) {
+      for (var k = 0; k < 8; k++) { var a = k * 45 + 22.5, long = k % 2 === 0;
+        p.stroke(line(polar(12, 12, long ? 10.4 : 8.8, a), polar(12, 12, 5.6, a)), { taper: [long ? 1.25 : 1.0, 0.4], caps: [1, 1] }); }
+      p.dot([12, 12], 1.25);
+    } },
+    report: { label: 'Report', where: 'More sheet', draw: function (p) {
+      p.stroke(line([6, 3.4], [6, 20.8]), { taper: [1.15, 0.5], caps: [1, 1] });
+      p.shape([[7.6, 4], [19.6, 4], [16.6, 8.5], [19.6, 13], [7.6, 13]], { rk: 0.8 });
+    } },
+    auto: { label: 'Hands-free', where: 'More sheet', draw: function (p) {
+      p.stroke(line([2.8, 12], [9.6, 12]), { taper: [4.3, 1.1], caps: [0.32, 1] });
+      p.stroke(line([10.6, 12], [16.6, 12]), { taper: [3.9, 1.1], caps: [0.32, 1] }); p.dot([20.4, 12], 0.85);
+    } },
+    level: { label: 'EXP', where: '+10 EXP lines', draw: function (p) {
+      p.shape([[13.8, 2.4], [5.2, 13.4], [10.6, 13.4], [9.4, 21.6], [18.8, 10], [12.9, 10]], { rk: 0.7 });
+    } },
+    seen: { label: 'Words seen', where: 'Top bar', draw: function (p) {
+      p.stroke(cubic([2.4, 12.2], [6.4, 4.6], [17.6, 4.6], [21.6, 12.2], 40), { shape: function (t) { return 0.3 + 0.95 * Math.sin(Math.PI * t); } });
+      p.stroke(cubic([2.4, 12.2], [6.4, 19], [17.6, 19], [21.6, 12.2], 40), { shape: function (t) { return 0.3 + 0.55 * Math.sin(Math.PI * t); } });
+      p.dot([12, 11.8], 1.45);
+    } },
+    test: { label: 'Check', where: 'Test sheet', draw: function (p) {
+      p.dot([7.2, 7.2], 0.9); p.dot([16.4, 7.6], 1.75); p.dot([7.2, 16.8], 0.9); p.dot([16.8, 16.8], 0.9);
+    } },
+    levelup: { label: 'Level up', where: 'Level-up pop', draw: function (p) {
+      p.stroke(line([12, 4.6], [5, 12.2]), { taper: [1.35, 0.4], caps: [0.7, 1] });
+      p.stroke(line([12, 4.6], [19, 12.2]), { taper: [1.35, 0.4], caps: [0.7, 1] }); p.dot([12, 17.8], 1.0);
+    } },
+    more: { label: 'More', where: 'Feed bottom row', draw: function (p) {
+      p.dot([5, 12], 1.2); p.dot([12.2, 12], 0.98); p.dot([18.8, 12], 0.76);
+    } }
+  };
+
+  var DIRECTIONS = {
+    bang: { name: 'A: Strokes that taper into a dot', folder: 'bang',
+      line: 'Every icon is built from the mark itself: a stroke that thins out, and a round dot.',
+      tradeoff: 'Most its own. The thin ends need the 18pt rail size; below 16pt they fade.',
+      dials: { weight: [2.3, 1.6, 3.2, 0.05, 'Stroke weight'], radius: [1.2, 0, 3, 0.1, 'Corner radius'], dot: [2.0, 1.4, 2.8, 0.05, 'Dot size'], highlight: [0, 0, 0.6, 0.01, 'Highlight strength'] } },
+    glass: { name: 'B: Chunky with a glass shine', folder: 'glass',
+      line: 'Heavy rounded solids with a soft shine top left, like the icon’s glass.',
+      tradeoff: 'Reads at any size and sits with Liquid Glass, but stands closest to SF Symbols.',
+      dials: { weight: [3.0, 2.2, 4, 0.05, 'Stroke weight'], radius: [2.4, 0.5, 4, 0.1, 'Corner radius'], dot: [2.4, 1.6, 3.2, 0.05, 'Dot size'], highlight: [0.5, 0, 0.8, 0.01, 'Highlight strength'] } },
+    sticker: { name: 'C: Cut with scissors, a little tilted', folder: 'sticker',
+      line: 'Each shape is cut in straight facets and set at a small tilt, like the milestone stickers.',
+      tradeoff: 'Has the most character and matches the stickers, but a tilted nav can read as untidy.',
+      dials: { weight: [2.6, 1.8, 3.6, 0.05, 'Stroke weight'], radius: [0.75, 0.1, 1.4, 0.01, 'Cut size'], dot: [2.2, 1.5, 3, 0.05, 'Dot size'], highlight: [0.22, 0, 0.6, 0.01, 'Highlight strength'], tilt: [6, 0, 12, 0.5, 'Tilt'], rough: [0.45, 0, 0.9, 0.01, 'Roughness'] } }
+  };
+
+  function defaults(kind) { var o = {}, d = DIRECTIONS[kind].dials; for (var k in d) o[k] = d[k][0]; return o; }
+  var f = function (n) { return Math.round(n * 100) / 100; };
+  function toPath(pts) { return 'M' + pts.map(function (q) { return f(q[0]) + ' ' + f(q[1]); }).join('L') + 'Z'; }
+
+  // The finished outlines of one icon in one direction.
+  function outlines(name, kind, v) {
+    var p = new Pen(kind, v);
+    ICONS[name].draw(p);
+    var ops = p.ops;
+    if (kind === 'sticker') {
+      var r = rng(hash(name)), tilt = (r() < 0.5 ? -1 : 1) * v.tilt * (0.6 + 0.4 * r());
+      ops = ops.map(function (op) {
+        var s = simplify(op.pts, v.radius).map(function (q) { return [q[0] + (r() - 0.5) * v.rough, q[1] + (r() - 0.5) * v.rough]; });
+        return { cut: op.cut, pts: rotate(s, tilt) };
+      });
+    }
+    return ops;
+  }
+
+  // An SVG string. ID is swapped per instance, so many copies can live in one page.
+  function svgBody(name, kind, v) {
+    var ops = outlines(name, kind, v), h = v.highlight || 0;
+    var mask = ops.map(function (op) { return '<path d="' + toPath(op.pts) + '" fill="' + (op.cut ? '#000' : '#fff') + '"/>'; }).join('');
+    var defs = '<mask id="m-ID" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#000"/>' + mask + '</mask>';
+    var shine = '';
+    if (h > 0 && kind === 'sticker') {
+      shine = '<path d="M0 9.5L9.5 0H12.5L0 12.5Z" fill="#fff" fill-opacity="' + f(h) + '"/>';
+    } else if (h > 0) {
+      defs += '<radialGradient id="g-ID" cx="0.34" cy="0.24" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="' + f(h) + '"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        + '<linearGradient id="s-ID" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="' + f(h * 0.45) + '"/></linearGradient>';
+      shine = '<rect width="24" height="24" fill="url(#g-ID)"/><rect width="24" height="24" fill="url(#s-ID)"/>';
+    }
+    return '<defs>' + defs + '</defs><g mask="url(#m-ID)"><rect width="24" height="24" fill="currentColor"/>' + shine + '</g>';
+  }
+  function svg(name, kind, v, size, id) {
+    var body = svgBody(name, kind, v).replace(/ID/g, id || (kind + '-' + name));
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"' + (size ? ' width="' + size + '" height="' + size + '"' : '') + ' aria-hidden="true">' + body + '</svg>';
+  }
+
+  // One path, no mask, for the app's asset catalog: solid shapes wind clockwise and cut-outs
+  // counter-clockwise, so the default nonzero fill unions the solids and punches the holes.
+  // Holds while no cut-out spans two solids and the highlight is off, which is true for direction A.
+  function flatSvg(name, kind, v, box) {
+    var area = function (q) { var s = 0; for (var i = 0; i < q.length; i++) { var j = (i + 1) % q.length; s += q[i][0] * q[j][1] - q[j][0] * q[i][1]; } return s; };
+    var d = outlines(name, kind, v).map(function (op) {
+      var cw = area(op.pts) > 0;
+      return toPath(cw === !op.cut ? op.pts : op.pts.slice().reverse());
+    }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (box || '0 0 24 24') + '" width="24" height="24"><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  /* Onboarding icons. One hand only: tapered strokes and round dots, from the mark. */
+  function miniBang(p, x, up, k) {
+    var a = up ? [x, 4.6] : [x, 19.4], b = up ? [x, 14.2] : [x, 9.8], d = up ? [x, 19.2] : [x, 4.8];
+    p.stroke(line(a, b), { always: true, taper: [1.75 * k, 0.6 * k], caps: [0.5, 1] });
+    p.dot(d, 0.78 * k);
+  }
+  // How far along you are: one bang, then the mark itself, then three and four.
+  [1, 2, 3, 4].forEach(function (n) {
+    ICONS['lv' + n] = { label: 'Level ' + n, where: 'Onboarding, level question', draw: function (p) {
+      var gap = n > 3 ? 4.9 : 5.6, k = n > 3 ? 0.82 : n > 2 ? 0.92 : 1, x0 = 12 - gap * (n - 1) / 2;
+      for (var i = 0; i < n; i++) miniBang(p, x0 + gap * i, n === 1 || i % 2 === 1, k);
+    } };
+  });
+  ICONS.trip = { label: 'A trip', where: 'Onboarding, why question', draw: function (p) {
+    p.shape([[2.6, 10.4], [21.4, 2.8], [14.6, 21.2], [10.9, 13.6]], { rk: 0.5 });
+    p.stroke(line([21.4, 2.8], [10.9, 13.6]), { always: true, taper: [0.16, 0.5], cut: true });
+    p.dot([5, 19], 0.62);
+  } };
+  ICONS.anime = { label: 'Anime', where: 'Onboarding, why question', draw: function (p) {
+    var c = [10.6, 13];
+    [[0, 8.8], [90, 7], [180, 8.8], [270, 7]].forEach(function (a) {
+      p.stroke(line(c, polar(c[0], c[1], a[1], a[0])), { always: true, taper: [1.9, 0.12], caps: [0, 1] });
+    });
+    p.dot([19.4, 5], 0.8);
+  } };
+  ICONS.crush = { label: 'Someone special', where: 'Onboarding, why question', draw: function (p) {
+    p.stroke(line([7.7, 7.6], [12, 19.8]), { always: true, taper: [3.25, 0.5], caps: [1, 1] });
+    p.stroke(line([16.3, 7.6], [12, 19.8]), { always: true, taper: [3.25, 0.5], caps: [1, 1] });
+  } };
+  ICONS.work = { label: 'Work', where: 'Onboarding, why question', draw: function (p) {
+    p.shape([[3, 8.2], [21, 8.2], [21, 19.8], [3, 19.8]], { rk: 1.6 });
+    p.stroke([[8.8, 8.2], [8.8, 4.6], [15.2, 4.6], [15.2, 8.2]], { always: true, taper: [0.62, 0.62], round: 1.4 });
+    p.stroke(line([3, 13.2], [21, 13.2]), { always: true, taper: [0.36, 0.36], caps: [0, 0], cut: true });
+    p.dot([12, 13.2], 1.2, true); p.dot([12, 13.2], 0.68);
+  } };
+  ICONS.quick = { label: 'A quickie', where: 'Onboarding, daily question', draw: function (p) {
+    p.shape([[14.2, 2.2], [5, 13.6], [10.8, 13.6], [9.4, 21.8], [19, 9.8], [13, 9.8]], { rk: 0.55 });
+  } };
+  ICONS.session = { label: 'A proper session', where: 'Onboarding, daily question', draw: function (p) {
+    p.stroke(arc(12, 12.4, 8.2, 26, 334, 72), { always: true, taper: [1.25, 0.42], caps: [1, 1] });
+    p.stroke(line([12, 12.8], [12, 7.6]), { always: true, taper: [0.95, 0.5] });
+    p.stroke(line([12, 12.8], [15.6, 14.9]), { always: true, taper: [0.95, 0.45] });
+    p.dot([12, 4.2], 0.6);
+  } };
+  ICONS.night = { label: 'All night', where: 'Onboarding, daily question', draw: function (p) {
+    p.add(circle([11, 12.8], 8.2)); p.add(circle([15.4, 9], 7.2), true);
+    p.dot([18.2, 5.8], 0.72);
+  } };
+
+  /* Onboarding icons. One hand only: tapered strokes and round dots, from the mark. */
+  function miniBang(p, x, up, k) {
+    var a = up ? [x, 4.6] : [x, 19.4], b = up ? [x, 14.2] : [x, 9.8], d = up ? [x, 19.2] : [x, 4.8];
+    p.stroke(line(a, b), { always: true, taper: [1.75 * k, 0.6 * k], caps: [0.5, 1] });
+    p.dot(d, 0.78 * k);
+  }
+  // How far along you are: one bang, then the mark itself, then three and four.
+  [1, 2, 3, 4].forEach(function (n) {
+    ICONS['lv' + n] = { label: 'Level ' + n, where: 'Onboarding, level question', draw: function (p) {
+      var gap = n > 3 ? 4.9 : 5.6, k = n > 3 ? 0.82 : n > 2 ? 0.92 : 1, x0 = 12 - gap * (n - 1) / 2;
+      for (var i = 0; i < n; i++) miniBang(p, x0 + gap * i, n === 1 || i % 2 === 1, k);
+    } };
+  });
+  ICONS.trip = { label: 'A trip', where: 'Onboarding, why question', draw: function (p) {
+    p.shape([[2.6, 10.4], [21.4, 2.8], [14.6, 21.2], [10.9, 13.6]], { rk: 0.5 });
+    p.stroke(line([21.4, 2.8], [10.9, 13.6]), { always: true, taper: [0.16, 0.5], cut: true });
+    p.dot([5, 19], 0.62);
+  } };
+  ICONS.anime = { label: 'Anime', where: 'Onboarding, why question', draw: function (p) {
+    var c = [10.6, 13];
+    [[0, 8.8], [90, 7], [180, 8.8], [270, 7]].forEach(function (a) {
+      p.stroke(line(c, polar(c[0], c[1], a[1], a[0])), { always: true, taper: [1.9, 0.12], caps: [0, 1] });
+    });
+    p.dot([19.4, 5], 0.8);
+  } };
+  ICONS.crush = { label: 'Someone special', where: 'Onboarding, why question', draw: function (p) {
+    p.stroke(line([7.7, 7.6], [12, 19.8]), { always: true, taper: [3.25, 0.5], caps: [1, 1] });
+    p.stroke(line([16.3, 7.6], [12, 19.8]), { always: true, taper: [3.25, 0.5], caps: [1, 1] });
+  } };
+  ICONS.work = { label: 'Work', where: 'Onboarding, why question', draw: function (p) {
+    p.shape([[3, 8.2], [21, 8.2], [21, 19.8], [3, 19.8]], { rk: 1.6 });
+    p.stroke([[8.8, 8.2], [8.8, 4.6], [15.2, 4.6], [15.2, 8.2]], { always: true, taper: [0.62, 0.62], round: 1.4 });
+    p.stroke(line([3, 13.2], [21, 13.2]), { always: true, taper: [0.36, 0.36], caps: [0, 0], cut: true });
+    p.dot([12, 13.2], 1.2, true); p.dot([12, 13.2], 0.68);
+  } };
+  ICONS.quick = { label: 'A quickie', where: 'Onboarding, daily question', draw: function (p) {
+    p.shape([[14.2, 2.2], [5, 13.6], [10.8, 13.6], [9.4, 21.8], [19, 9.8], [13, 9.8]], { rk: 0.55 });
+  } };
+  ICONS.session = { label: 'A proper session', where: 'Onboarding, daily question', draw: function (p) {
+    p.stroke(arc(12, 12.4, 8.2, 26, 334, 72), { always: true, taper: [1.25, 0.42], caps: [1, 1] });
+    p.stroke(line([12, 12.8], [12, 7.6]), { always: true, taper: [0.95, 0.5] });
+    p.stroke(line([12, 12.8], [15.6, 14.9]), { always: true, taper: [0.95, 0.45] });
+    p.dot([12, 4.2], 0.6);
+  } };
+  ICONS.night = { label: 'All night', where: 'Onboarding, daily question', draw: function (p) {
+    p.add(circle([11, 12.8], 8.2)); p.add(circle([15.4, 9], 7.2), true);
+    p.dot([18.2, 5.8], 0.72);
+  } };
+
+  /* Card suits: what kind of word a card holds. Same hand as the rest. */
+  ICONS.food = { label: 'Food', where: 'Word card suit', draw: function (p) {
+    p.add(arc(12, 11, 8.6, 90, 270, 40));
+    p.stroke(line([8.6, 20.6], [15.4, 20.6]), { always: true, taper: [0.7, 0.7] });
+    p.stroke(line([12, 8], [12, 4.6]), { always: true, taper: [1.0, 0.3], caps: [0.4, 1] });
+    p.dot([12, 2.6], 0.5);
+  } };
+  ICONS.place = { label: 'Place', where: 'Word card suit', draw: function (p) {
+    p.add(circle([12, 9.4], 6.6));
+    p.shape([[6.2, 12.2], [17.8, 12.2], [12, 21.8]], { rk: 0.5 });
+    p.dot([12, 9.4], 1.2, true);
+  } };
+  ICONS.thing = { label: 'Thing', where: 'Word card suit', draw: function (p) {
+    p.shape([[12, 2.8], [20.6, 9.6], [12, 21.4], [3.4, 9.6]], { rk: 0.9 });
+    p.stroke(line([3.4, 9.6], [20.6, 9.6]), { always: true, taper: [0.34, 0.34], caps: [0, 0], cut: true });
+  } };
+
+  /* Card statuses: a token, a gem, a star, a crown. Earned in that order. */
+  ICONS.st1 = { label: 'Common', where: 'Word card status', draw: function (p) {
+    p.add(circle([12, 12], 8.4)); p.add(circle([12, 12], 5.2), true); p.dot([12, 12], 2.3);
+  } };
+  ICONS.st2 = { label: 'Rare', where: 'Word card status', draw: function (p) {
+    p.shape([[12, 2.6], [20.8, 9.4], [12, 21.6], [3.2, 9.4]], { rk: 0.9 });
+    p.stroke(line([3.2, 9.4], [20.8, 9.4]), { always: true, taper: [0.36, 0.36], caps: [0, 0], cut: true });
+    p.stroke(line([12, 9.4], [12, 21.6]), { always: true, taper: [0.3, 0.1], caps: [0, 0], cut: true });
+  } };
+  ICONS.st3 = { label: 'Epic', where: 'Word card status', draw: function (p) {
+    var v = []; for (var i = 0; i < 10; i++) v.push(polar(12, 12.6, i % 2 ? 4.5 : 10.4, i * 36));
+    p.shape(v, { rk: 0.7 });
+  } };
+  ICONS.st4 = { label: 'Legendary', where: 'Word card status', draw: function (p) {
+    p.shape([[3.4, 8.6], [8, 12.4], [12, 5.4], [16, 12.4], [20.6, 8.6], [18.8, 19.8], [5.2, 19.8]], { rk: 0.6 });
+    p.stroke(line([5.6, 16.4], [18.4, 16.4]), { always: true, taper: [0.34, 0.34], caps: [0, 0], cut: true });
+    p.dot([3.2, 6.2], 0.9); p.dot([12, 3], 0.9); p.dot([20.8, 6.2], 0.9);
+  } };
+  /* Word drawings: one picture per word, in place of a photo. */
+  ICONS.w_oishii = { label: 'Delicious', where: 'Word card art', draw: function (p) {
+    p.add(circle([12, 12], 9.8)); p.add(circle([12, 12], 8.3), true);
+    p.stroke(arc(8.4, 10.8, 1.9, -72, 72, 20), { always: true, taper: [0.55, 0.55] });
+    p.stroke(arc(15.6, 10.8, 1.9, -72, 72, 20), { always: true, taper: [0.55, 0.55] });
+    p.stroke(arc(12, 11.6, 5.2, 108, 252, 30), { always: true, taper: [0.6, 0.6] });
+    p.add(circle([15.4, 16.2], 1.75));
+  } };
+  ICONS.w_saikou = { label: 'The best', where: 'Word card art', draw: function (p) {
+    p.shape([[2.4, 20.6], [10.4, 7.4], [14, 13], [16.2, 10.2], [21.6, 20.6]], { rk: 0.6 });
+    p.stroke(line([10.4, 8], [10.4, 2.4]), { always: true, taper: [0.42, 0.42] });
+    p.shape([[10.4, 2.2], [15.6, 3.8], [10.4, 5.6]], { rk: 0.3 });
+  } };
+  ICONS.w_karaage = { label: 'Fried chicken', where: 'Word card art', draw: function (p) {
+    p.add(circle([9.6, 9.8], 6.8)); p.add(circle([4.4, 4.8], 2.7), true);
+    p.stroke(line([13.6, 13.8], [18.6, 18.8]), { always: true, taper: [1.5, 0.95], caps: [0, 1] });
+    p.dot([17.5, 21], 1.3); p.dot([20.8, 17.7], 1.3);
+  } };
+  ICONS.w_kuukan = { label: 'Space', where: 'Word card art', draw: function (p) {
+    var v = []; for (var i = 0; i < 6; i++) v.push(polar(12, 12, 10, i * 60));
+    p.shape(v, { rk: 0.6 });
+    [60, 180, 300].forEach(function (a) { p.stroke(line([12, 12], polar(12, 12, 10, a)), { always: true, taper: [0.36, 0.36], caps: [1, 0], cut: true }); });
+  } };
+  ICONS.w_taberu = { label: 'To eat', where: 'Word card art', draw: function (p) {
+    p.add([[12.2, 12]].concat(arc(10.6, 12, 9.4, 132, 408, 64)));
+    p.dot([10.2, 7], 1.15, true);
+    p.dot([20.4, 12], 1.3);
+  } };
+  ICONS.w_shiomusubi = { label: 'Salt rice ball', where: 'Word card art', draw: function (p) {
+    p.shape([[12, 2.6], [22.2, 20.2], [1.8, 20.2]], { rk: 3.4 });
+    p.shape([[8.2, 13.8], [15.8, 13.8], [15.8, 21], [8.2, 21]], { rk: 0.5, cut: true });
+    p.dot([4.6, 5.4], 0.6); p.dot([19.2, 4.2], 0.6); p.dot([21.4, 8.4], 0.5);
+  } };
+  ICONS.w_akogare = { label: 'Longing', where: 'Word card art', draw: function (p) {
+    p.stroke(line([7.5, 5], [12, 15.6]), { always: true, taper: [3.3, 0.5], caps: [1, 1] });
+    p.stroke(line([16.5, 5], [12, 15.6]), { always: true, taper: [3.3, 0.5], caps: [1, 1] });
+    p.stroke(cubic([12, 15.8], [10.2, 17.6], [14, 19.2], [12, 22]), { always: true, taper: [0.42, 0.3] });
+  } };
+  ICONS.w_gohan = { label: 'Rice', where: 'Word card art', draw: function (p) {
+    p.add(arc(12, 13.2, 9, 90, 270, 40));
+    p.add(arc(12, 13.2, 6.6, 270, 450, 30));
+    p.stroke(line([2.6, 13.2], [21.4, 13.2]), { always: true, taper: [0.42, 0.42], caps: [0, 0], cut: true });
+    p.stroke(line([8.6, 21.8], [15.4, 21.8]), { always: true, taper: [0.7, 0.7] });
+    p.stroke(cubic([9.4, 5], [8.2, 3.8], [10.4, 2.8], [9.2, 1.4]), { always: true, taper: [0.4, 0.2] });
+    p.stroke(cubic([14.6, 5], [13.4, 3.8], [15.6, 2.8], [14.4, 1.4]), { always: true, taper: [0.4, 0.2] });
+  } };
+
+  return { ICONS: ICONS, DIRECTIONS: DIRECTIONS, defaults: defaults, svgBody: svgBody, svg: svg, flatSvg: flatSvg };
+})();
+if (typeof module !== 'undefined') module.exports = LBIcons;
+</script>
+<script>
+(function () {
+var INIT = {};
+var IMG = {"c9": "data:image/jpeg;base64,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", "c12": "data:image/jpeg;base64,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"};
+var STEPS = ['New word', 'Right answer', 'Round end', 'Your words'];
+var state = { art: INIT.art || 'B', step: INIT.step || 0, fly: 720, turns: 1, tilt: 8, sheen: 70, blur: 24, fan: 24 };
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var uid = 0;
+function ic(n, s) { return LBIcons.svg(n, 'bang', { weight: 2.3, radius: 1.2, dot: 2.0, highlight: 0 }, s, 'k' + (uid++)).replace('<svg', '<svg class="ic"'); }
+var BP = '<path d="M366,250 C366,205 506,205 506,250 L466,630 C462,664 410,664 406,630Z"/><circle cx="436" cy="766" r="64"/>';
+function mark(h, color) { return '<svg viewBox="250 170 524 684" width="' + Math.round(h * .766) + '" height="' + h + '" style="display:block;flex:none" aria-hidden="true"><g transform="translate(512 512) rotate(-6) scale(0.92) translate(-512 -512)" fill="' + color + '"><g transform="rotate(8 436 512)">' + BP + '</g><g transform="rotate(180 512 512) rotate(8 436 512)">' + BP + '</g></g></svg>'; }
+
+/* Eight real words from words.json. `st` is the card's status: how many right answers it has earned, plus one. */
+var W = [
+  { id: 'oishii', jp: '美味しい', rd: 'oishii', mn: 'delicious', kind: 'Describing', suit: 'anime', st: 1, form: '美味しい おいしい', def: 'delicious, tasty', ex: 'これ、<b>美味しい</b>！', exen: 'This is delicious!', no: 12 },
+  { id: 'saikou', jp: '最高', rd: 'saikō', mn: 'the best', kind: 'Describing', suit: 'anime', st: 4, form: '最高 さいこう', def: 'the best, supreme', ex: '<b>最高</b>だね。', exen: 'That’s the best.', no: 1 },
+  { id: 'karaage', jp: '唐揚げ', rd: 'karaage', mn: 'fried chicken', kind: 'Food', suit: 'food', st: 3, form: '唐揚げ からあげ', def: 'Japanese fried chicken', ex: '<b>唐揚げ</b>食べたい。', exen: 'I want fried chicken.', no: 2 },
+  { id: 'kuukan', jp: '空間', rd: 'kūkan', mn: 'space', kind: 'Place', suit: 'place', st: 2, form: '空間 くうかん', def: 'space, room, atmosphere', ex: 'いい<b>空間</b>だね。', exen: 'Nice space, right?', no: 3 },
+  { id: 'taberu', jp: '食べる', rd: 'taberu', mn: 'to eat', kind: 'Doing', suit: 'quick', st: 2, need: 1, form: '食べる たべる', def: 'to eat', ex: '何<b>食べる</b>？', exen: 'What do you want to eat?', no: 4 },
+  { id: 'shiomusubi', jp: '塩むすび', rd: 'shio musubi', mn: 'salt rice ball', kind: 'Food', suit: 'food', st: 1, form: '塩むすび しおむすび', def: 'rice ball seasoned only with salt', ex: '<b>塩むすび</b>が好き。', exen: 'I like salt rice balls.', no: 5 },
+  { id: 'akogare', jp: '憧れ', rd: 'akogare', mn: 'longing', kind: 'Feeling', suit: 'crush', st: 1, form: '憧れ あこがれ', def: 'someone you look up to, longing', ex: '<b>憧れ</b>の人。', exen: 'Someone I look up to.', no: 6 },
+  { id: 'gohan', jp: 'ご飯', rd: 'gohan', mn: 'rice', kind: 'Food', suit: 'food', st: 3, form: 'ご飯 ごはん', def: 'cooked rice, a meal', ex: '<b>ご飯</b>できたよ。', exen: 'Food’s ready.', no: 7 }
+];
+function word(id) { return W.filter(function (x) { return x.id === id; })[0]; }
+var TIER = ['', 'Common', 'Rare', 'Epic', 'Legendary'];
+var EARNED = ['', 'New', 'Right once', 'Right twice', 'Right 3 times'];
+function ladder(st, fresh) { var o = ''; for (var i = 1; i <= 4; i++) o += '<span class="' + (i <= st ? 'f' : '') + (fresh && i === st ? ' new' : '') + '">' + ic('st' + i, 16) + '</span>'; return '<span class="lad">' + o + '</span>'; }
+function foil() { return '<i class="fl a"></i><i class="fl b"></i>'; }
+function face(w, st, o) {
+  o = o || {}; st = st || w.st;
+  return '<div class="cfo"><div class="cf" data-st="' + st + '">' + (o.cd ? '<div class="cd run"><i></i></div>' : '')
+    + '<div class="ct">' + ic(w.suit, 18) + '<span>' + w.kind + '</span><span class="tier">' + ic('st' + st, 14) + TIER[st] + '</span></div>'
+    + '<div class="art">' + ic('w_' + w.id, state.art === 'B' ? 128 : 104) + '</div><button class="hear" data-hear aria-label="Hear it again">' + ic('hear', 20) + '</button>'
+    + '<div class="rd">' + w.rd + '</div><div class="wd jpf">' + w.jp + '</div><div class="mn">' + w.mn + '</div>'
+    + '<div class="fx2"><span>Dictionary form</span><b class="jpf">' + w.form + '</b><span>Means</span><b>' + w.def + '</b></div>'
+    + (state.art === 'C' ? '<div class="qt jpf">' + w.ex + '<span>' + w.exen + '</span></div>' : '')
+    + '<div class="cbm">' + ladder(st, o.fresh) + '<span>' + (w.need && !o.fresh ? 'Needs a refresh' : EARNED[st]) + '</span><span class="no">No. ' + w.no + '</span></div>' + (o.stamp ? '<span class="stamp">' + o.stamp + '</span>' : '') + foil() + '</div></div>';
+}
+function big(w, st, o) { o = o || {}; return '<div class="cw ' + (o.cls || 'deal') + '" data-card="' + w.id + '"><div class="cy"><div class="cs"><div class="c3">' + face(w, st, o) + '<div class="cb">' + mark(120, '#fff') + '</div></div></div></div><i class="flash"></i></div>'; }
+function mini(w, st) {
+  st = st || w.st;
+  return '<div class="mc" data-st="' + st + '"><div class="mt">' + ic(w.suit, 14) + '<span class="tr">' + ic('st' + st, 14) + '</span></div>'
+    + '<div class="art">' + ic('w_' + w.id, state.art === 'B' ? 56 : 46) + '</div><div class="wd jpf">' + w.jp + '</div><div class="mn">' + w.mn + '</div>' + (w.need ? '<i class="need"></i>' : '') + foil() + '</div>';
+}
+var status = '<div class="st"><b>9:41</b><i></i></div>';
+function topbar(seen) { return '<div class="tb"><span class="pl">Food</span><span class="pl end" data-lvl>' + ic('level', 17) + 'Level 1</span><span class="pl" data-seen>' + ic('seen', 17) + '<b style="font-weight:600">' + seen + '</b></span></div>'; }
+function clip(k, veil) { return '<div class="bgc" style="background-image:url(' + IMG[k] + ')"></div>' + (veil ? '<div class="veil"></div>' : ''); }
+
+var HAND = [['oishii', 2], ['taberu', 3], ['karaage', 3], ['kuukan', 2], ['akogare', 2]];
+var SCENES = [
+  function () { return clip('c9', 1) + topbar(11) + '<div class="scene">' + big(W[0], 1, { cd: 1, stamp: 'New word!' }) + '</div><div class="say it" style="--d:900ms">Ooh, a tasty one.</div><button class="cta it" style="--d:960ms" data-take>Play the clip</button>'; },
+  function () { return clip('c9') + '<div class="veil" style="--blur:3px"></div>' + topbar(12) + '<div class="sheet"><small>Check 1 of 5</small><h3>What does <span class="jpf">美味しい</span> mean?</h3><div class="ans">' + ['when', 'fried chicken', 'delicious', 'space'].map(function (a, i) { return '<button class="an" data-ans="' + i + '">' + a + '</button>'; }).join('') + '</div></div>'; },
+  function () { var n = HAND.length; return clip('c12', 1) + topbar(12) + '<div class="re"><small class="it">Round done</small><h2 class="it" style="--i:1">5 of 5 right</h2><p class="it" style="--i:2">Five cards moved up</p></div><div class="fan">' + HAND.map(function (x, i) { return '<button class="fc" data-fc style="--i:' + i + ';--a:' + ((i - (n - 1) / 2) * state.fan / 2).toFixed(1) + '">' + mini(word(x[0]), x[1]) + '</button>'; }).join('') + '</div><div class="say it" style="--d:900ms;text-align:center">Clean round. That banged.</div><button class="cta it" style="--d:960ms" data-next>Next word</button>'; },
+  function () { var n = 0; return '<div class="yw"><h2>Your words</h2><p>8 of 207 collected. 1 Legendary.</p><div class="chips"><span class="chip on">All</span>' + [1, 2, 3, 4].map(function (s) { return '<span class="chip">' + ic('st' + s, 15) + TIER[s] + '</span>'; }).join('') + '</div><div class="grid">' + W.map(function (w) { return '<button class="gc" data-open="' + w.id + '" style="--i:' + (n++) + ';--r:' + ((n * 37) % 30 - 15) + '">' + mini(w) + '</button>'; }).join('') + [0, 1, 2, 3].map(function () { return '<div class="gc" style="--i:' + (n++) + ';--r:' + ((n * 37) % 30 - 15) + '"><div class="mc bk">' + mark(44, 'rgba(20,20,20,.2)') + '</div></div>'; }).join('') + '</div></div><div class="tab"><span>' + ic('watch', 22) + 'Watch</span><span class="on">' + ic('saved', 22) + 'Words</span><span>' + ic('talk', 22) + 'Talk</span></div>'; }
+];
+function vars() { return '--fly:' + state.fly + 'ms;--turns:' + state.turns + ';--tilt:' + state.tilt + ';--sheen:' + state.sheen / 100 + ';--blur:' + state.blur + 'px;--fan:' + state.fan; }
+function phone(step) { return '<div class="phw"><div class="ph ' + (step === 3 ? 'light' : '') + '" data-art="' + state.art + '" style="' + vars() + '">' + status + '<div class="scn">' + SCENES[step]() + '</div><div class="fx"></div><div class="hm"></div></div></div>'; }
+
+var $ = function (id) { return document.getElementById(id); };
+var q = function (s) { return $('stage').querySelector(s); };
+function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+var timers = [];
+function T(ms, fn) { timers.push(setTimeout(fn, ms)); }
+function stop() { timers.forEach(clearTimeout); timers = []; }
+var HAPS = {
+  thud: { n: 'Thud', d: 'One heavy tap when a card turns over into its next status.', ios: 'UIImpactFeedbackGenerator .heavy', p: [[0, 1]] },
+  tick: { n: 'Tick', d: 'One light tap: the stamp, a card leaving, each card of the hand.', ios: 'UISelectionFeedbackGenerator', p: [[0, .38]] },
+  yes: { n: 'Yes', d: 'Three rising taps on a right answer, and when a card goes Legendary.', ios: 'UINotificationFeedbackGenerator .success', p: [[0, .4], [80, .62], [160, 1]] },
+  whoosh: { n: 'Whoosh', d: 'A short buzz that fades as the card flies in, then a tap as it lands.', ios: 'CHHapticEngine, continuous, intensity 0.5 to 0 over the flight', p: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return [i * 22, .55 - i * .06]; }).concat([[200, 1]]) }
+};
+function hap(name) {
+  var h = HAPS[name], w = q('.phw'); if (w) replay(w, h.p.length > 1 ? 'j2' : 'j');
+  if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) { try { navigator.vibrate(name === 'whoosh' ? [120, 40, 30] : 14); } catch (e) {} }
+  if (!$('hapn')) return;
+  $('hapn').textContent = h.n; $('hapd').textContent = h.d;
+  $('hapb').innerHTML = h.p.map(function (x, i) { return '<i style="left:' + (10 + x[0] * .62) + 'px;height:' + Math.round(4 + x[1] * 20) + 'px;animation-delay:' + i * 25 + 'ms"></i>'; }).join('');
+}
+function burst(x, y, n, gold) {
+  var fx = q('.fx'); if (!fx || reduce) return; var h = '', cols = gold ? ['#F3CF63', '#C9A02C', '#fff', '#E60F1F'] : ['#E60F1F', '#E60F1F', '#fff', '#FF8A73'];
+  for (var i = 0; i < n; i++) { var a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 220; h += '<i class="pt" style="left:' + x + 'px;top:' + y + 'px;--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d - 50) + 'px;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--k:' + (.7 + Math.random() * 1.1).toFixed(2) + ';--d:' + Math.round(650 + Math.random() * 450) + 'ms;--c:' + cols[i % 4] + '"></i>'; }
+  fx.innerHTML = h; setTimeout(function () { fx.innerHTML = ''; }, 1200);
+}
+/* A resting card sways a little, as the phone would in a hand, so the foil is never still. */
+var raf = 0;
+function sway(ts) {
+  raf = 0; var all = $('stage').querySelectorAll('.cw .c3'); if (!all.length) return;
+  all.forEach(function (c3) { if (c3.dataset.held) return; c3.style.setProperty('--ry', (Math.sin(ts / 1100) * state.tilt * .5).toFixed(2)); c3.style.setProperty('--rx', (Math.cos(ts / 1500) * state.tilt * .3).toFixed(2)); });
+  raf = requestAnimationFrame(sway);
+}
+function kick() { if (!raf && !reduce) raf = requestAnimationFrame(sway); }
+function pop(sel) { var p = q(sel); if (p) replay(p, 'pop'); }
+function take() {
+  var c = q('.cw'); if (!c || c.classList.contains('take')) return; c.classList.remove('deal'); c.classList.add('take'); hap('tick');
+  T(430, function () { var p = q('[data-seen] b'); if (p) p.textContent = 12; pop('[data-seen]'); var v = q('.veil'); if (v) v.classList.add('off'); });
+  var s = q('.say'), a = q('.cta'); if (s) s.style.opacity = 0; if (a) a.style.opacity = 0;
+}
+/* A right answer: the word's card comes out of the answer, turns over once into its next status, then leaves as EXP. */
+function levelUp() {
+  var w = W[0];
+  q('.scn').insertAdjacentHTML('beforeend', '<div class="pw"><div class="p3">' + mini(w, 1) + '</div></div>');
+  T(560, function () { var p3 = q('.p3'); if (!p3) return; replay(p3, 'up'); T(400, function () { p3.innerHTML = mini(w, 2); p3.classList.add('big'); hap('thud'); }); });
+  T(1380, function () { burst(195, 337, 10); q('.scn').insertAdjacentHTML('beforeend', '<div class="toast">' + ic('st2', 18) + '<span><span class="jpf">' + w.jp + '</span> is Rare now</span><em>Right once</em></div>'); hap('tick'); });
+  T(3100, function () { var pw = q('.pw'), t = q('.toast'); if (pw) pw.classList.add('take'); if (t) t.remove(); });
+  T(3530, function () { pop('[data-lvl]'); q('.scn').insertAdjacentHTML('beforeend', '<span class="exp">+20 EXP</span>'); hap('tick'); });
+}
+/* Round end: the hand is dealt, then the card that reached Legendary this round takes the stage over a blur. */
+function showcase() {
+  var w = word('karaage');
+  q('.scn').insertAdjacentHTML('beforeend', '<div class="ov" data-ov><div class="scene">' + big(w, 3, { cls: 'rise' }) + '</div></div>'); kick();
+  T(760, function () {
+    var c3 = q('.ov .c3'); if (!c3) return; replay(c3, 'up'); hap('thud');
+    T(360, function () { c3.querySelector('.cfo').outerHTML = face(w, 4, { fresh: 1, stamp: 'Legendary!' }); replay(q('.ov .flash'), 'go'); var fc = $('stage').querySelectorAll('.fc')[2]; if (fc) fc.innerHTML = mini(w, 4); });
+    T(900, function () { burst(195, 366, 28, true); replay(q('.ov .stamp'), 'hit'); hap('yes'); });
+    T(1500, function () { var ov = q('.ov'); if (ov) ov.insertAdjacentHTML('beforeend', '<div class="say it" style="text-align:center">Legendary. Look at you.</div><button class="cta it" style="--d:60ms" data-close>Keep going</button>'); });
+  });
+}
+function after(step) {
+  if (step === 0) { kick(); hap('whoosh'); T(state.fly + 140, function () { hap('tick'); }); T(state.fly + 300 + 5000, take); }
+  if (step === 2) { [0, 1, 2, 3, 4].forEach(function (i) { T(260 + i * 110 + 300, function () { hap('tick'); }); }); T(2100, showcase); }
+}
+function mount() { uid = 0; stop(); $('stage').innerHTML = phone(state.step); fit(); after(state.step); }
+
+var DIALS = {
+  fly: { label: 'Flight', min: 400, max: 1200, step: 20, unit: 'ms' },
+  turns: { label: 'Spins in flight', min: 0, max: 2, step: .5, unit: '' },
+  tilt: { label: 'Tilt', min: 0, max: 24, step: 1, unit: '°' },
+  sheen: { label: 'Foil strength', min: 0, max: 100, step: 5, unit: '%' },
+  blur: { label: 'Blur behind a card', min: 0, max: 40, step: 2, unit: 'px' },
+  fan: { label: 'Fan spread', min: 10, max: 44, step: 2, unit: '°' }
+};
+function dial(k) { var d = DIALS[k], v = state[k]; return '<div class="dial" role="slider" tabindex="0" aria-label="' + d.label + '" aria-valuemin="' + d.min + '" aria-valuemax="' + d.max + '" aria-valuenow="' + v + '" data-k="' + k + '"><i style="width:' + (v - d.min) / (d.max - d.min) * 100 + '%"></i><b>' + d.label + '</b><em>' + v + d.unit + '</em></div>'; }
+var ARTS = {
+  A: { title: 'A: A drawing on a tinted panel', line: 'Each word gets its own drawing, set on a panel that takes the status colour. Closest to a trading card.', risk: 'Risk: the panel takes a third of the card, so the word is a size smaller.' },
+  B: { title: 'B: A big drawing, no panel', line: 'The drawing sits bare on the paper and the rest is type. The loudest of the three at a glance.', risk: 'Risk: the status shows only in the frame, the chip and the foil.' },
+  C: { title: 'C: The word is the picture', line: 'No drawing. The word is set as large as the card allows, with the line it was said in underneath. Closest to Cards Against Humanity.', risk: 'Risk: cards look alike in the collection. The upside is that nobody has to draw 207 pictures.' }
+};
+function config() { return JSON.stringify({ cards: 'v3', status: 'earned', art: ARTS[state.art].title, flightMs: state.fly, spins: state.turns, tiltDeg: state.tilt, foil: state.sheen / 100, blurPx: state.blur, fanDeg: state.fan }); }
+function renderPanel() {
+  $('panel').innerHTML = '<h4>Dials<span>v3</span></h4><p class="who">' + ARTS[state.art].title + '</p>' + Object.keys(DIALS).map(dial).join('')
+    + '<button class="copy" id="copy">Copy config</button><div class="cfg" id="cfg"></div>'
+    + '<div class="hap"><h4>Haptic<em id="hapn">None yet</em></h4><div class="hbars" id="hapb"></div><p id="hapd">Each buzz shows here, with a nudge of the phone.</p></div>';
+}
+function fit() { var w = $('stage').clientWidth - 32; $('stage').style.setProperty('--s', Math.max(.5, Math.min(.8, w / 390))); }
+function renderChrome() {
+  $('steps').innerHTML = STEPS.map(function (s, i) { return '<button role="tab" aria-selected="' + (i === state.step) + '" data-step="' + i + '" class="' + (i === state.step ? 'on' : '') + '">' + s + '</button>'; }).join('');
+  var keys = ['A', 'B', 'C'];
+  $('tabs').innerHTML = keys.map(function (k) { return '<button role="tab" aria-selected="' + (k === state.art) + '" data-art="' + k + '" class="' + (k === state.art ? 'on' : '') + '">' + ARTS[k].title + '</button>'; }).join('');
+  $('rows').innerHTML = keys.map(function (k) { var o = ARTS[k]; return '<div class="row ' + (k === state.art ? 'on' : '') + '" data-art="' + k + '"><h5>' + o.title + '</h5><p>' + o.line + ' <span class="risk">' + o.risk + '</span></p></div>'; }).join('');
+}
+function renderNotes() {
+  $('rec').innerHTML = '<b>My pick: B.</b> The drawing does the job the photo did and holds up at any size, and the card stays paper and type, which is what makes it read like a party-game card. A puts a box inside a box. C is the cheapest to make and the plainest to collect. The plan is the same under all three: every word gets the drawing for its kind of word from day one, and the words that open rounds get their own drawing first, about 30 of the 207.';
+  $('note').innerHTML = '<b>How a card earns its status</b><ul>'
+    + '<li>Every card starts Common. Each right answer about its word in a check turns it over into the next status: Rare, Epic, then Legendary after three.</li>'
+    + '<li>A card never goes back down. A wrong answer leaves its status alone and marks it “Needs a refresh” until the next right answer.</li>'
+    + '<li>Words the placement check says you know start Common as well and earn the same way, so nobody opens the app to a deck of Legendaries.</li>'
+    + '<li>The four icons along the bottom of a card are the ladder: token, gem, star, crown. The ones earned are solid.</li></ul>'
+    + '<b style="display:block;margin-top:10px">What changed in v3</b><ul><li>The frame is 2px where it was 4 to 5, and 1.5px on the small cards.</li><li>One small text size on the card. A hairline splits the word from its facts, and the card’s number moved to the bottom corner.</li><li>The stamp is a solid sticker in the empty corner beside the drawing, clear of the text.</li><li>Epic keeps its ink black: the colour is one band on the paper. Legendary gets a second gold hairline inside its frame.</li><li>Softer shadows, less sway.</li></ul><b style="display:block;margin-top:10px">What each moment does</b><ul>'
+    + '<li>New word: the card flies in from the deck, face down, spins once, turns over and lands. The clip behind it blurs while the card has the stage and clears when the card flies into the words counter.</li>'
+    + '<li>Right answer: the word’s card pops out of the answer, turns over into its next status, and leaves as EXP. Small on purpose, since the check moves on by itself.</li>'
+    + '<li>Round end: the round’s cards are dealt into a hand. If one reached Legendary it comes forward over a blur and turns over with the burst. That is the one loud moment of a round.</li>'
+    + '<li>Your words: the collection deals itself into rows, and words not met yet lie face down. A card you touch is dealt up large over a blur.</li>'
+    + '<li>A large card sways as a phone does in the hand, and leans toward your finger. Rare has a sheen, Epic has a band of shifting colour that crosses the paper, Legendary prints in gold with glitter.</li></ul>';
+  $('note2').innerHTML = '<b>Haptics, by moment</b><table>' + Object.keys(HAPS).map(function (k) { var h = HAPS[k]; return '<tr><td>' + h.n + '</td><td>' + h.d + '</td><td>' + h.ios + '</td></tr>'; }).join('') + '</table>'
+    + '<ul><li>The eight words are real ones from the app. Their statuses, the example lines under C and “8 of 207 collected” are samples.</li><li>The foil here is layered CSS. The app draws it with Metal shaders (Docs/langbang/research/card-foil-shaders.md). The tilt and blur defaults are that research’s: 8° of sway, 24px of blur over a clip and 14px over the collection.</li><li>Reduced motion: no flight, no spin, no sway, no burst. A card fades in where it rests, and the haptics and the stamp stay.</li></ul>';
+}
+function render() { renderPanel(); renderChrome(); renderNotes(); mount(); }
+
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-step],[data-art],#copy,[data-take],[data-hear],[data-ans],[data-fc],[data-open],[data-next],[data-close],[data-card],[data-ov]'); if (!t) return;
+  var d = t.dataset;
+  if (d.step) { state.step = +d.step; mount(); renderChrome(); }
+  else if (d.art && !t.closest('.ph')) { state.art = d.art; render(); }
+  else if (t.id === 'copy') {
+    var cf = config(), done = function () { t.textContent = 'Copied'; setTimeout(function () { t.textContent = 'Copy config'; }, 1200); };
+    var show = function () { var el = $('cfg'); el.style.display = 'block'; el.textContent = cf; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cf).then(done, show); else show();
+  }
+  else if ('hear' in d) { hap('tick'); var i = q('.cd'); if (i && state.step === 0 && !q('.cw.take')) { replay(i, 'run'); stop(); T(5300 + state.fly, take); } }
+  else if ('take' in d) { stop(); take(); }
+  else if ('ans' in d) {
+    if (q('.an.ok')) return;
+    $('stage').querySelectorAll('.an').forEach(function (n) { if (+n.dataset.ans === 2) n.classList.add('ok'); else n.classList.add('dim'); });
+    hap('yes'); T(260, levelUp);
+  }
+  else if ('fc' in d) { var was = t.classList.contains('up'); $('stage').querySelectorAll('.fc').forEach(function (n) { n.classList.remove('up'); }); if (!was) { t.classList.add('up'); hap('tick'); } }
+  else if ('open' in d) { q('.scn').insertAdjacentHTML('beforeend', '<div class="ov" data-ov><div class="scene">' + big(word(d.open)) + '</div></div>'); kick(); hap('whoosh'); }
+  else if ('close' in d) { var ov = q('.ov'); if (ov) ov.remove(); hap('tick'); }
+  else if ('next' in d) { hap('tick'); state.step = 0; mount(); renderChrome(); }
+  else if ('card' in d) { var cs = t.querySelector('.cs'), f = cs.style.getPropertyValue('--flip') === '180deg'; cs.style.setProperty('--flip', f ? '0deg' : '180deg'); hap('thud'); }
+  else if ('ov' in d) { t.remove(); }
+});
+document.addEventListener('pointermove', function (e) {
+  var cw = e.target.closest && e.target.closest('.cw'); if (!cw) return; var c3 = cw.querySelector('.c3'), r = cw.getBoundingClientRect();
+  var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  c3.dataset.held = 1; c3.style.setProperty('--ry', (x * state.tilt * 2).toFixed(2)); c3.style.setProperty('--rx', (-y * state.tilt * 2).toFixed(2));
+});
+document.addEventListener('pointerout', function (e) { var cw = e.target.closest && e.target.closest('.cw'); if (!cw || (e.relatedTarget && cw.contains(e.relatedTarget))) return; delete cw.querySelector('.c3').dataset.held; });
+function setDial(el, x) { var k = el.dataset.k, d = DIALS[k], r = el.getBoundingClientRect(), v = d.min + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (d.max - d.min); v = Math.round(v / d.step) * d.step; if (v !== state[k]) { state[k] = v; paint(el, k); } }
+function paint(el, k) { var d = DIALS[k], v = state[k]; el.querySelector('i').style.width = (v - d.min) / (d.max - d.min) * 100 + '%'; el.querySelector('em').textContent = v + d.unit; el.setAttribute('aria-valuenow', v); mount(); }
+var drag = null;
+document.addEventListener('pointerdown', function (e) { var el = e.target.closest('.dial'); if (!el) return; drag = el; el.setPointerCapture(e.pointerId); setDial(el, e.clientX); });
+document.addEventListener('pointermove', function (e) { if (drag) setDial(drag, e.clientX); });
+document.addEventListener('pointerup', function () { drag = null; });
+document.addEventListener('keydown', function (e) {
+  var el = e.target.closest && e.target.closest('.dial'); if (!el) return;
+  var k = el.dataset.k, d = DIALS[k], dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!dir) return;
+  e.preventDefault(); state[k] = Math.max(d.min, Math.min(d.max, state[k] + dir * d.step)); paint(el, k);
+});
+window.addEventListener('resize', fit);
+render();
+})();
+</script>
+</body>
+</html>

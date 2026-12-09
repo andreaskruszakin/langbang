@@ -2,6 +2,7 @@
 # Builds LangBang and takes the hand-back stills on a simulator. Runs on a Mac with Xcode.
 #   scripts/langbang-shots.sh [out-dir]
 # LANGBANG_DEVICE names the simulator (default "LangBang iPhone 17 Pro", created if missing).
+# LANGBANG_ONBOARDING_ONLY=1 stops after the onboarding stills.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/shots}"
@@ -42,6 +43,14 @@ shot onboarding-11-result 4.5 -reset -muted -onboardingStep 10
 shot onboarding-12-reviews 3 -reset -muted -onboardingStep 11
 shot onboarding-13-reminder 3 -reset -muted -onboardingStep 12
 shot onboarding-14-ready 3 -reset -muted -onboardingStep 13
+# Hello's pills drift through glass Bang; three moments, so one has a word bent inside him.
+for wait in 5 7 9; do shot "onboarding-01-hello-bent-$wait" "$wait" -reset -muted; done
+# Picked rows, the longest bubble and Ready turned over need taps, so a UI test takes them.
+xcrun simctl terminate "$UDID" $BUNDLE >/dev/null 2>&1 || true
+TEST_RUNNER_LANGBANG_RECORD=1 TEST_RUNNER_LANGBANG_STILLS="$OUT" xcodebuild test -project "$ROOT/LangBang.xcodeproj" \
+  -scheme LangBang -destination "id=$UDID" -derivedDataPath "$ROOT/.derived" CODE_SIGNING_ALLOWED=NO \
+  -only-testing:LangBangUITests/WalkthroughRecording/testPickedStills 2>&1 | grep -E "Test Case .*(passed|failed)|error:" || true
+[ -n "${LANGBANG_ONBOARDING_ONLY:-}" ] && exit 0
 # The study flow, the seven steps of option F in proposals.html.
 shot study-1-new-word 4 -reset -muted -topics food,anime -seed 7
 shot study-2-clip 5 -reset -muted -topics food,anime -jump clip -freezeAt 2.05

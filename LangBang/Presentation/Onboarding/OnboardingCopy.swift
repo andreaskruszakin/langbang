@@ -1,36 +1,54 @@
 import Foundation
 
-/// Every line onboarding says, in the voice called "On the nose" (ONBOARDING.md, "Copy"). The screens
-/// read from here and hold no copy of their own, so a change of voice is an edit to this file.
+/// Every line onboarding says, in voice A, "Bang talks back" (ONBOARDING.md, "Fun pass"), picked by
+/// Andreas on 09-12-2026. The screens read from here and hold no copy of their own, so a change of
+/// voice is an edit to this file. Suggestive, never explicit.
+///
+/// On the question screens the small line under a headline is Bang's: `say` is what he says as the
+/// screen arrives and `answers` what he says back to each pick.
 enum OnboardingCopy {
     enum Hello {
         static let title = "Language learning with benefits"
         static let subtitle = "Real people, real sentences, one new word at a time. No drills. No strings."
         static let button = "Let’s bang"
+        static let wordmark = "LangBang"
     }
 
     enum LanguageStep {
-        static let title = "Who do you want to get to know?"
-        static let subtitle = "Japanese is ready now. The others are still getting dressed."
+        static let title = "Who’s your type?"
+        static let say = "Japanese is ready. The others are still getting dressed."
         static let soon = "Soon"
+        static let picked = "Good taste."
+        static let notReady = "Patience. Still getting dressed."
     }
 
     enum LevelStep {
         static let title = "How far have you two gone?"
-        static let subtitle = "No judgement. We check in a second."
+        static let say = "No judgement. I’ll check anyway."
+
+        static func answer(_ choice: LevelChoice) -> String {
+            switch choice {
+            case .justMet: "Fresh. I like fresh."
+            case .fewWords: "So you’ve flirted."
+            case .conversation: "Look at you two."
+            case .serious: "Should I leave you two alone?"
+            }
+        }
     }
 
     enum Check {
         static let title = "Prove it"
-        static let subtitle = "Six words, easiest first. We stop at your first miss."
+        static let say = "Six words, easiest first. I stop at your first miss."
         static let skip = "Skip, we just met"
+        static let right = "Oh, you do know things."
+        static let wrong = "Close. We’ll fix that."
         static func counter(_ number: Int, of total: Int) -> String { "Word \(number) of \(total)" }
         static let question = ("What does ", " mean?")
     }
 
     enum Why {
-        static let title = "What’s it for?"
-        static let subtitle = "Pick any. Your first clips follow."
+        static let title = "What’s got you so keen?"
+        static let say = "Pick any. I’ll line up clips to match."
     }
 
     enum GoodNews {
@@ -38,18 +56,18 @@ enum OnboardingCopy {
         /// The small card for a learner who picked "It's getting serious".
         static let smallSerious = "You already know the hard part."
         static let lead = "Good news."
-        static let line = ("Drills are boring. ", "Here you only watch.")
+        static let line = ("You were bored. ", "Here you only watch.")
     }
 
     /// How it works: one round in three rows, each beside a small moving picture.
     enum HowItWorks {
         static let title = "Here’s how it goes down"
+        static let say = "That’s one round. Two minutes, tops."
         static let rows = [
             ("Meet one new word", "It lands on a card, and the card is yours to keep."),
             ("Watch it in action", "Short clips you can follow, with your word in them. They repeat until you swipe on."),
             ("Prove it stuck", "Five quick checks. Get one right and that word moves up a level."),
         ]
-        static let fine = "That’s one round. About two minutes."
         static let button = "Got it"
         /// The word the pictures use: its reading, how it shows in a clip, and its meaning.
         static let sample = (word: "最高", reading: "saikō ni", inClip: "最高に", meaning: "supremely")
@@ -57,13 +75,24 @@ enum OnboardingCopy {
 
     enum Topics {
         static let title = "What are you into?"
-        static let subtitle = "Pick one or two. We won’t tell."
+        static let say = "Pick one or two. I won’t tell."
         static func soon(_ name: String) -> String { "\(name), soon" }
+        static let notReady = "Soon. I’m working on it."
+
+        /// Bang's answer to a topic, by its id in clips.json. A topic added later gets the general one.
+        static func answer(_ id: String) -> String {
+            switch id {
+            case "food": "Hungry. Same."
+            case "tokyo": "City type. Noted."
+            case "travel": "Window seat. Obviously."
+            default: "Called it."
+            }
+        }
     }
 
     enum Daily {
         static let title = "How long can you last?"
-        static let subtitle = "Short and every day beats long and once a week."
+        static let say = "Little and often beats one long night."
 
         static func name(_ goal: DailyGoal) -> String {
             switch goal {
@@ -75,6 +104,14 @@ enum OnboardingCopy {
 
         /// "3 rounds, about 6 minutes". Ready reads the same line back.
         static func detail(_ goal: DailyGoal) -> String { "\(goal.label), about \(goal.minutes) minutes" }
+
+        static func answer(_ goal: DailyGoal) -> String {
+            switch goal {
+            case .one: "In and out. Respect."
+            case .three: "Now we’re talking."
+            case .six: "Stamina. Noted."
+            }
+        }
     }
 
     enum Building {
@@ -82,11 +119,15 @@ enum OnboardingCopy {
     }
 
     enum ResultStep {
-        /// One new word a round, about 30 days a month.
-        static func title(_ goal: DailyGoal) -> String {
-            "\(goal.label) a day is \(goal.rounds * 30) new words a month"
+        /// A joke, the same for everyone: nothing measures it (ONBOARDING.md, "Copy, voice A").
+        static let readiness = 92
+        static func title(percent: Int) -> (before: String, number: String, after: String) {
+            ("You’re ", "\(percent)%", " ready to bang Japanese")
         }
-        static let subtitle = "Each one comes back in ten more clips, so it stays."
+        /// "The other 8% is showing up. 3 rounds a day is 90 new words a month."
+        static func say(_ goal: DailyGoal) -> String {
+            "The other \(100 - readiness)% is showing up. \(goal.label) a day is \(goal.wordsPerMonth) new words a month."
+        }
         static let button = "I can do that"
         static let axis = "Words that stay"
         static let span = "30 days"
@@ -97,27 +138,42 @@ enum OnboardingCopy {
 
     enum Reviews {
         static let title = "Everyone’s doing it"
+        static let say = "Don’t take my word for it."
     }
 
     enum Reminder {
-        static let title = "Want us to text you?"
-        static let subtitle = "One message a day, at the time you pick. Your phone asks first."
+        static let title = "Want me to text you?"
+        static let say = "Once a day, at the time you pick. I’m not clingy."
         static func button(_ time: String) -> String { "Text me at \(time)" }
         static let skip = "Not now"
+        static let skipped = "Playing hard to get. Fine."
         static let app = "LangBang"
         static let now = "now"
     }
 
     enum Ready {
         static let title = "Ready to bang?"
-        static let subtitle = "Your first word is face down. Flip it."
+        static let say = "Your first word is face down. Flip it."
         static let button = "Bang"
+        static let start = "Start watching"
         static let learning = "Learning"
         static let startingFrom = "Starting from"
         static let eachDay = "Each day"
         static let reminder = "Reminder"
         static let noReminder = "Off"
+
+        /// What Bang says once the card is turned over. The joke only works for 最高, "the best";
+        /// any other first word gets its meaning and nothing more.
+        static func flipped(word: String, meaning: String) -> String {
+            word == "最高" ? "最高. It means the best. So are you." : "\(word). It means \(meaning)."
+        }
     }
+
+    /// The main button tapped before anything is picked.
+    static let asleep = "Pick one first. I’ll wait."
+    /// Tapping Bang, in turn.
+    static let pokes = ["Hey. Buy me a drink first.", "Careful. I bite.", "Again."]
+    static let bang = "Bang"
 
     static let continueButton = "Continue"
     static let back = "Back"
@@ -132,13 +188,13 @@ enum OnboardingCopy {
         }
     }
 
-    /// The five answers on Why, in order, and the stored reason each one is.
-    static let reasons: [(reason: LearningReason, label: String)] = [
-        (.travel, "A trip"),
-        (.anime, "Anime with no subtitles"),
-        (.people, "Someone special"),
-        (.work, "Work"),
-        (.curious, "The thrill of it"),
+    /// The five answers on Why, in order, the stored reason each one is, its icon and Bang's answer.
+    static let reasons: [(reason: LearningReason, label: String, icon: LBIcon, answer: String)] = [
+        (.travel, "A trip", .trip, "Pack light. Bring verbs."),
+        (.anime, "Anime with no subtitles", .anime, "A person of culture."),
+        (.people, "Someone special", .crush, "Ooh. Who?"),
+        (.work, "Work", .work, "Sure. “Work.”"),
+        (.curious, "The thrill of it", .streak, "My kind of trouble."),
     ]
 }
 
@@ -153,6 +209,27 @@ enum LevelChoice: String, CaseIterable, Identifiable {
         case .justMet: .new
         case .fewWords: .some
         case .conversation, .serious: .getBy
+        }
+    }
+
+    /// One to four small bangs.
+    var icon: LBIcon {
+        switch self {
+        case .justMet: .lv1
+        case .fewWords: .lv2
+        case .conversation: .lv3
+        case .serious: .lv4
+        }
+    }
+}
+
+extension DailyGoal {
+    /// The bolt, the clock or the moon on Daily.
+    var onboardIcon: LBIcon {
+        switch self {
+        case .one: .quick
+        case .three: .session
+        case .six: .night
         }
     }
 }

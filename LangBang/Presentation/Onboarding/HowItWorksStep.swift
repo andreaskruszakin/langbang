@@ -11,30 +11,16 @@ struct HowItWorksStep: View {
     @State private var played = [false, false, false]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: LBOnboard.headingToBody) {
-                OnboardingHeading(title: OnboardingCopy.HowItWorks.title)
-                    .onboardingRise(0)
-                VStack(spacing: 10) {
-                    ForEach(Array(OnboardingCopy.HowItWorks.rows.enumerated()), id: \.offset) { index, row in
-                        HowRow(number: index + 1, title: row.0, detail: row.1) { picture(index) }
-                            .opacity(rowsIn > index ? 1 : 0)
-                            .offset(y: rowsIn > index || reduceMotion ? 0 : 14)
-                    }
-                    Text(OnboardingCopy.HowItWorks.fine)
-                        .font(.system(size: 14))
-                        .foregroundStyle(LBColor.paperMuted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 2)
-                        .opacity(rowsIn > 2 ? 1 : 0)
+        QuestionPage(title: OnboardingCopy.HowItWorks.title) {
+            VStack(spacing: 10) {
+                ForEach(Array(OnboardingCopy.HowItWorks.rows.enumerated()), id: \.offset) { index, row in
+                    HowRow(number: index + 1, title: row.0, detail: row.1) { picture(index) }
+                        .opacity(rowsIn > index ? 1 : 0)
+                        .scaleEffect(rowsIn > index || reduceMotion ? 1 : 0.96)
+                        .offset(y: rowsIn > index || reduceMotion ? 0 : 18)
                 }
-                .padding(.horizontal, LBOnboard.gutter)
             }
-            .padding(.top, LBOnboard.headingTop)
-            .padding(.bottom, LBOnboard.gutter)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
         .task { await play() }
     }
 
@@ -52,7 +38,7 @@ struct HowItWorksStep: View {
             return
         }
         for index in 0..<3 {
-            withAnimation(LBMotion.arrive) { rowsIn = index + 1 }
+            withAnimation(LBMotion.onboard) { rowsIn = index + 1 }
             try? await Task.sleep(for: .milliseconds(120))
             played[index] = true
             try? await Task.sleep(for: .milliseconds(180))
@@ -105,9 +91,10 @@ private struct HowRow<Picture: View>: View {
     }
 }
 
-/// A small word card with its red frame drops in, tilted, and its first pip fills.
+/// A small word card with its red frame swings up into the tile, tilted, and its first pip fills.
 private struct CardPicture: View {
     let done: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -124,12 +111,12 @@ private struct CardPicture: View {
         .frame(width: 54, height: 74, alignment: .topLeading)
         .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(LBColor.accent, lineWidth: 3))
-        .rotationEffect(.degrees(done ? -6 : -16))
-        .offset(y: done ? 0 : -18)
-        .opacity(done ? 1 : 0)
-        .animation(LBMotion.arrive, value: done)
+        .rotationEffect(.degrees(done || reduceMotion ? -6 : -40))
+        .offset(y: done || reduceMotion ? 0 : 70)
+        .animation(.spring(duration: 0.7, bounce: 0.4), value: done)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(LBColor.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 
