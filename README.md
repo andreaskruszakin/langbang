@@ -115,6 +115,16 @@ LANGBANG_TAKE=Round scripts/langbang-walkthrough.sh   # records one whole round
 LANGBANG_TAKE=FullRun scripts/langbang-walkthrough.sh # onboarding, the round, then a live call with Bang
 ```
 
+To put it on an iPhone that is paired with the Mac:
+
+```sh
+scripts/langbang-install.sh   # builds, installs and opens the app on the phone
+```
+
+It asks for no password. Signing needs the Mac's login keychain, so over ssh the script runs the
+build inside the logged-in desktop session, where the keychain is already open. Someone has to be
+logged in on the Mac, and the phone has to be unlocked and near it.
+
 Launch arguments are listed at the top of `LangBang/App/LaunchOptions.swift`. Useful ones:
 
 - `-reset` starts from onboarding, and `-onboardingStep 0...13` opens it on a step.

@@ -60,3 +60,4 @@ shots/
 *.log
 # swift test
 /Package.resolved
+.derived-phone/
