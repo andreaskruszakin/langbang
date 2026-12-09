@@ -68,7 +68,7 @@ struct TopicPickerView: View {
     }
 }
 
-/// A row you pick, styled like a TunnelVision habit row: a tile, a name with a line under it,
+/// A row you pick: a tile, a name with a line under it,
 /// and a round control on the right that fills white when picked.
 struct SelectRow<Tile: View, Label: View, Detail: View>: View {
     let selected: Bool
@@ -169,7 +169,7 @@ struct GlyphTile: View {
     }
 }
 
-/// A step heading, as in TunnelVision's first run: the question, then one gray line under it.
+/// A step heading: the question, then one gray line under it.
 struct StepHeading: View {
     let title: String
     var subtitle: String?

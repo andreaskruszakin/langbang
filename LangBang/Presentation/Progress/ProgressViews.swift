@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Progress, in TunnelVision's streak shape: a big number, the week as a strip of days with each run
+// Progress: a big number, the week as a strip of days with each run
 // joined into one pill, and a month calendar behind it. Days are celebrated when they're done and
 // never threatened: a missed day starts a new count, with no freezes and no warnings.
 // Red marks one thing at rest, today's stamp once today counts.
@@ -249,8 +249,7 @@ struct KnowStats: View {
     }
 }
 
-/// Every day watched: the run, the longest run, and a month calendar, as in TunnelVision's
-/// streak sheet.
+/// Every day watched: the run, the longest run, and a month calendar.
 struct DaysSheet: View {
     @Environment(AppModel.self) private var app
     @State private var month = Date.now

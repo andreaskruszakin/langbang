@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The streak flame, TunnelVision's Rive flame redrawn in code and in the icon's red. Three tongues
+/// The streak flame, drawn in code in the icon's red. Three tongues
 /// stacked from the base, each swaying on its own phase, a glow behind and a few embers rising.
 ///
 /// - `lit` false draws a flat gray flame: the streak is waiting on today.
@@ -19,7 +19,7 @@ struct Flame: View {
                 flame(time: time, size: proxy.size)
             }
         }
-        // Ignition: the red grows up out of the gray base, TunnelVision's spring.
+        // Ignition: the red grows up out of the gray base on a bouncy spring.
         .animation(.spring(response: 0.6, dampingFraction: 0.6), value: lit)
         .accessibilityHidden(true)
     }

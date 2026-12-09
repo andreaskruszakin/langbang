@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Centralized spacing tokens shared with TunnelVision, where these tokens started
+/// The spacing scale every screen measures from.
 public enum DSSpacing {
     // MARK: - Base Scale
     

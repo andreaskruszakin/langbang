@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A unified glass effect modifier supporting iOS 26 native glass and fallback.
-/// Copied from TunnelVision's DesignSystem so both apps share one glass.
+/// One glass for the whole app: iOS 26's native glass, with a material fallback before it.
 ///
 /// Usage:
 /// ```swift

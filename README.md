@@ -158,7 +158,3 @@ clip before it asks, and check that settings and the plan survive a relaunch.
 - `Docs/langbang/`: the deeper guide, the brand brainstorm, the icon source and the screenshots.
 - `exports/`: recorded walkthroughs and clips, stored in Git LFS.
 - `Docs/CHANGELOG.md`: what changed, newest first.
-
-The app is built on top of TunnelVision, a habit tracker I designed in a team of three, so its project still
-sits beside LangBang (`TunnelVision.xcodeproj`, `TunnelVision*/`). Its own README is
-[Docs/TunnelVision.md](Docs/TunnelVision.md).
