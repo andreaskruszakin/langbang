@@ -1,0 +1,477 @@
+import SwiftUI
+import UIKit
+
+/// What one word's card shows, worked out once from the content and the learner's state, so the
+/// large card, the small one and every moment that deals them agree.
+struct CardContent: Equatable, Identifiable {
+    var id: String { wordID }
+    let wordID: String
+    /// The word as it was said in its clip, else as the dictionary writes it.
+    let written: String
+    /// How it was said, in romaji.
+    let reading: String
+    let meaning: String
+    /// The dictionary's spelling and its reading: "美味しい おいしい".
+    let dictionaryForm: String
+    /// The dictionary's first sense: "delicious, tasty".
+    let means: String
+    let kind: CardKind
+    /// The drawing's asset name: the word's own when the content has one, else its kind's.
+    let art: String
+    var status: CardStatus
+    var needsRefresh: Bool
+    /// The order it was collected in. Nil for a word that started known.
+    let number: Int?
+
+    /// The kind's drawing doubles as the icon in the card's top row.
+    var kindIcon: LBIcon {
+        switch kind {
+        case .food: .food
+        case .place: .place
+        case .thing: .thing
+        case .feeling: .crush
+        case .doing: .quick
+        case .describing: .anime
+        case .time: .session
+        }
+    }
+
+    /// What VoiceOver reads for a card: the word, its meaning and where it stands.
+    var spoken: String {
+        "\(written), \(meaning). \(status.title) card. \(needsRefresh ? CardStatus.needsRefresh : status.earned)"
+    }
+}
+
+extension AppModel {
+    /// The card for a word, as the learner holds it now. `token` is the word as said in the clip the
+    /// card came from; without one the card shows the dictionary's spelling.
+    func card(for wordID: String, token: Token? = nil) -> CardContent? {
+        guard let word = library.words[wordID] else { return nil }
+        let record = state.words[wordID]
+        let kind = CardKind(word: word)
+        let own = word.art.map { "icon-\($0)" }
+        let art = own.flatMap { UIImage(named: $0) == nil ? nil : $0 } ?? CardContent.kindArt(kind)
+        let reading = word.reading == word.written ? word.written : "\(word.written) \(word.reading)"
+        return CardContent(wordID: wordID, written: token?.plain ?? word.written, reading: token?.romaji ?? word.romaji,
+                           meaning: word.shortMeaning, dictionaryForm: reading, means: word.meanings.first ?? "",
+                           kind: kind, art: art, status: record?.status ?? .common,
+                           needsRefresh: record?.needsRefresh ?? false, number: record?.number)
+    }
+}
+
+extension CardContent {
+    static func kindArt(_ kind: CardKind) -> String {
+        "icon-" + {
+            switch kind {
+            case .food: "food"
+            case .place: "place"
+            case .thing: "thing"
+            case .feeling: "crush"
+            case .doing: "quick"
+            case .describing: "anime"
+            case .time: "session"
+            }
+        }()
+    }
+}
+
+/// A card's face, flat, at either size (CARDS.md, "The card"; art direction B). The finish, the
+/// frame and the stamped drawing follow its status; `tilt` (-1...1 per axis) slides the foil and the
+/// drawing's shine. The large face carries the countdown hairline and the hear button when the
+/// moment gives it one.
+struct WordCardFace: View {
+    let content: CardContent
+    var size: LBCard.Size = .large
+    var tilt: CGPoint = CardFinish.stillTilt
+    /// 0...1 along the top edge, nil for no countdown.
+    var countdown: CGFloat?
+    var onHear: (() -> Void)?
+    /// The newest status on the ladder pops in, for a card that just turned into it.
+    var fresh = false
+    @State private var hears = 0
+
+    var body: some View {
+        let status = content.status
+        let shape = RoundedRectangle(cornerRadius: size.corner, style: .continuous)
+        Group {
+            if size == .large { large } else { small }
+        }
+        .foregroundStyle(status.ink)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .background(status == .legendary ? LBColor.legendaryCard : LBColor.cardPaper)
+        .cardFinish(status, tilt: tilt)
+        .overlay { CardFrame(status: status, size: size, tilt: tilt) }
+        .clipShape(shape)
+        // A small card reads as one element; a large one keeps its hear button reachable.
+        .accessibilityElement(children: size == .small ? .ignore : .contain)
+        .accessibilityLabel(content.spoken)
+        .accessibilityIdentifier("card-\(content.wordID)")
+        .accessibilityValue(status.title)
+    }
+
+    private var large: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                content.kindIcon.image(18)
+                Text(content.kind.title)
+                Spacer(minLength: 8)
+                StatusChip(status: content.status)
+            }
+            .font(.system(size: LBCard.small, weight: .semibold))
+            .frame(height: LBCard.topRow)
+
+            StampedDrawing(art: content.art, status: content.status, size: LBCard.Size.large.drawing, tilt: tilt)
+                .frame(height: LBCard.drawingRow, alignment: .leading)
+                .padding(.leading, -4)
+                .padding(.top, 10)
+                .overlay(alignment: .trailing) { hearButton }
+
+            Text(content.reading)
+                .font(.system(size: LBCard.small))
+                .foregroundStyle(content.status.muted)
+                .lineLimit(1)
+                .padding(.top, 10)
+            Text(content.written)
+                .font(LBFont.japanese(LBCard.word, weight: .heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .padding(.leading, -2)
+                .accessibilityIdentifier("card-word")
+            Text(content.meaning)
+                .font(.system(size: LBCard.meaning, weight: .heavy))
+                .tracking(-0.48)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+                GridRow {
+                    Text("Dictionary form").foregroundStyle(content.status.muted)
+                        .frame(width: LBCard.factLabel, alignment: .leading)
+                    Text(content.dictionaryForm).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                GridRow {
+                    Text("Means").foregroundStyle(content.status.muted)
+                    Text(content.means).lineLimit(2)
+                }
+            }
+            .font(.system(size: LBCard.small))
+            .padding(.top, 12)
+            .overlay(alignment: .top) { Rectangle().fill(content.status.hairline).frame(height: 1) }
+            .padding(.top, 12)
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 9) {
+                StatusLadder(status: content.status, fresh: fresh)
+                Text(content.needsRefresh && !fresh ? CardStatus.needsRefresh : content.status.earned)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("card-earned")
+                Spacer(minLength: 4)
+                if let number = content.number {
+                    Text("No. \(number)")
+                        .fontWeight(.regular)
+                        .monospacedDigit()
+                        .foregroundStyle(content.status.muted)
+                        .accessibilityIdentifier("card-number")
+                }
+            }
+            .font(.system(size: LBCard.small, weight: .medium))
+            .frame(height: 18)
+        }
+        .padding(.horizontal, LBCard.padding)
+        .padding(.top, LBCard.padding)
+        .padding(.bottom, 16)
+        .overlay(alignment: .top) {
+            if let countdown {
+                CardCountdown(progress: countdown, status: content.status)
+            }
+        }
+    }
+
+    @ViewBuilder private var hearButton: some View {
+        if let onHear {
+            Button {
+                hears += 1
+                onHear()
+            } label: {
+                LBIcon.hear.image(20)
+                    .iconPress(.hear, trigger: hears)
+                    .frame(width: LBCard.hear, height: LBCard.hear)
+                    .background(content.status.fill, in: Circle())
+            }
+            .buttonStyle(PressStyle(scale: 0.9))
+            .accessibilityLabel("Hear it again")
+            .accessibilityIdentifier("hear-it")
+        }
+    }
+
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                content.kindIcon.image(14)
+                Spacer(minLength: 0)
+                LBIcon(status: content.status).image(14)
+                    .foregroundStyle(content.status.accent)
+            }
+            StampedDrawing(art: content.art, status: content.status, size: LBCard.Size.small.drawing, tilt: tilt)
+                .frame(height: 60, alignment: .leading)
+                .padding(.leading, -4)
+                .padding(.top, 5)
+            Text(content.written)
+                .font(LBFont.japanese(19, weight: .heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.top, 6)
+            Text(content.meaning)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(content.status.muted)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.top, 1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .overlay(alignment: .bottomTrailing) {
+            if content.needsRefresh {
+                Circle().fill(LBColor.accent).frame(width: 8, height: 8).padding(.trailing, 7).padding(.bottom, 8)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// The back of every card: the red with the white mark raised off it, and a line inside its edge.
+/// `charged` lights that line in the colour of the status the card is about to turn into.
+struct WordCardBack: View {
+    var size: LBCard.Size = .large
+    var charged: CardStatus?
+
+    var body: some View {
+        let inset: CGFloat = size == .large ? 8 : 5
+        ZStack {
+            LBColor.accent
+            RoundedRectangle(cornerRadius: size.corner - inset, style: .continuous)
+                .strokeBorder(charged?.charge ?? Color.white.opacity(0.4), lineWidth: charged == nil ? 1 : 2)
+                .padding(inset)
+            BangMark(height: size == .large ? LBCard.backMark : 44, color: .white)
+                .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.6), radius: 0, x: 1, y: 1.4)
+                .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.28), radius: 2.5, y: 4)
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(RoundedRectangle(cornerRadius: size.corner, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("A card, face down")
+        .accessibilityIdentifier("card-back")
+    }
+}
+
+/// A card in the collection for a word not met yet: face down, in gray.
+struct UnmetCard: View {
+    var body: some View {
+        let size = LBCard.Size.small
+        ZStack {
+            LBColor.cardUnmet
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(LBColor.paperInk.opacity(0.1), lineWidth: 1)
+                .padding(6)
+            BangMark(height: 44, color: LBColor.paperInk.opacity(0.2))
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(RoundedRectangle(cornerRadius: size.corner, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("A word not met yet")
+    }
+}
+
+/// The drawing, stamped into the card rather than printed on it: the icon is a mask over its
+/// material, with a lit rim on its upper left, a small shadow on its lower right, and a narrow streak
+/// of shine that slides with the tilt. Common is raised black ink; Rare, Epic and Legendary are red,
+/// holo and gold foil.
+struct StampedDrawing: View {
+    let art: String
+    let status: CardStatus
+    let size: CGFloat
+    let tilt: CGPoint
+
+    var body: some View {
+        // The mock's material is a 115 degree gradient three times the drawing's size, slid by the tilt.
+        let slide = CGSize(width: -tilt.x * LBCard.sway * 0.1 * size, height: tilt.y * LBCard.sway * 0.1 * size)
+        LinearGradient(stops: status.material, startPoint: UnitPoint(x: -0.102, y: 0.219),
+                       endPoint: UnitPoint(x: 1.102, y: 0.781))
+            .frame(width: size * 3, height: size * 3)
+            .offset(slide)
+            .frame(width: size, height: size)
+            .mask {
+                Image(art).renderingMode(.template).resizable().scaledToFit()
+            }
+            .shadow(color: status.rim, radius: 0, x: -0.7, y: -0.8)
+            .shadow(color: status == .legendary ? .black.opacity(0.85) : .black.opacity(0.32), radius: 0, x: 0.8, y: 1)
+            .shadow(color: status == .legendary ? .black.opacity(0.6) : LBColor.paperInk.opacity(0.22),
+                    radius: status == .legendary ? 2 : 1.5,
+                    x: -tilt.x * LBCard.sway * 0.25, y: 3 + tilt.y * LBCard.sway * 0.2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The four status icons along a card's bottom, the earned ones solid, so a card shows what comes next.
+struct StatusLadder: View {
+    let status: CardStatus
+    var fresh = false
+    @Environment(\.cardsStill) private var reduceMotion
+    @State private var popped = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(CardStatus.allCases, id: \.self) { step in
+                LBIcon(status: step).image(16)
+                    .opacity(step <= status ? 1 : (status == .legendary ? 0.32 : 0.2))
+                    .scaleEffect(fresh && step == status && !popped && !reduceMotion ? 0 : 1)
+            }
+        }
+        .accessibilityHidden(true)
+        .onAppear {
+            guard fresh else { return }
+            withAnimation(LBMotion.cardArrive) { popped = true }
+        }
+    }
+}
+
+/// The status, with its icon, in a chip on the card's top right.
+private struct StatusChip: View {
+    let status: CardStatus
+
+    var body: some View {
+        HStack(spacing: 5) {
+            LBIcon(status: status).image(14)
+            Text(status.title).font(.system(size: 13, weight: .semibold))
+        }
+        .foregroundStyle(status.accent)
+        .padding(.leading, 7)
+        .padding(.trailing, 10)
+        .frame(height: LBCard.topRow)
+        .background(status.chip, in: Capsule())
+        .accessibilityIdentifier("card-status")
+    }
+}
+
+/// The hairline along the top of a new card that fills as its countdown runs.
+private struct CardCountdown: View {
+    let progress: CGFloat
+    let status: CardStatus
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(status.hairline)
+                Capsule().fill(status.ink.opacity(0.75)).frame(width: proxy.size.width * progress)
+            }
+        }
+        .frame(height: LBCard.countdownHeight)
+        .padding(.horizontal, LBCard.countdownInset)
+        .padding(.top, LBCard.countdownTop)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The card's frame, drawn inside its edge: ink on Common, red on Rare, a rainbow on Epic that turns
+/// a little with the tilt, and on Legendary gold with a gold hairline inside it.
+private struct CardFrame: View {
+    let status: CardStatus
+    let size: LBCard.Size
+    let tilt: CGPoint
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size.corner, style: .continuous)
+        switch status {
+        case .common:
+            shape.strokeBorder(LBColor.paperInk, lineWidth: size.frame)
+        case .rare:
+            shape.strokeBorder(LBColor.accent, lineWidth: size.frame)
+        case .epic:
+            shape.strokeBorder(AngularGradient(colors: LBColor.epicFrame, center: .center,
+                                               angle: .degrees(210 + tilt.x * LBCard.sway * 0.5 * 5 - 90)),
+                               lineWidth: size.epicFrame)
+        case .legendary:
+            ZStack {
+                shape.strokeBorder(LBColor.gold, lineWidth: size.frame)
+                if size == .large {
+                    RoundedRectangle(cornerRadius: size.corner - 6, style: .continuous)
+                        .strokeBorder(LBColor.gold.opacity(0.7), lineWidth: 0.75)
+                        .padding(6)
+                }
+            }
+        }
+    }
+}
+
+extension LBIcon {
+    /// A status's icon: token, gem, star, crown.
+    init(status: CardStatus) {
+        switch status {
+        case .common: self = .st1
+        case .rare: self = .st2
+        case .epic: self = .st3
+        case .legendary: self = .st4
+        }
+    }
+}
+
+extension CardStatus {
+    /// The card's text colour, and its labels' second gray.
+    var ink: Color { self == .legendary ? .white : LBColor.paperInk }
+    var muted: Color { self == .legendary ? LBColor.legendaryMuted : LBColor.cardMuted }
+    var hairline: Color { self == .legendary ? Color.white.opacity(0.22) : LBColor.paperInk.opacity(0.1) }
+    /// The hear button's fill.
+    var fill: Color { self == .legendary ? Color.white.opacity(0.14) : LBColor.paperInk.opacity(0.06) }
+
+    /// The status chip's colour and fill.
+    var accent: Color {
+        switch self {
+        case .common: LBColor.paperInk
+        case .rare: LBColor.accent
+        case .epic: LBColor.epic
+        case .legendary: .white
+        }
+    }
+
+    var chip: Color {
+        switch self {
+        case .common: LBColor.paperInk.opacity(0.06)
+        case .rare: LBColor.accent.opacity(0.1)
+        case .epic: LBColor.epicChip
+        case .legendary: Color.white.opacity(0.14)
+        }
+    }
+
+    /// The line lit on a card's back while it charges up into this status.
+    var charge: Color {
+        switch self {
+        case .common: LBColor.paperInk
+        case .rare: LBColor.accent
+        case .epic: Color(red: 0.561, green: 0.482, blue: 1.0)
+        case .legendary: LBColor.goldLight
+        }
+    }
+
+    /// The light on the drawing's upper left rim.
+    var rim: Color {
+        self == .legendary ? Color(red: 1, green: 0.965, blue: 0.812).opacity(0.95) : Color.white.opacity(0.9)
+    }
+
+    /// The drawing's material: raised black ink, red foil, holo foil, gold foil.
+    var material: [Gradient.Stop] {
+        func hex(_ value: UInt32) -> Color {
+            Color(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255,
+                  blue: Double(value & 0xFF) / 255)
+        }
+        let stops: [(UInt32, Double)] = switch self {
+        case .common: [(0x070707, 0), (0x131313, 0.435), (0x555555, 0.47), (0x131313, 0.505), (0x070707, 1)]
+        case .rare: [(0xA30914, 0), (0xE60F1F, 0.28), (0xFF8F94, 0.46), (0xE60F1F, 0.58), (0xB00A16, 0.8), (0xE60F1F, 1)]
+        case .epic: [(0x7B5CFF, 0), (0x19A8E8, 0.2), (0x18B878, 0.4), (0xE8A400, 0.6), (0xFF4F87, 0.8), (0x7B5CFF, 1)]
+        case .legendary: [(0x9A7420, 0), (0xF3CF63, 0.26), (0xFFF6CF, 0.44), (0xD9B03C, 0.6), (0x9A7420, 0.8), (0xF3CF63, 1)]
+        }
+        return stops.map { Gradient.Stop(color: hex($0.0), location: $0.1) }
+    }
+}

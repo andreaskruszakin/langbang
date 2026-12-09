@@ -12,6 +12,10 @@ enum LBIcon: String {
     /// Onboarding's eleven, added 09-12-2026: one to four bangs for Level, the five reasons on Why
     /// (the fifth is `streak`), and the three daily goals.
     case lv1, lv2, lv3, lv4, trip, anime, crush, work, quick, session, night
+    /// Word cards' seven, added 09-12-2026: three kinds of word (the other four reuse onboarding's
+    /// heart, bolt, sparkle and clock) and the four statuses, token, gem, star and crown. A word's own
+    /// drawing is looked up by the content's `art` key instead, so a newly exported one needs no case.
+    case food, place, thing, st1, st2, st3, st4
 
     /// The asset name, for APIs that take one, such as `Tab`.
     var name: String { "icon-\(rawValue)" }
