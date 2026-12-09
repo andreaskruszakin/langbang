@@ -1,20 +1,22 @@
 # LangBang
 
-Learn a language by scrolling. LangBang is a vertical feed of short clips of real people saying
-real sentences in Japanese. Each clip carries one word you don't know yet, underlined in red. Tap
-it, save it, keep scrolling, and the word comes back later inside a different clip. If you catch
-it without help, it's yours.
+Learn a language by watching. LangBang teaches Japanese through short clips of real people saying
+real sentences, in rounds: you meet one new word on a card, hear it again and again in the clips
+that follow, then prove you know it. Every word you meet is a card you collect, and a card moves
+up from Common to Rare, Epic and Legendary as you get its word right.
 
 <table>
   <tr>
-    <td><img src="Docs/langbang/screens/01-welcome.png" width="160" alt="Welcome: learn any language by scrolling"></td>
-    <td><img src="Docs/langbang/screens/02-feed.png" width="160" alt="The feed: a real person, the sentence in Japanese with English under each word"></td>
-    <td><img src="Docs/langbang/screens/03-word-card.png" width="160" alt="The word card floating over the clip, with Save word"></td>
-    <td><img src="Docs/langbang/screens/07-sticker.png" width="160" alt="A sticker landing: ten clips in a row"></td>
-    <td><img src="Docs/langbang/screens/04-saved.png" width="160" alt="Saved: days in a row, today's goal and saved words with their status"></td>
-    <td><img src="Docs/langbang/screens/06-talk.png" width="160" alt="Talk: say it out loud with Bang, using the words you saved"></td>
+    <td><img src="Docs/langbang/exercise-v1/stills/after-overlap-first-card.jpg" width="160" alt="A new word arrives as a card over a blur of its clip"></td>
+    <td><img src="Docs/langbang/exercise-v1/stills/after-flow-4-level-and-counter.jpg" width="160" alt="A clip with its sentence, a reading above each word and its meaning under it"></td>
+    <td><img src="Docs/langbang/exercise-v1/stills/after-flow-3-check-asking.jpg" width="160" alt="A check: the clip has played and four meanings come up"></td>
+    <td><img src="Docs/langbang/exercise-v1/stills/after-cards-2-right-answer.jpg" width="160" alt="A right answer: the word's card moves up to Rare"></td>
+    <td><img src="Docs/langbang/exercise-v1/stills/after-cards-3-round-end-legendary.jpg" width="160" alt="A card that reached Legendary, in gold"></td>
+    <td><img src="Docs/langbang/exercise-v1/stills/after-cards-4-your-words.jpg" width="160" alt="Your words: the collection of cards"></td>
   </tr>
 </table>
+
+One whole round, recorded on the simulator: `exports/langbang-study-round-150s.mp4`.
 
 ## Why it exists
 
@@ -33,85 +35,94 @@ brand agency's system doesn't exist yet.
 
 ## How it works
 
-1. **Onboarding.** Pick a language (Japanese is live; the rest say "Soon"), how much you know, why
-   you're learning, what you like watching, and a daily goal. The app reads your plan back and
-   offers a reminder. The last step is a real clip, so your first tap on a word happens before the
-   feed opens.
-2. **The feed.** One clip, one spoken sentence. Subtitles light each word as it's said, with
-   furigana above the kanji and English under every word. One new word per clip is underlined in
-   red. The rail on the right has the topic, Replay, 0.75× speed, subtitles (Japanese, Japanese
-   plus English, or off), save the line, and Share.
-3. **The word card.** Tap any word and the clip pauses. A small card floats just above the tab bar
-   with the word, its meaning in this sentence and a button to hear it, then Save word or "I know
-   this" under your thumb. The subtitle line stays in view above it. On the Saved tab the full card
-   opens instead: the dictionary meaning, how common the word is, the line it came from and one more
-   example.
-4. **The return.** A saved word comes back inside a later clip. If you don't tap it that time, it
-   counts as caught. The rule in this build, "two clips later", is a placeholder until Lucas's
-   real rule replaces it.
-5. **Saved and progress.** Words you saved and where each one stands (Coming back, Caught), days
-   in a row with a flame that lights once today counts, a calendar of every day you watched, today
-   against your goal, minutes listened, and a shelf of the stickers you've earned. A missed day
-   starts a new run, and nothing threatens you about it.
-6. **Talk.** A voice call with Bang, an AI voice agent. It asks short questions in Japanese built
-   from the words you saved. You answer out loud, in Japanese, or in English when you get stuck.
-   This is the part where vocabulary turns into sentences you can actually say.
+1. **Onboarding.** Bang, the mark with a face, hosts it: a language (Japanese is live; the rest say
+   "Soon"), how much you know, a six-word check that places you, why you are learning, what you
+   like watching and a daily goal. Every tap answers back, and the plan is read back at the end.
+2. **A round.** One new word, eleven clips, five checks.
+   - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
+     was said in its clip, then its meaning. A line along the card's top counts five seconds, and
+     then the card flies into the words counter and its clip plays.
+   - **The clips.** The first clip has the one new word in it. The ten after it are made of words
+     you already know, and they keep saying the new one: in round 1, 美味しい is in all ten.
+     Subtitles light each word as it is said, with the reading above it and its meaning under it,
+     and the English sentence below.
+   - **The checks.** Five clips you have just watched come back. Each plays once with nothing over
+     it, and when it ends four meanings come up. A right answer moves the word's card up one
+     status and gives 20 EXP.
+   - **The round end.** The score, and the round's cards dealt into a hand. A card that reached
+     Legendary this round comes forward and turns to gold.
+3. **The dictionary.** Tap any word in a subtitle and the clip pauses under a sheet with four tabs:
+   the meaning, the Japanese definition, the kanji and the grammar, with the clip's lines along the
+   top to step through.
+4. **Your words.** The collection: every word you have met as a card, the ones you have not as
+   face-down backs. A card starts Common and never moves down. A word you get wrong is marked
+   "Needs a refresh" until you get it right again.
+5. **Level and progress.** A level with EXP (10 for a clip, 20 for a right answer, 50 for a round),
+   "Unique words seen" under it, days in a row, a calendar of every day you watched, and a shelf
+   of stickers for milestones.
+6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
+   words. You answer out loud.
 
-Reward moments are the only place red shows up. Nine die-cut stickers land on the screen for
-milestones: 5, 10 and 25 clips in a row, the daily goal, the first save, the first catch, 3 and 7
-days in a row. Each one slaps down with a burst and a haptic you feel at the moment you see it,
-then goes on the shelf. The app opens with the two glass bangs from
-the icon flying in from the sides and slamming together over the feed.
-
-<table>
-  <tr>
-    <td><img src="Docs/langbang/screens/01e-topics.png" width="160" alt="Onboarding: what do you like watching"></td>
-    <td><img src="Docs/langbang/screens/01i-try-it.png" width="160" alt="Onboarding: one new word per clip, on a real clip"></td>
-    <td><img src="Docs/langbang/screens/02b-new-day.png" width="160" alt="The first clip of a new day stamps the streak"></td>
-    <td><img src="Docs/langbang/screens/04b-days.png" width="160" alt="Every day watched on a calendar"></td>
-    <td><img src="Docs/langbang/screens/05-settings.png" width="160" alt="Settings"></td>
-  </tr>
-</table>
-
-![The opening: the bangs fly in and slam together](Docs/langbang/screens/preloader-frames.png)
+Portrait and landscape clips both play: 42 of the 65 clips are landscape.
 
 ## What's real and what's a stand-in
 
 - **Clips.** Real people talking, cut from freely licensed videos on Wikimedia Commons and credited
-  one by one in the app under Sources.
-  There are 23 clips across Food, Tokyo life and Anime and games, with 154 words in the dictionary,
-  and 17 words come back in two or more clips.
-  `scripts/content/build_real.py` builds them.
-- **Talk.** A live ElevenLabs conversational agent with Fumi's voice, over a WebSocket, with audio
-  streamed both ways. It needs a network connection and a microphone, and nothing is kept in the app.
-- **Placeholders.** The return rule (`LangBang/Domain/ReturnRule.swift`), the sentence-shape strip
-  on the word card, and the hand-written frequency bands and dictionary entries.
-- **Storage.** Everything stays on the phone: progress in `Application Support/learner.json`,
-  events in `Documents/events.jsonl`. No account and no backend.
+  one by one in the app under Sources. There are 65 clips and 210 words.
+  `scripts/content/build_real.py` builds them, and `scripts/content/check_content.py` and
+  `check_rounds.py` check them.
+- **Dictionary data.** Pitch accent from Kanjium; stroke counts, radicals and frequency from
+  KANJIDIC2; example words from JMdict; components from KRADFILE; stroke order from KanjiVG. All
+  credited under Sources.
+- **Written by a model, read by nobody yet.** The word timings of the newer clips, the English
+  glosses and the grammar notes. `Docs/langbang/exercise-v1/content.md` lists them.
+- **Talk.** A live ElevenLabs conversational agent over a WebSocket. It needs a network connection
+  and a microphone, and nothing is kept in the app.
+- **Storage.** Everything stays on the phone. No account and no backend.
+
+## What is cut or rough in this build
+
+- The dictionary does not yet show the pitch accent, the kanji stroke order and details, or the
+  grammar breakdown by segment. The data for all three is in the bundle.
+- A learner placed at the top level gets a first round whose new word no later clip says. The
+  first three rounds are tuned for the two lower placements.
+- While a check's clip plays, the lower half of the screen is plain black until the answers come up.
+- From round 2 on, the ten clips after a card can include one you have already watched.
+- On an iPhone 17e, a landscape clip's bottom edge touches the top button of the side rail.
+- The new-word card's audio button sits on the edge of the drawing and is hard to make out. The
+  fix is in https://github.com/andreaskruszakin/langbang/pull/30 and is not in the recording yet.
+- Haptics and the card's tilt have not been felt on a phone. On the simulator the cards sway on a
+  slow loop, since it has no motion sensor.
+- No VoiceOver pass on the new card moments.
+- A first round cannot end on a Legendary card, since a card needs three right answers. `-jump
+  legendary` shows that moment.
 
 ## Run it
 
-You need a Mac with Xcode. The project is `LangBang.xcodeproj`, bundle id
-`com.andreaskruszakin.LangBang`, for iOS 18.4 and up, built in SwiftUI with no packages.
+You need a Mac with Xcode. The project is `LangBang.xcodeproj`, scheme `LangBang`, bundle id
+`com.andreaskruszakin.LangBang`, for iOS 18.4 and up, built in SwiftUI with no packages. Open the
+project, pick an iPhone simulator and run. Or, from a shell:
 
 ```sh
-scripts/langbang-shots.sh        # builds, installs on a simulator, takes every screenshot above
+swift test                       # the round engine and the card status rules, no simulator needed
 xcodebuild test -project LangBang.xcodeproj -scheme LangBang \
-  -destination "platform=iOS Simulator,name=LangBang iPhone 17 Pro" CODE_SIGNING_ALLOWED=NO
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro" CODE_SIGNING_ALLOWED=NO
+LANGBANG_TAKE=Round scripts/langbang-walkthrough.sh   # records one whole round
 ```
 
-Launch arguments live in `LangBang/App/LaunchOptions.swift`. Useful ones:
+Launch arguments are listed at the top of `LangBang/App/LaunchOptions.swift`. Useful ones:
 
-- `-reset` starts from onboarding, and `-onboardingStep 0...8` jumps to a step.
-- `-topics food,anime` skips onboarding with those topics.
-- `-seedSaved` and `-seedDays 4` add saved words and four days of history.
-- `-tab saved` or `-tab talk` opens on that tab.
-- `-openCard` opens a word card.
-- `-freezeAt 2.05` holds the feed on one frame for screenshots.
-- `-muted` turns off sound and haptics.
+- `-reset` starts from onboarding, and `-onboardingStep 0...13` opens it on a step.
+- `-topics food` skips onboarding with that topic.
+- `-jump clip`, `tests`, `end` or `legendary` starts the feed at that point of a round. `legendary`
+  ends a round with a card going gold.
+- `-seedWords` fills Your words, and `-words` opens on it.
+- `-dictionary` opens the dictionary on the first clip's first word.
+- `-reduceMotion` plays the cards the way Reduce Motion does.
+- `-muted` turns off sound.
 
-The UI tests walk onboarding into the feed, save a word and catch it when it comes back, cycle the
-subtitle modes, and check that settings and the plan survive a relaunch.
+The UI tests walk onboarding into the feed, play the card moments, check that a check plays its
+clip before it asks, and check that settings and the plan survive a relaunch.
 
 ## Where things are
 
