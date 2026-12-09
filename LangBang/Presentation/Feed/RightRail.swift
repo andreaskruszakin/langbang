@@ -15,7 +15,9 @@ struct RightRail: View {
 
     var body: some View {
         let hot = app.isBanger(clip.id)
-        VStack(spacing: 10) {
+        // Tighter under a landscape clip, whose video now starts below the words counter, so the
+        // stack still starts under the video.
+        VStack(spacing: clip.isLandscape ? 4 : 10) {
             Button {
                 bangs += 1
                 if !hot { Haptics.tap() }

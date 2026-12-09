@@ -35,7 +35,7 @@ struct NewWordCard: View {
                         .simultaneousGesture(DragGesture(minimumDistance: 0)
                             .onChanged { _ in held = true }
                             .onEnded { _ in held = false })
-                        .padding(.top, LBCard.stageTop)
+                        .padding(.top, LBCard.newWordTop)
                     Button("Play the clip", action: take)
                         .buttonStyle(CardButtonStyle())
                         .padding(.horizontal, 24)
@@ -61,7 +61,7 @@ struct NewWordCard: View {
     /// the level pill in the top bar.
     private func counter(in size: CGSize) -> CGSize {
         CGSize(width: size.width / 2 - DSSpacing.screenPadding - 78,
-               height: 61 - LBCard.stageTop - LBCard.Size.large.height / 2)
+               height: LBLayout.feedTopBar - 15 - LBCard.newWordTop - LBCard.Size.large.height / 2)
     }
 
     private func arrived() {

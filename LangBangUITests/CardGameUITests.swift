@@ -33,6 +33,23 @@ final class CardGameUITests: XCTestCase {
         XCTAssertEqual(Double(turn), 90 + 620, accuracy: 120, "Face up \(turn)ms after it landed")
     }
 
+    /// On a first launch the "Day one" banner waits while the new-word card has the stage and drops
+    /// in once the clip plays. The card sits clear of the words counter, at least 12pt under it.
+    func testDayBannerWaitsForTheClipAndTheCardClearsTheCounter() {
+        let app = launch([])
+        let stage = card(app, "face up")
+        XCTAssertTrue(stage.waitForExistence(timeout: 6), "The card never turned face up")
+        let banner = app.descendants(matching: .any)["day-banner"]
+        XCTAssertFalse(banner.exists, "The day banner showed over the card")
+        let seen = app.buttons["words-seen"]
+        // The element's frame takes in the hidden white flash, 20pt past the card on every side.
+        let face = stage.frame.insetBy(dx: 20, dy: 20)
+        XCTAssertFalse(face.intersects(seen.frame), "Card \(face) under counter \(seen.frame)")
+        XCTAssertGreaterThanOrEqual(face.minY - seen.frame.maxY, 12, "Card \(face), counter \(seen.frame)")
+        app.buttons["play-clip"].tap()
+        XCTAssertTrue(banner.waitForExistence(timeout: 6), "The day banner never came once the clip played")
+    }
+
     /// "Play the clip" sends the card into the words counter, which counts it.
     func testPlayTheClipCountsTheWord() {
         let app = launch([])

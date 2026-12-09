@@ -6,6 +6,7 @@ import SwiftUI
 /// top edge, either way.
 struct ClipPage: View {
     @Environment(\.feedBottomInset) private var bottomInset
+    @Environment(\.feedTopInset) private var topInset
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let clip: Clip
@@ -17,8 +18,9 @@ struct ClipPage: View {
         let time = isActive ? (player?.time ?? 0) : 0
         GeometryReader { proxy in
             let landscapeHeight = proxy.size.width * 9 / 16
-            // High enough that the right rail starts under the video, not over it.
-            let landscapeTop = proxy.size.height * 0.135
+            // High enough that the right rail starts under the video, not over it, and low enough
+            // to clear the words counter by 8pt.
+            let landscapeTop = max(proxy.size.height * 0.135, topInset + LBLayout.feedTopBar + 8)
             ZStack(alignment: .top) {
                 ClipBackdrop(clip: clip)
                 if clip.isLandscape {

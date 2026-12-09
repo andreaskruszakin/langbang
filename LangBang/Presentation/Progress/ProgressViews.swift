@@ -388,12 +388,15 @@ private struct MonthCalendar: View {
     }
 }
 
-/// Drops in from the top when the first clip of a new day starts: the count, the week, and today's
-/// stamp turning red with a burst and the streak buzz. Plays once, then leaves on its own.
+/// Drops in from the top when the first clip of a new day plays: the count, the week, and today's
+/// stamp turning red with a burst and the streak buzz. While a card, a check or the round end has the
+/// stage it waits, and drops in over the next clip. Plays once, then leaves on its own.
 struct DayStartBanner: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: AppModel.DayStart?
+    /// A day start that came while a card, a check or the round end had the stage.
+    @State private var waiting: AppModel.DayStart?
     @State private var stamped = 0
 
     var body: some View {
@@ -434,15 +437,24 @@ struct DayStartBanner: View {
         .onChange(of: app.dayStart) { _, start in
             guard let start else { return }
             app.dayStart = nil
-            stamped = 0
-            withAnimation(LBMotion.arrive) { shown = start }
-            Task {
-                try? await Task.sleep(for: .milliseconds(420))
-                withAnimation(LBMotion.pop) { stamped = 1 }
-                Haptics.streak()
-                try? await Task.sleep(for: .milliseconds(2600))
-                withAnimation(LBMotion.leave) { shown = nil }
-            }
+            if app.stageTaken { waiting = start } else { show(start) }
+        }
+        .onChange(of: app.stageTaken) { _, taken in
+            guard !taken, let start = waiting else { return }
+            waiting = nil
+            show(start)
+        }
+    }
+
+    private func show(_ start: AppModel.DayStart) {
+        stamped = 0
+        withAnimation(LBMotion.arrive) { shown = start }
+        Task {
+            try? await Task.sleep(for: .milliseconds(420))
+            withAnimation(LBMotion.pop) { stamped = 1 }
+            Haptics.streak()
+            try? await Task.sleep(for: .milliseconds(2600))
+            withAnimation(LBMotion.leave) { shown = nil }
         }
     }
 }

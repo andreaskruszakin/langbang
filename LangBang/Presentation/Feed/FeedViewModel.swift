@@ -103,6 +103,7 @@ final class FeedViewModel {
         isVisible = visible
         generator = SeededGenerator(seed: app.options.seed ?? UInt64(Date.now.timeIntervalSince1970))
         subtitleMode = app.subtitleDefault
+        app.feed = self
         restart()
         applyJump()
     }

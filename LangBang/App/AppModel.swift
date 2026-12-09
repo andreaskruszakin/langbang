@@ -50,6 +50,10 @@ final class AppModel {
 
     /// Set when the first clip of a new day starts. The day banner plays it once and clears it.
     var dayStart: DayStart?
+    /// The feed, so the day banner can wait while a card, a check or the round end has the stage
+    /// and drop in over the next clip instead.
+    @ObservationIgnored weak var feed: FeedViewModel?
+    var stageTaken: Bool { feed?.hidesTabBar ?? false }
     /// A sticker landing over the feed. `id` grows so two of the same sticker still fire.
     var celebration: Celebration?
     struct Celebration: Equatable {
