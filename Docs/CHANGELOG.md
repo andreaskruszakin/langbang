@@ -26,7 +26,11 @@ A card used to be a clip frame with a red line under it. Now it is a card you co
 - Gone: `MiniWordCard`, the test's result row with its clip frame, and the cheeky lines on the
   test sheet, the new-word card and the round end.
 - Tests: `CardStatusTests` and `CardGameUITests`. `CoreLoopUITests` now waits on the status pill
-  and opens the dictionary from the dealt-up card.
+  and opens the dictionary from the dealt-up card. `OnboardingUITests.placementAnswers` reads the
+  placement words study.json asks now (rice, fried chicken), which had failed on main too.
+- Fixed on the way: `ClipBlurBackdrop` sized its stack to the clip frame, which pushed cards and
+  buttons off the screen, and a card's stamped drawing caught taps meant for the filters above the
+  grid (`WordCardFace` now has a content shape).
 
 ## 09-12-2026, the dictionary gets pitch accent, kanji details and a grammar note for every line
 

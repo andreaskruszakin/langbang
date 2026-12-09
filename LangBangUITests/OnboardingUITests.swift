@@ -81,7 +81,7 @@ extension XCUIApplication {
     enum CheckPath { case skip, passAll }
 
     /// The right meaning of each word in study.json's placement test, in order.
-    static let placementAnswers = ["eat", "tasty", "recipe", "recording", "ultimate", "salt rice ball"]
+    static let placementAnswers = ["rice", "fried chicken", "recipe", "recording", "ultimate", "salt rice ball"]
 
     /// Walks all fourteen onboarding steps from a fresh launch, asserting each headline, and waits
     /// for the feed's first new-word card (or, past all six words, its first clip). `topics` are the
