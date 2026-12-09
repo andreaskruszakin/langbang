@@ -165,15 +165,19 @@ struct RightAnswerPop: View {
     @State private var gone = false
     @State private var burst = 0
 
-    private var rest: CGPoint { CGPoint(x: page.width / 2, y: page.height * 0.3) }
+    /// Where the pill and the card stand together, over the top of the sheet.
+    private var rest: CGPoint { CGPoint(x: page.width / 2, y: page.height * 0.34) }
     /// The level pill's centre in the top bar: second from the right, under the status bar.
     private var levelPill: CGSize {
-        CGSize(width: page.width - DSSpacing.screenPadding - 128 - rest.x, height: 82 - rest.y)
+        CGSize(width: page.width - DSSpacing.screenPadding - 128 - rest.x, height: 82 - rest.y - 24)
     }
 
     var body: some View {
         let content = { var card = moment.content; card.status = status; card.needsRefresh = false; return card }()
         VStack(spacing: 14) {
+            pillView
+                .opacity(pill && !gone ? 1 : 0)
+                .offset(y: pill || still ? 0 : 8)
             WordCardFace(content: content, size: .small, fresh: fresh)
                 .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: LBCard.perspective)
                 .shadow(color: LBColor.cardShadow, radius: 14, y: 10)
@@ -181,11 +185,8 @@ struct RightAnswerPop: View {
                 .scaleEffect(gone ? 0.2 : (shown ? 1 : 0.4))
                 .offset(gone && moment.right ? levelPill : CGSize(width: 0, height: gone ? 60 : (shown || still ? 0 : 90)))
                 .opacity(gone ? 0 : (shown ? 1 : 0))
-            pillView
-                .opacity(pill && !gone ? 1 : 0)
-                .offset(y: pill || still ? 0 : 8)
         }
-        .position(x: rest.x, y: rest.y + 40)
+        .position(x: rest.x, y: rest.y)
         .allowsHitTesting(false)
         .task { await play() }
     }
@@ -194,20 +195,23 @@ struct RightAnswerPop: View {
         let word = moment.content.written
         let title = !moment.right ? CardStatus.needsRefresh
             : moment.change.statusUp ? "\(word) is \(moment.change.toStatus.title) now" : "\(word) is \(moment.change.toStatus.title)"
-        return VStack(spacing: 1) {
+        return HStack(spacing: 6) {
+            if moment.right {
+                LBIcon(status: moment.change.toStatus).image(14)
+            }
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
             if moment.right {
                 Text(moment.change.toStatus.earned)
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .foregroundStyle(LBColor.cardMuted)
             }
         }
         .foregroundStyle(LBColor.paperInk)
-        .multilineTextAlignment(.center)
-        .lineLimit(2)
-        .padding(.horizontal, 18)
-        .padding(.vertical, 9)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 14)
+        .frame(height: 34)
         .background(LBColor.cardPaper, in: Capsule())
         .shadow(color: LBColor.cardShadow.opacity(0.5), radius: 10, y: 6)
         .padding(.horizontal, 32)

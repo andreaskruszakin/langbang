@@ -124,14 +124,16 @@ final class CoreLoopUITests: XCTestCase {
         let count = app.staticTexts["words-count"]
         XCTAssertTrue(count.label.contains("collected"), count.label)
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'word-'"))
+        // The grid deals itself in, 45ms apart; count once the six seeded cards are down.
+        XCTAssertTrue(settles(cards) { $0 >= 6 }, "The grid never dealt")
         let all = cards.count
         XCTAssertGreaterThan(all, 0)
-        app.buttons["filter-Legendary"].tap()
-        XCTAssertTrue(settles(cards) { $0 < all }, "Legendary shows every word")
+        app.buttons["filter-Rare"].tap()
+        XCTAssertTrue(settles(cards) { $0 < all }, "Rare shows every word")
         let top = cards.count
         app.buttons["filter-All"].tap()
-        // The grid is lazy, so All shows more cards than Legendary, not always the first count.
-        XCTAssertTrue(settles(cards) { $0 > top }, "All shows no more than Legendary")
+        // The grid is lazy, so All shows more cards than Rare, not always the first count.
+        XCTAssertTrue(settles(cards) { $0 > top }, "All shows no more than Rare")
         cards.firstMatch.tap()
         let dictionary = app.buttons["open-dictionary"]
         XCTAssertTrue(dictionary.waitForExistence(timeout: 3), "The card never dealt up")
