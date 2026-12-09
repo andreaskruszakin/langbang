@@ -1,5 +1,28 @@
 # Changelog
 
+## 09-12-2026, one take records the whole app: onboarding, the round, then a call with Bang
+
+Andreas asked for the recording to show the whole onboarding and talking to Bang as well as the
+round. The recording script could only take onboarding and the round apart, and its onboarding take
+had stopped working.
+
+- `LangBangUITests/WalkthroughRecording.swift`: two new takes. `testFullRun` walks onboarding from
+  its first screen with Food picked, the round it leads into, Your words, and a live call from the
+  Talk tab. `testTalk` is the call alone. The old takes' bodies moved into `walkOnboarding`,
+  `walkRound` and `walkTalk`, which the takes share.
+- The onboarding walk tapped the answer "eat", which the placement check lost when its words
+  changed to ご飯, 唐揚げ and the rest. It now answers ご飯 right and misses 唐揚げ, which ends the check.
+- The call goes by the bubble's words. Bang's first line must arrive; the take then waits six
+  seconds for a learner's line and, if one comes, stays for Bang's reply.
+- `scripts/langbang-walkthrough.sh`: `LANGBANG_TAKE=FullRun` and `Talk`, which grant the simulator
+  the microphone before the take so no permission prompt stops it.
+- `exports/langbang-full-run-215s.mp4`: the full run, 1920 by 1080, 60 frames a second, H.264 High
+  at CRF 16, no sound. In it Bang calls and asks "やあ！今日は何を食べた？" and nobody answers.
+- Tried and taken out: having the Mac say an answer in its Japanese voice when Bang finished. The
+  voice played and the call never showed a learner's line. The call cancels echo
+  (`setVoiceProcessingEnabled`), which most likely removes sound the Mac itself plays.
+- `README.md` lists both recordings, the new take, and the one-sided call under what is rough.
+
 ## 09-12-2026, the round is recorded again with the card's hear button in view
 
 The first recording of the round showed the new-word card with its hear button hidden on the

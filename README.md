@@ -16,7 +16,11 @@ up from Common to Rare, Epic and Legendary as you get its word right.
   </tr>
 </table>
 
-One whole round, recorded on the simulator: `exports/langbang-study-round-141s.mp4`.
+Two recordings from the simulator, both without sound:
+
+- `exports/langbang-full-run-215s.mp4`: the whole app in one take. Onboarding from its first
+  screen, the round it leads into, Your words, then a call with Bang.
+- `exports/langbang-study-round-141s.mp4`: one round alone.
 
 ## Why it exists
 
@@ -92,6 +96,8 @@ Portrait and landscape clips both play: 42 of the 65 clips are landscape.
 - Haptics and the card's tilt have not been felt on a phone. On the simulator the cards sway on a
   slow loop, since it has no motion sensor.
 - No VoiceOver pass on the new card moments.
+- In the full recording nobody answers Bang. The call is real and he asks his first question, but
+  no answer reached him while the take ran, so the film shows one side of the call.
 - A first round cannot end on a Legendary card, since a card needs three right answers. `-jump
   legendary` shows that moment.
 
@@ -106,6 +112,7 @@ swift test                       # the round engine and the card status rules, n
 xcodebuild test -project LangBang.xcodeproj -scheme LangBang \
   -destination "platform=iOS Simulator,name=iPhone 17 Pro" CODE_SIGNING_ALLOWED=NO
 LANGBANG_TAKE=Round scripts/langbang-walkthrough.sh   # records one whole round
+LANGBANG_TAKE=FullRun scripts/langbang-walkthrough.sh # onboarding, the round, then a live call with Bang
 ```
 
 Launch arguments are listed at the top of `LangBang/App/LaunchOptions.swift`. Useful ones:
