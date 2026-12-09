@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-09",
+  "topic": "LangBang exercise: the narrative audit and word cards as a card game",
+  "decisions": [
+    { "what": "A card's status is earned (option B of cards-v1.html)", "by": "Andreas", "why": "\"Lets do B but research how to refine this better\"" },
+    { "what": "No clip photos on cards; a drawing or type takes their place", "by": "Andreas", "why": "\"pictures of peoples connected to the words ... looks quite cheap\"" },
+    { "what": "Blur behind a card that has the stage, never a flat dark layer", "by": "Andreas", "why": "\"it has to be fun and premium feeling\"" },
+    { "what": "Status counts right answers (capped at 3), never drops, and placed words start Common", "by": "planner", "why": "The card-game research found that status by level would flood Legendaries after placement and take one away on a wrong answer" },
+    { "what": "A right answer shows a small card turn; the large turn-over plays at the round end only when a card reached Legendary", "by": "planner", "why": "The narrative asks for a subtle pop-up on a word level up" }
+  ],
+  "open": [
+    "Andreas picks what a card shows in place of a photo: A panel, B bare drawing (recommended), C type only",
+    "Shader research child is running; its doc is Docs/langbang/research/card-foil-shaders.md",
+    "Content child C4 is running on feat/exercise-word-comes-back: a round's new word said in at least 4 of its ten clips, and a short first clip",
+    "After the pick: content adds a kind per word and the dictionary keys, then one app build covers the audit's app gaps and the cards",
+    "Install main on the iPhone (needs the Mac password through request_secret)",
+    "Still unchecked on a device: haptics of the onboarding, smallest iPhone and Dynamic Type on the study flow"
+  ],
+  "files": [
+    "Docs/langbang/exercise-v1/STUDY-FLOW-AUDIT.md",
+    "Docs/langbang/exercise-v1/CARDS.md",
+    "Docs/langbang/exercise-v1/cards.html",
+    "Docs/langbang/exercise-v1/cards-v1.html",
+    "Docs/langbang/exercise-v1/cards-icons.js",
+    "Docs/langbang/research/card-game-feel.md"
+  ]
+}

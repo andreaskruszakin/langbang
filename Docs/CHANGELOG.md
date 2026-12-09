@@ -1,5 +1,29 @@
 # Changelog
 
+## 09-12-2026, the app read against the Study Flow Narrative, and word cards as a card game
+
+Andreas asked to "follow this doc and check how close our app is right now to this experience", and
+for cards that "fly in, rotate, kind of like a cards game vibe" with "different statuses of these,
+like a legendary card. A common card, rare". Docs and a mock only; no Swift changed.
+
+- `Docs/langbang/exercise-v1/STUDY-FLOW-AUDIT.md`: the narrative line by line against `main`. The
+  order of a round is right. The biggest gap is content: a round's new word is said in one clip of
+  50, so the ten clips after the card never say it again. Six smaller gaps are in the app (the card
+  is silent, the test asks before the clip plays, a thinner dictionary, the counter has no name,
+  no easy first clip, 2T never shown), each with who fixes it.
+- `Docs/langbang/exercise-v1/CARDS.md`: the plan for the cards. Andreas picked "B", a status that is
+  earned, then asked for status icons, no clip photos on cards, refined shaders and blur in place of
+  flat dark overlays. The plan holds the four rules that keep an earned status honest, the four
+  statuses and their icons, what moves, the foil layers, haptics, copy, awkward cases and checks.
+  Open: what a card shows in place of a photo (three ways, B recommended).
+- `Docs/langbang/exercise-v1/cards.html`: version 2 of the mock, with dials and Copy config.
+  `cards-v1.html` is the version the pick was made from. Stills: `cards-moments.jpg`,
+  `cards-art-directions.jpg`, `cards-statuses.jpg`.
+- `Docs/langbang/exercise-v1/cards-icons.js`: new pen code for three kinds (`food`, `place`,
+  `thing`), four statuses (`st1` to `st4`) and eight word drawings (`w_oishii`, `w_saikou`,
+  `w_karaage`, `w_kuukan`, `w_taberu`, `w_shiomusubi`, `w_akogare`, `w_gohan`).
+- `Docs/checkpoints/2026-12-09-langbang-cards-and-audit.json`: decisions and what is open.
+
 ## 09-12-2026, onboarding gets Bang as its host, and the fun and craft passes
 
 Andreas wanted an onboarding that is fun to go through, with Bang in it instead of a text mark.
