@@ -702,7 +702,7 @@ var UP = {
   why: { t: 'What’s got you so keen?', say: 'Pick any. I’ll line up clips to match.', o: ['A trip', 'Anime with no subtitles', 'Someone special', 'Work', 'The thrill of it'], q: ['Pack light. Bring verbs.', 'A person of culture.', 'Ooh. Who?', 'Sure. “Work.”', 'My kind of trouble.'] },
   news: { back: 'You’re not bad at languages.', k: 'Good news.', b: 'You were bored. <em>Here you only watch.</em>' },
   how: { t: 'Here’s how it goes down', say: 'That’s one round. Two minutes, tops.', rows: [['Meet one new word', 'It lands on a card, and the card is yours to keep.'], ['Watch it in action', 'Short clips you can follow, with your word in them. They repeat until you swipe on.'], ['Prove it stuck', 'Five quick checks. Get one right and that word moves up a level.']], b: 'Got it' },
-  topics: { t: 'What are you into?', say: 'Pick one or two. I won’t tell.', q: ['Hungry. Same.', 'City type. Noted.', 'Called it.'], soon: 'Soon. I’m working on it.' },
+  topics: { t: 'What are you into?', say: 'Pick one or two. I won’t tell.', q: ['Hungry. Same.', 'City type. Noted.', 'Called it.', 'Window seat. Obviously.'], soon: 'Soon. I’m working on it.' },
   daily: { t: 'How long can you last?', say: 'Little and often beats one long night.', o: [['A quickie', '1 round, about 2 minutes'], ['A proper session', '3 rounds, about 6 minutes'], ['All night', '6 rounds, about 12 minutes']], q: ['In and out. Respect.', 'Now we’re talking.', 'Stamina. Noted.'] },
   building: ['Sizing you up', 'Picking your first word', 'Lining up your clips', 'Getting you in the mood'],
   result: { t: 'You’re 92% ready to bang Japanese', say: 'The other 8% is showing up. {r} a day is {w} new words a month.', b: 'I can do that' },
@@ -768,7 +768,7 @@ function pills() {
 }
 function review(title, who, text, style, cls) { return '<div class="rv ' + (cls || '') + '" style="' + (style || '') + '"><h6>' + title + '<span>' + who + '</span></h6>' + stars + '<p>' + text + '</p></div>'; }
 var LICON = ['lv1', 'lv2', 'lv3', 'lv4'], WICON = ['trip', 'anime', 'crush', 'work', 'streak'], DICON = ['quick', 'session', 'night'];
-var TOPICS = [['食', 'Food'], ['街', 'Tokyo life'], ['遊', 'Anime and games'], ['音', 'Music, soon', 1], ['旅', 'Travel, soon', 1], ['笑', 'Comedy, soon', 1]];
+var TOPICS = [['食', 'Food'], ['街', 'Tokyo life'], ['遊', 'Anime and games'], ['旅', 'Travel'], ['音', 'Music, soon', 1], ['笑', 'Comedy, soon', 1]];
 
 var SCREENS = [
   function (c) { return pills() + '<div class="hero"><div class="wm it">' + mark(26) + 'LangBang</div><h1>' + c.hello.t.split(' ').map(function (w, i) { return '<span class="wd" style="--i:' + (i + 3) + '">' + w + '</span>'; }).join(' ') + '</h1><p class="it" style="--i:5">' + c.hello.p + '</p></div>' + dock(c.hello.b, '', 'data-next data-burst'); },

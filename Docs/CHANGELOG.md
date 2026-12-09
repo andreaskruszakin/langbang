@@ -1,5 +1,12 @@
 # Changelog
 
+## 09-12-2026, Travel is a topic you can pick in onboarding
+
+The content grew to 50 clips and gained a fourth topic, travel. The fun onboarding mock
+(`Docs/langbang/exercise-v1/onboarding-v2.html`) and its plan now show Travel as live, with a line
+for Bang, and Music and Comedy as "soon". `Docs/checkpoints/2026-12-09-langbang-fun-onboarding.json`
+records today's decisions and what is still open. No app code changed.
+
 ## 09-12-2026, 27 more real clips, and a check that the study rounds fill up
 
 The study flow needs ten clips with no new word in every round, and 23 clips ran out inside the
