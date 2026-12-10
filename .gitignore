@@ -61,3 +61,5 @@ shots/
 # swift test
 /Package.resolved
 .derived-phone/
+.archive/
+.derived-archive/
