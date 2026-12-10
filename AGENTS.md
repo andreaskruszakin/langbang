@@ -13,6 +13,11 @@ LangBang is, how to run it and where things are.
   touching `project.pbxproj`.
 - `scripts/langbang-install.sh` puts the app on a paired iPhone, `scripts/langbang-shots.sh` takes
   stills and `scripts/langbang-walkthrough.sh` records a take to `exports/`.
+- `scripts/langbang-testflight.sh check` archives the app for a real iPhone, unsigned, in the Mac's
+  test account (`ssh mac-agent`) and prints the bundle id, version, build number, icon and privacy
+  keys Apple reads. `scripts/langbang-testflight.sh upload` signs with an App Store Connect API key
+  and sends the build to TestFlight; its header lists the four values it needs. Nobody has run
+  `upload` yet: it waits for a paid developer account.
 
 ## Traps
 

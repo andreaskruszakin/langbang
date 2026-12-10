@@ -1,5 +1,20 @@
 # Changelog
 
+## 10-12-2026, LangBang is ready to go to TestFlight
+
+The Appetize link stops after three minutes on the free plan, so the people reviewing the app could
+not get through it. Andreas asked for TestFlight, which puts the real app on their own iPhones.
+
+- `scripts/langbang-testflight.sh` is new. `check` archives the app for a real iPhone without signing
+  and prints what Apple reads from it. `upload` archives signed for distribution and uploads the
+  build, signing with an App Store Connect API key so no Apple ID has to be signed in on the Mac.
+  The build number is the time of the upload.
+- `LangBang.xcodeproj`: `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO` on the app target. The app
+  only makes standard HTTPS and secure WebSocket calls, so every build skips Apple's export question.
+- `.gitignore` leaves out `.archive/` and `.derived-archive/`. `AGENTS.md` describes both modes.
+- Checked: `check` ran in the Mac's test account and archived version 0.1.0 for arm64 at 49 MB with
+  its icon, bundle id and microphone line. Not checked: `upload`, which needs the paid account.
+
 ## 09-12-2026, the repo holds LangBang and nothing else
 
 Andreas asked: "rename the stuff from Tunnel Vision to LangBang everything ... I think this should be
