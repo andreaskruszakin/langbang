@@ -7,8 +7,8 @@ import SwiftUI
 /// drops the movement. No sound.
 ///
 /// Stickers queue and land one at a time, and only on a clip: while a card, a check, the round end
-/// or the day banner has the stage, or the learner is on another tab, they wait. They sit between
-/// the right rail's edges so their lines never run under it.
+/// or the day banner has the stage, or the learner is on another tab, they wait. The feed dims
+/// behind them, and they sit between the right rail's edges so their lines never run under it.
 struct CelebrationStamp: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,38 +23,17 @@ struct CelebrationStamp: View {
 
     var body: some View {
         ZStack {
-            if let shown {
-                VStack(spacing: 14) {
-                    sticker(shown)
-                    VStack(spacing: 4) {
-                        Text(shown.award.name)
-                            .font(.system(size: 22, weight: .bold))
-                        Text(shown.award.line(count: shown.count))
-                            .font(.system(size: 15, weight: .semibold))
-                            .opacity(0.92)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 320)
-                        if shown.isNew {
-                            Text("Added to your stickers")
-                                .font(.system(size: 13, weight: .medium))
-                                .opacity(0.8)
-                                .padding(.top, 2)
-                        }
-                    }
-                    .foregroundStyle(LBColor.text)
-                    .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
-                    .padding(.horizontal, ClipPage.railWidth)
-                    .opacity(landed ? 1 : 0)
-                    .offset(y: landed || reduceMotion ? 0 : 8)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Sticker: \(shown.award.name). \(shown.award.line(count: shown.count))")
-                .accessibilityIdentifier("sticker-\(shown.award.rawValue)")
-            }
+            // The feed dims while a sticker is up, so the sticker and its words never read on top of
+            // the subtitles or the clip's own captions.
+            LBColor.ink
+                .opacity(shown != nil && landed ? 0.78 : 0)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+            stamp
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // In the band between the "That word again" badge and the subtitles.
+                .offset(y: -84)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // In the band between the "That word again" badge and the subtitles, covering neither.
-        .offset(y: -84)
         .heatFlash(trigger: flash)
         .allowsHitTesting(false)
         .onChange(of: app.celebration) { _, new in
@@ -71,6 +50,37 @@ struct CelebrationStamp: View {
             guard let award = app.options.sticker else { return }
             try? await Task.sleep(for: .seconds(3.6))
             app.earn(award, count: app.options.stickerCount)
+        }
+    }
+
+    @ViewBuilder private var stamp: some View {
+        if let shown {
+            VStack(spacing: 14) {
+                sticker(shown)
+                VStack(spacing: 4) {
+                    Text(shown.award.name)
+                        .font(.system(size: 22, weight: .bold))
+                    Text(shown.award.line(count: shown.count))
+                        .font(.system(size: 15, weight: .semibold))
+                        .opacity(0.92)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 320)
+                    if shown.isNew {
+                        Text("Added to your stickers")
+                            .font(.system(size: 13, weight: .medium))
+                            .opacity(0.8)
+                            .padding(.top, 2)
+                    }
+                }
+                .foregroundStyle(LBColor.text)
+                .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
+                .padding(.horizontal, ClipPage.railWidth)
+                .opacity(landed ? 1 : 0)
+                .offset(y: landed || reduceMotion ? 0 : 8)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Sticker: \(shown.award.name). \(shown.award.line(count: shown.count))")
+            .accessibilityIdentifier("sticker-\(shown.award.rawValue)")
         }
     }
 

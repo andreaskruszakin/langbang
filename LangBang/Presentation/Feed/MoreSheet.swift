@@ -35,7 +35,7 @@ struct MoreSheet: View {
     private var options: some View {
         VStack(spacing: 8) {
             Toggle(isOn: Binding(get: { app.handsFree }, set: { model.setHandsFree($0) })) {
-                MoreLabel(icon: .auto, title: "Hands-free", detail: "Bangs play once and the next one comes by itself")
+                MoreLabel(icon: .auto, title: "Hands-free", detail: "Each bang plays twice, then the next one comes by itself")
             }
             .tint(LBColor.paperInk)
             .padding(.horizontal, 14)

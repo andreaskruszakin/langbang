@@ -65,8 +65,19 @@ final class FeedViewModel {
     var dictionary: DictionarySelection? {
         didSet { syncPlayback() }
     }
-    /// "Too fast. That one didn't count." over the feed, cleared by the view after it shows.
-    var notice: String?
+    /// A short line over the feed ("Too fast. That one didn't count."), cleared by the view once it
+    /// shows.
+    var notice: Notice?
+
+    struct Notice: Equatable {
+        let title: String
+        var detail: String?
+        var seconds = 1.6
+    }
+
+    /// With hands-free on, each bang plays this many times before the next one comes, so a learner
+    /// hears every line twice.
+    static let handsFreePlays = 2
     /// The feed is on screen. Behind another tab or a sheet, nothing plays, and the page in front
     /// counts as viewed (and a card collects its word) only once the feed shows.
     var isVisible = true {
@@ -166,6 +177,7 @@ final class FeedViewModel {
         let player = ClipPlayer(url: url, muted: app.options.muted)
         player.onFinish = { [weak self] in self?.clipFinished(page.id) }
         if let clip = page.clip {
+            player.plays = Self.handsFreePlays
             player.onMark = { [weak self] in self?.count(clip, pageID: page.id) }
         }
         players[page.id] = player
@@ -230,7 +242,16 @@ final class FeedViewModel {
             player.restart(repeats: false)
             return
         }
+        playClip(player)
+    }
+
+    /// A clip page starts playing. The first time ever, with hands-free on, the feed says how it
+    /// works and how to turn it off.
+    private func playClip(_ player: ClipPlayer) {
         player.restart(slow: app.slowByDefault, repeats: !app.handsFree)
+        guard app.handsFree, !app.heardHandsFree else { return }
+        app.markHeardHandsFree()
+        notice = Notice(title: "Hands-free is on", detail: "Each bang plays twice, then the next one comes. Double-tap the screen or use More to turn it off.", seconds: 5)
     }
 
     /// Logs the page in front as viewed, once per visit and only while the feed shows: that is
@@ -283,7 +304,7 @@ final class FeedViewModel {
             app.countClip(clip)
             return
         }
-        notice = "Too fast. That one didn't count."
+        notice = Notice(title: "Too fast. That one didn't count.")
         app.events.log(.tooFast(clip: clip.id))
         guard !round.requeued.contains(clip.id), let tests = pages.lastIndex(where: { $0.kind == .tests }),
               let active = activeIndex, active < tests else { return }
@@ -311,7 +332,7 @@ final class FeedViewModel {
         if let next = round.cardsLeft.first {
             showCard(next, in: opening, player)
         } else {
-            player.restart(slow: app.slowByDefault, repeats: !app.handsFree)
+            playClip(player)
         }
     }
 
@@ -458,6 +479,15 @@ final class FeedViewModel {
         app.events.log(.handsFree(on))
         // The clip on screen follows the switch from its next end.
         if let activeID, activePage?.clip != nil { players[activeID]?.repeats = !on }
+    }
+
+    /// A double tap on a bang turns hands-free over and says which way it went.
+    func toggleHandsFree() {
+        let on = !app.handsFree
+        setHandsFree(on)
+        app.markHeardHandsFree()
+        notice = Notice(title: on ? "Hands-free on" : "Hands-free off",
+                        detail: on ? "Each bang plays twice, then the next one comes." : "Bangs repeat until you swipe.")
     }
 
     func logShare(_ clip: Clip) { app.events.log(.share(clip: clip.id)) }

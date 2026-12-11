@@ -158,7 +158,7 @@ struct YourWordsView: View {
         .padding(.top, 16)
     }
 
-    /// A card dealt up large over the blurred grid: it rises, sways and turns on a tap. "Open the
+    /// A card dealt up large over the blurred grid: it rises, says itself, sways and turns on a tap. "Open the
     /// dictionary" goes to the word in its clip; a tap anywhere else puts it back.
     private func openCard(_ entry: CollectedWord) -> some View {
         ZStack {
@@ -212,11 +212,15 @@ struct YourWordsView: View {
         return legendary == 0 ? collected : "\(collected) \(legendary) Legendary."
     }
 
+    /// The card rises and says itself, the word in Japanese and then its meaning, the way a new-word
+    /// card does in the feed.
     private func open(_ entry: CollectedWord) {
         withAnimation(still ? .easeOut(duration: 0.2) : LBMotion.backdrop) { opened = entry }
+        WordVoice.shared.say(entry.word.reading, meaning: entry.word.shortMeaning)
     }
 
     private func close() {
+        WordVoice.shared.stop()
         CardHaptic.tick.play()
         withAnimation(still ? .easeOut(duration: 0.2) : LBMotion.backdrop) { opened = nil }
     }

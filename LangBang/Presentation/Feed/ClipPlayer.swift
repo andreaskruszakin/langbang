@@ -1,8 +1,8 @@
 import AVFoundation
 import Observation
 
-/// Plays one clip: over and over until the learner swipes on, or once with hands-free on, then tells
-/// the feed. Publishes the playhead so subtitles can light the spoken word, remembers how far the
+/// Plays one clip: over and over until the learner swipes on, or `plays` times with hands-free on,
+/// then tells the feed. Publishes the playhead so subtitles can light the spoken word, remembers how far the
 /// learner got (for the 80% rule).
 @Observable
 final class ClipPlayer {
@@ -24,6 +24,9 @@ final class ClipPlayer {
     @ObservationIgnored var onFinish: (() -> Void)?
     /// Starts the clip over at its end instead of stopping. The feed sets it from hands-free.
     @ObservationIgnored var repeats = true
+    /// How many times the clip plays before it stops and tells the feed, when `repeats` is off.
+    @ObservationIgnored var plays = 1
+    @ObservationIgnored private var playsLeft = 1
     /// Called once, the first time the playhead passes `markShare` of the clip's length, so a clip
     /// that keeps repeating counts as watched the moment it has earned it.
     @ObservationIgnored var onMark: (() -> Void)?
@@ -83,6 +86,7 @@ final class ClipPlayer {
     /// on by itself.
     func restart(slow: Bool = false, repeats: Bool = true) {
         self.repeats = repeats
+        playsLeft = plays
         marked = false
         isSlow = slow
         time = 0
@@ -136,7 +140,8 @@ final class ClipPlayer {
         isSlow = false
         if time <= furthest + 0.5 { furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest) }
         checkMark()
-        if repeats {
+        if repeats || playsLeft > 1 {
+            playsLeft -= 1
             player.seek(to: .zero)
             time = 0
             play()

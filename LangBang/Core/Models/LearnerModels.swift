@@ -264,6 +264,8 @@ struct Preferences: Codable, Equatable {
     /// until the learner turns it off; with it off a bang repeats until a swipe. A value saved under
     /// this key wins; the first build's `autoplay` key is left unread.
     var handsFree = true
+    /// The feed said once, on the first bang, how hands-free works and how to turn it off.
+    var heardHandsFree = false
 }
 
 extension Preferences {
@@ -277,6 +279,7 @@ extension Preferences {
         slowByDefault = try values.decodeIfPresent(Bool.self, forKey: .slowByDefault) ?? slowByDefault
         haptics = try values.decodeIfPresent(Bool.self, forKey: .haptics) ?? haptics
         handsFree = try values.decodeIfPresent(Bool.self, forKey: .handsFree) ?? handsFree
+        heardHandsFree = try values.decodeIfPresent(Bool.self, forKey: .heardHandsFree) ?? heardHandsFree
     }
 }
 

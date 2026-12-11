@@ -142,6 +142,8 @@ final class AppModel {
     var slowByDefault: Bool { state.preferences.slowByDefault }
     var handsFree: Bool { state.preferences.handsFree }
     func setHandsFree(_ on: Bool) { state.preferences.handsFree = on }
+    var heardHandsFree: Bool { state.preferences.heardHandsFree }
+    func markHeardHandsFree() { state.preferences.heardHandsFree = true }
 
     func setLanguage(_ id: String) { state.language = id }
     func setLevel(_ level: Level) { state.level = level }

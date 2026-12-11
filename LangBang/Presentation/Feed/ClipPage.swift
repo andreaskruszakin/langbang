@@ -37,9 +37,12 @@ struct ClipPage: View {
                     ClipScrim().allowsHitTesting(false)
                 }
 
+                // A tap pauses or plays at once. A double tap turns hands-free over: its two taps
+                // already paused and played again, so the clip keeps going.
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture { player?.togglePlay() }
+                    .simultaneousGesture(TapGesture(count: 2).onEnded { model.toggleHandsFree() })
                     .accessibilityHidden(true)
 
                 if let player, player.userPaused, isActive, model.card == nil {
@@ -48,6 +51,7 @@ struct ClipPage: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .allowsHitTesting(false)
                         .transition(.opacity)
+                        .accessibilityIdentifier("clip-paused")
                 }
 
                 if model.card == nil || !isActive {

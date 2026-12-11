@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Ready: two red card backs with the real mark, the top one tilted, and the plan read back under
-/// them. A light sweeps once across the top card as it arrives. The last button (`ReadyButton`)
-/// turns the top card over to the first word's small card, which grows to 110%, and Bang says what
+/// them. A light sweeps once across the top card as it arrives. A tap on the card or the last
+/// button (`ReadyButton`) turns the top card over to the first word's small card, which grows to 110%, and Bang says what
 /// the word means. "Start watching" then opens the feed on that word's new-word card. Under Reduce
 /// Motion the card cross-fades and the light stays off.
 struct ReadyStep: View {
@@ -59,9 +59,14 @@ struct ReadyStep: View {
             let frame = proxy.frame(in: .named(OnboardingSpace.name))
             return CGPoint(x: frame.midX, y: frame.midY)
         } action: { flow.readyCard = $0 }
+        // The card turns over under a tap too, the way a card on a table would.
+        .contentShape(Rectangle())
+        .onTapGesture { flow.turnCard(charged: 0.4) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(!flow.flipped ? "Your first word, face down"
                             : firstWord.map { "\($0.word.written), \($0.word.shortMeaning)" } ?? "")
+        .accessibilityAddTraits(flow.flipped ? [] : .isButton)
+        .accessibilityIdentifier("ready-card")
     }
 
     private var plan: some View {
@@ -167,12 +172,8 @@ struct ReadyButton: View {
     /// The card turns; `charge` (0...1) sets how many small bangs fly.
     private func turn(after charged: Double) {
         guard !flow.flipped else { return }
-        Haptics.stopRise()
-        OnboardHaptic.thud.play()
-        flow.trembling = false
         withAnimation(.easeOut(duration: 0.15)) { charge = 0 }
-        flow.burst(at: flow.readyCard, pieces: 16 + Int((34 * charged).rounded()))
-        flow.flipped = true
+        flow.turnCard(charged: charged)
     }
 
     private func start() {

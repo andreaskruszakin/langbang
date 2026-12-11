@@ -122,13 +122,20 @@ final class OnboardingFlow {
                 if liveTopics.contains(topic), !list.contains(topic) { list.append(topic) }
             }.prefix(2))
         }
-        move(to: Step(rawValue: step.rawValue + 1))
+        move(to: step == .level && skipsCheck ? .why : Step(rawValue: step.rawValue + 1))
     }
 
+    /// A learner who says "We just met" knows no words yet, so the word check is skipped.
+    var skipsCheck: Bool { levelChoice == .justMet }
+
     /// Back one step. From Result it goes to Daily: Building moves on by itself, so landing on it
-    /// would push the learner forward again.
+    /// would push the learner forward again. From Why it skips the check the learner never saw.
     func back() {
-        move(to: step == .result ? .daily : Step(rawValue: step.rawValue - 1))
+        switch step {
+        case .result: move(to: .daily)
+        case .why where skipsCheck: move(to: .level)
+        default: move(to: Step(rawValue: step.rawValue - 1))
+        }
     }
 
     /// Moves on after `delay`, unless something else moves first.
@@ -160,6 +167,17 @@ final class OnboardingFlow {
     func toggleTopic(_ id: String) -> Bool {
         topics = TopicList.toggling(id, in: topics)
         return topics.contains(id)
+    }
+
+    /// Ready's top card turns over to the first word, from the last button or a tap on the card.
+    /// `charged` (0...1) sets how many small bangs fly.
+    func turnCard(charged: Double) {
+        guard !flipped else { return }
+        Haptics.stopRise()
+        OnboardHaptic.thud.play()
+        trembling = false
+        burst(at: readyCard, pieces: 16 + Int((34 * charged).rounded()))
+        flipped = true
     }
 
     // MARK: Bang

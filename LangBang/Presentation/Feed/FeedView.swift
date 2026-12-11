@@ -336,19 +336,31 @@ private struct LevelPill: View {
 /// One short line over the feed, such as "Too fast. That one didn't count."
 private struct NoticeView: View {
     let model: FeedViewModel
-    @State private var shown: String?
+    @State private var shown: FeedViewModel.Notice?
+    @State private var count = 0
 
     var body: some View {
         ZStack {
             if let shown {
-                Text(shown)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(LBColor.text)
-                    .padding(.horizontal, 16)
-                    .frame(height: 40)
-                    .background(LBColor.pill, in: Capsule())
-                    .transition(.asymmetric(insertion: .scale(scale: 0.94).combined(with: .opacity), removal: .opacity))
-                    .accessibilityIdentifier("notice")
+                VStack(spacing: 3) {
+                    Text(shown.title)
+                        .font(.system(size: 15, weight: .semibold))
+                    if let detail = shown.detail {
+                        Text(detail)
+                            .font(.system(size: 14))
+                            .foregroundStyle(LBColor.textMuted)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .foregroundStyle(LBColor.text)
+                .padding(.horizontal, 16)
+                .padding(.vertical, shown.detail == nil ? 10 : 12)
+                .frame(maxWidth: 320)
+                .background(LBColor.pill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .transition(.asymmetric(insertion: .scale(scale: 0.94).combined(with: .opacity), removal: .opacity))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("notice")
             }
         }
         .padding(.top, 88)
@@ -358,8 +370,12 @@ private struct NoticeView: View {
             guard let notice else { return }
             withAnimation(LBMotion.pop) { shown = notice }
             model.notice = nil
+            count += 1
+            let mine = count
             Task {
-                try? await Task.sleep(for: .seconds(1.6))
+                try? await Task.sleep(for: .seconds(notice.seconds))
+                // A newer notice keeps its own time on screen.
+                guard mine == count else { return }
                 withAnimation(LBMotion.leave) { shown = nil }
             }
         }
