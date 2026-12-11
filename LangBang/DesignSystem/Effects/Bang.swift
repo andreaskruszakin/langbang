@@ -47,6 +47,9 @@ enum Haptics {
     /// A crisp tick: a word tapped.
     static func tap() { play([.tap(0, 0.5, 0.7)]) }
 
+    /// EXP landing in the level pill: a light, sharp double tick, smaller than any reward.
+    static func exp() { play([.tap(0, 0.4, 0.9), .tap(0.06, 0.25, 0.9)]) }
+
     /// A new word lands: one hard hit, a short low rumble under it, and a light rebound.
     static func bang() {
         play([.tap(0, 1.0, 0.9), .rumble(0, 0.6, 0.1, 0.08), .tap(0.14, 0.3, 0.5)])

@@ -22,7 +22,10 @@ struct LangBangApp: App {
                 .modifier(CardsStillFromSystem())
                 .environment(app)
                 .preferredColorScheme(.dark)
-                .task { await CardFinish.warmUp() }
+                .task {
+                    await TalkBang.warmUp()
+                    await CardFinish.warmUp()
+                }
         }
     }
 }

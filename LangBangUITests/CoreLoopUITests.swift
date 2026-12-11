@@ -92,6 +92,33 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertGreaterThan(seen.frame.minY, level.frame.maxY, "The counter is not under the level")
     }
 
+    /// EXP arrives at the level pill: a "+10 EXP" chip beside it, centred on it, clear of the
+    /// topic chip with two topics picked, and the level's EXP up by ten once the chip has gone in.
+    /// LANGBANG_STILLS, when set, gets a still of the chip out.
+    func testExpArrivesBesideTheLevelPill() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food,anime", "-jump", "clip"]
+        app.launch()
+        let chip = app.descendants(matching: .any)["exp-pop"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 30), "No EXP chip")
+        // The chip is out for under a second, so read it before anything else.
+        let label = chip.label
+        let frame = chip.frame
+        let level = app.buttons["level-pill"]
+        let topic = app.buttons["topic-chip"]
+        XCTAssertEqual(label, "Plus 10 EXP")
+        XCTAssertLessThanOrEqual(frame.maxX, level.frame.minX, "The chip covers the level pill")
+        XCTAssertEqual(frame.midY, level.frame.midY, accuracy: 2, "The chip isn't level with the pill")
+        XCTAssertFalse(frame.intersects(topic.frame), "The chip covers the topic chip")
+        if let folder = ProcessInfo.processInfo.environment["LANGBANG_STILLS"] {
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent("exp-chip.png"))
+        }
+        let landed = NSPredicate(format: "label ENDSWITH ', 10 EXP'")
+        expectation(for: landed, evaluatedWith: level)
+        waitForExpectations(timeout: 3)
+    }
+
     func testSubtitleModesFromMore() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "2.05"]

@@ -37,6 +37,27 @@ final class Conversation {
     private var socket: URLSessionWebSocketTask?
     private let audio = ConversationAudio()
     private var pendingChunks = 0
+    @ObservationIgnored private var interruptions: NSObjectProtocol?
+
+    init() {
+        // A phone call or Siri takes the audio away mid-call: end the call cleanly, rather than
+        // leave Bang on "Your turn" with a mic that no longer hears anything.
+        interruptions = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+            MainActor.assumeIsolated {
+                guard let self, self.isLive else { return }
+                self.stop()
+                self.phase = .failed("The call was cut off. Try again.")
+            }
+        }
+    }
+
+    deinit {
+        if let interruptions { NotificationCenter.default.removeObserver(interruptions) }
+    }
 
     /// Opens the session. The three variables fill the agent prompt's placeholders.
     func start(level: String, savedWords: String, firstLine: String) async {
@@ -67,15 +88,23 @@ final class Conversation {
                 onMic: { chunk, loudness in
                     Task { @MainActor in owner.value?.micChunk(chunk, loudness: loudness) }
                 },
-                onPlayed: {
-                    Task { @MainActor in owner.value?.chunkPlayed() }
+                onPlayed: { generation in
+                    Task { @MainActor in owner.value?.chunkPlayed(generation) }
                 })
         } catch {
             stop()
-            phase = .failed("The microphone would not start.")
+            phase = .failed("The microphone would not start. Check that no other app is using it, then try again.")
             return
         }
         receive()
+        // A call that never connects would sit on "Calling Bang" for good.
+        let attempt = socket
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(12))
+            guard let self = owner.value, self.socket === attempt, self.phase == .connecting else { return }
+            self.stop()
+            self.phase = .failed("Bang didn't pick up. Check your connection and try again.")
+        }
     }
 
     func stop() {
@@ -104,7 +133,10 @@ final class Conversation {
         if phase == .listening { level = smoothed(loudness) }
     }
 
-    private func chunkPlayed() {
+    /// A chunk finished playing. Chunks dropped by an interruption report too, from an older
+    /// generation, and don't count, or Bang would go quiet in the middle of his next line.
+    private func chunkPlayed(_ generation: Int) {
+        guard generation == audio.generation else { return }
         pendingChunks = max(0, pendingChunks - 1)
         if pendingChunks == 0, phase == .speaking { phase = .listening }
     }
@@ -121,10 +153,11 @@ final class Conversation {
                 case .success:
                     self.receive()
                 case .failure:
-                    if self.isLive {
-                        self.stop()
-                        self.phase = .failed("The line dropped. Try again.")
-                    }
+                    guard self.isLive else { return }
+                    // The agent ends a call by closing the socket normally: back to the start.
+                    let hungUp = self.socket?.closeCode == .normalClosure
+                    self.stop()
+                    if !hungUp { self.phase = .failed("The line dropped. Try again.") }
                 }
             }
         }
@@ -204,7 +237,10 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
     private let wire = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: true)!
     private let playback = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
 
-    private var onPlayed: (@Sendable () -> Void)?
+    private var onPlayed: (@Sendable (Int) -> Void)?
+    /// Goes up on every interruption, so a chunk the interruption dropped can be told apart from
+    /// one that played out. Main actor only.
+    private(set) var generation = 0
     /// Where the audio scheduled so far ends, in seconds on the player's clock. Main actor only.
     private var queuedUntil: TimeInterval = 0
     /// The last loudness step, so the envelope carries across chunk boundaries.
@@ -226,46 +262,64 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
         return wallStart.map { Date.now.timeIntervalSince($0) }
     }
 
-    func start(onMic: @escaping @Sendable (Data, Double) -> Void, onPlayed: @escaping @Sendable () -> Void) throws {
+    /// The mic's callback for the call in progress; nil between calls.
+    private var onMic: (@Sendable (Data, Double) -> Void)?
+    private var configChanges: NSObjectProtocol?
+
+    /// Starts the mic and the player for one call. Safe to call again after `stop()`.
+    func start(onMic: @escaping @Sendable (Data, Double) -> Void, onPlayed: @escaping @Sendable (Int) -> Void) throws {
         self.onPlayed = onPlayed
+        self.onMic = onMic
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
         try session.setActive(true)
-
-        let input = engine.inputNode
         // Echo cancellation keeps Bang from hearing itself through the speaker. The simulator can refuse it.
-        try? input.setVoiceProcessingEnabled(true)
+        try? engine.inputNode.setVoiceProcessingEnabled(true)
+        // A node attaches to an engine once.
+        if player.engine == nil { engine.attach(player) }
+        try run()
+        // AirPods connecting, a headset pulled out or voice processing settling all change the
+        // route mid-call, and the engine stops itself when they do. Start it again on the new
+        // route, or the call goes quiet while the screen still says "Your turn".
+        configChanges = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.onMic != nil else { return }
+                self.engine.inputNode.removeTap(onBus: 0)
+                try? self.run()
+            }
+        }
+    }
 
-        engine.attach(player)
+    /// Connects the player, puts the tap on the mic and starts the engine.
+    ///
+    /// The tap takes whatever format the input hands it (`format: nil`): a format read ahead of
+    /// time can differ from the one the tap gets once voice processing is on, or with a Bluetooth
+    /// headset or several mic channels, and AVAudioEngine throws on the mismatch, which ended the
+    /// app. Each buffer's first channel goes to a converter made for its rate, then out as 16 kHz PCM16.
+    private func run() throws {
+        guard let onMic else { return }
+        let input = engine.inputNode
+        let hardware = input.inputFormat(forBus: 0)
+        guard hardware.sampleRate > 0, hardware.channelCount > 0 else { throw CocoaError(.featureUnsupported) }
         engine.connect(player, to: engine.mainMixerNode, format: playback)
 
-        let micFormat = input.outputFormat(forBus: 0)
-        guard let converter = AVAudioConverter(from: micFormat, to: wire) else {
-            throw CocoaError(.featureUnsupported)
-        }
-        let wire = self.wire
-        input.installTap(onBus: 0, bufferSize: 1600, format: micFormat) { buffer, _ in
-            let ratio = wire.sampleRate / micFormat.sampleRate
-            let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
-            guard let out = AVAudioPCMBuffer(pcmFormat: wire, frameCapacity: capacity) else { return }
-            var fed = false
-            converter.convert(to: out, error: nil) { _, status in
-                if fed {
-                    status.pointee = .noDataNow
-                    return nil
-                }
-                fed = true
-                status.pointee = .haveData
-                return buffer
+        let mic = MicConverter(wire: wire)
+        input.installTap(onBus: 0, bufferSize: 1600, format: nil) { buffer, _ in
+            guard let data = mic.convert(buffer) else { return }
+            data.withUnsafeBytes { raw in
+                onMic(data, Self.loudness(raw.bindMemory(to: Int16.self)))
             }
-            guard out.frameLength > 0, let samples = out.int16ChannelData?[0] else { return }
-            let count = Int(out.frameLength)
-            let data = Data(bytes: samples, count: count * 2)
-            onMic(data, Self.loudness(UnsafeBufferPointer(start: samples, count: count)))
         }
 
         engine.prepare()
-        try engine.start()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            throw error
+        }
         player.play()
     }
 
@@ -297,13 +351,18 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
                 levels.append(lastLevel)
             }
         }
-        player.scheduleBuffer(buffer) { [weak self] in self?.onPlayed?() }
+        let generation = self.generation
+        // Played back, not consumed: the player takes a buffer well before it leaves the speaker.
+        player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            self?.onPlayed?(generation)
+        }
         queuedUntil = startsAt + Double(frames) / Self.sampleRate
         return (startsAt, levels)
     }
 
     /// The learner talked over Bang: drop what is queued. Stopping the player resets its clock.
     func interrupt() {
+        generation += 1
         player.stop()
         player.play()
         queuedUntil = 0
@@ -312,6 +371,9 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
     }
 
     func stop() {
+        if let configChanges { NotificationCenter.default.removeObserver(configChanges) }
+        configChanges = nil
+        onMic = nil
         engine.inputNode.removeTap(onBus: 0)
         player.stop()
         engine.stop()
@@ -319,7 +381,12 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
         queuedUntil = 0
         lastLevel = 0
         wallStart = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        generation += 1
+        // Back to the feed's playback setup, or clips would play through the call's voice-chat
+        // route, quieter and ducked, after a talk.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? session.setCategory(.playback, mode: .moviePlayback)
     }
 
     /// The agent's voice arrives about three times quieter than the mic hears the learner (an RMS
@@ -337,5 +404,50 @@ nonisolated final class ConversationAudio: @unchecked Sendable {
         }
         let rms = (sum / Double(samples.count)).squareRoot()
         return min(1, rms * gain)
+    }
+}
+
+/// Turns mic buffers into the agent's 16 kHz mono PCM16. Lives on the audio thread: the tap calls
+/// it one buffer at a time, and it rebuilds its converter only if the mic's rate changes (a
+/// headset plugged in mid-call).
+nonisolated private final class MicConverter: @unchecked Sendable {
+    private let wire: AVAudioFormat
+    private var mono: AVAudioFormat?
+    private var converter: AVAudioConverter?
+
+    init(wire: AVAudioFormat) {
+        self.wire = wire
+    }
+
+    func convert(_ buffer: AVAudioPCMBuffer) -> Data? {
+        let frames = Int(buffer.frameLength)
+        guard frames > 0, let channels = buffer.floatChannelData else { return nil }
+        let rate = buffer.format.sampleRate
+        if mono?.sampleRate != rate {
+            mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)
+            converter = mono.flatMap { AVAudioConverter(from: $0, to: wire) }
+        }
+        guard let mono, let converter,
+              let first = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: AVAudioFrameCount(frames)),
+              let target = first.floatChannelData?[0] else { return nil }
+        first.frameLength = AVAudioFrameCount(frames)
+        // The first channel only. Interleaved buffers keep every channel in one run.
+        let stride = buffer.format.isInterleaved ? Int(buffer.format.channelCount) : 1
+        for i in 0..<frames { target[i] = channels[0][i * stride] }
+
+        let capacity = AVAudioFrameCount(Double(frames) * wire.sampleRate / rate) + 32
+        guard let out = AVAudioPCMBuffer(pcmFormat: wire, frameCapacity: capacity) else { return nil }
+        var fed = false
+        converter.convert(to: out, error: nil) { _, status in
+            if fed {
+                status.pointee = .noDataNow
+                return nil
+            }
+            fed = true
+            status.pointee = .haveData
+            return first
+        }
+        guard out.frameLength > 0, let samples = out.int16ChannelData?[0] else { return nil }
+        return Data(bytes: samples, count: Int(out.frameLength) * 2)
     }
 }

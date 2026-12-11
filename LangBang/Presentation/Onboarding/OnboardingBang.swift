@@ -125,6 +125,10 @@ private struct BangCharacter: View {
     let bobbing: Bool
     let still: Bool
     @State private var started: Date?
+    /// True for the 0.6 seconds a move plays. Flipped back by a timer: the timeline only rebuilds
+    /// when state changes, so a clock check alone left Bang at full frame rate for good.
+    @State private var moving = false
+    @State private var settle: Task<Void, Never>?
 
     var body: some View {
         TimelineView(.animation(minimumInterval: playing ? nil : 1.0 / 30, paused: still)) { context in
@@ -152,14 +156,19 @@ private struct BangCharacter: View {
         .onChange(of: cue) { _, _ in
             guard !still else { return }
             started = .now
+            moving = true
+            settle?.cancel()
+            settle = Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { return }
+                moving = false
+            }
         }
+        .onDisappear { settle?.cancel() }
     }
 
     /// Full frame rate while a move plays; the bob is slow enough for 30.
-    private var playing: Bool {
-        guard let started else { return spinning }
-        return spinning || Date.now.timeIntervalSince(started) < 0.6
-    }
+    private var playing: Bool { spinning || moving }
 }
 
 /// One frame of a move: offsets in the mock's points, scale, turn in degrees, and how far apart

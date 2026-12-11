@@ -258,3 +258,14 @@ private struct SeededRandom {
         range.lowerBound + Int(next() * Double(range.count)) % range.count
     }
 }
+
+extension TalkBang {
+    /// Compiles the glass shader while the opening plays, so Hello's first frame and Talk's don't
+    /// wait on Metal building it.
+    static func warmUp() async {
+        let zero = Shader.Argument.float(0)
+        let shader = ShaderLibrary.talkBang(.float2(1, 1), zero, zero, zero, zero, zero, zero, .float2(0, 0), zero, zero,
+                                            zero, .float2(0, 0), zero)
+        try? await shader.compile(as: .layerEffect)
+    }
+}

@@ -436,7 +436,12 @@ struct DayStartBanner: View {
         .onChange(of: app.dayStart) { _, start in
             guard let start else { return }
             app.dayStart = nil
-            if app.stageTaken { waiting = start } else { show(start) }
+            if app.stageTaken {
+                waiting = start
+                app.bannerWaiting = true
+            } else {
+                show(start)
+            }
         }
         .onChange(of: app.stageTaken) { _, taken in
             guard !taken, let start = waiting else { return }
@@ -446,6 +451,8 @@ struct DayStartBanner: View {
     }
 
     private func show(_ start: AppModel.DayStart) {
+        app.bannerUp = true
+        app.bannerWaiting = false
         stamped = 0
         withAnimation(LBMotion.arrive) { shown = start }
         Task {
@@ -454,6 +461,8 @@ struct DayStartBanner: View {
             Haptics.streak()
             try? await Task.sleep(for: .milliseconds(2600))
             withAnimation(LBMotion.leave) { shown = nil }
+            try? await Task.sleep(for: .milliseconds(200))
+            app.bannerUp = false
         }
     }
 }

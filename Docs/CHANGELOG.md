@@ -1,5 +1,52 @@
 # Changelog
 
+## 11-12-2026, Talk stops crashing, EXP lands at the level pill, and Hello speaks ten languages
+
+Andreas asked for the TestFlight build: the first screen should show more languages than Japanese,
+with a soft paper glow behind Bang; EXP should arrive at the level pill with more feel and not in
+front of the clip; the five-in-a-row sticker shouldn't land on top of other things; Talk "doesn't
+necessarily work"; and Gemini should check the app for glitches and slow spots.
+
+- Talk (`Conversation.swift`). Starting a call ended the app when the mic's format differed from the
+  one read before the tap went on: a 16-channel input did it on the Mac's test account, and a
+  Bluetooth headset or voice processing settling can do it on a phone. The tap now takes whatever the
+  mic hands it (`installTap(format: nil)`) and `MicConverter` turns its first channel into 16 kHz
+  PCM16. The engine restarts on `AVAudioEngineConfigurationChange` (AirPods connecting mid-call
+  stopped it silently), an interruption ends the call with a line saying so, a call that doesn't
+  connect in 12 seconds says so, the agent hanging up returns to the start instead of "The line
+  dropped", Bang's "talking" state ends when his audio is heard (`.dataPlayedBack`) and chunks an
+  interruption dropped no longer count. Ending a call puts the audio session back to playback, so
+  clips no longer play through the call's voice-chat route afterwards. `TalkCharacter` redraws
+  Bang on each mic level instead of the whole Talk screen.
+- `TalkLive.testBangAnswersASecondCall` calls Bang twice in one session. The live tests need the
+  logged-in Mac session: the test account's simulator has no audio device.
+- EXP (`FeedView.swift`, `LevelPill`). "+10 EXP" was a line of red text that rose and faded beside the
+  pill. Now a red chip slides out from behind the pill, counts up, holds, and slides back in; the pill
+  bumps, its ring flashes red and fills, a few sparks fly off it and the phone ticks
+  (`Haptics.exp()`); a level up throws a bigger burst and plays `levelTop`. EXP that arrives while a
+  chip is out adds to it, and the chip waits while the day banner covers the top bar.
+  `CoreLoopUITests.testExpArrivesBesideTheLevelPill` checks it sits beside the pill, level with it
+  and clear of the topic chip.
+- Stickers (`Celebration.swift`). They queue and land one at a time, only while nothing else has the
+  feed: no card, check or round end, no day banner on screen or waiting to drop in
+  (`AppModel.bannerUp`, `bannerWaiting`), on the Watch tab (`stageTaken`). Before, a second sticker
+  replaced the first mid-landing, and a sticker could land on a new-word card or the round end.
+  Their lines keep clear of the right rail. `ProgressSettingsUITests.testStickerWaitsForTheCard`
+  earns one while the first card is up and fails if it lands before the card leaves.
+- Hello (`HelloStep.swift`). The pills hold short words from the ten catalogue languages instead of
+  Japanese only, and a soft paper glow (`LBOnboard.Place.helloGlow`) sits behind Bang. The words are a
+  constant (they were filtered and sorted from the dictionary on every frame), the pills are laid out
+  once (`PillStrip`, equatable) and only the rows' offsets move, and the timeline runs at 60 a second.
+  The glass shader compiles during the opening (`TalkBang.warmUp()`).
+- From Gemini's audit: the onboarding Bang dropped back to 30 frames a second only if something else
+  redrew it, so it stayed at full rate; a timer flips it back now (`BangCharacter`). A clip page read
+  the player's clock in its body, so 30 ticks a second rebuilt the page; `PlayerClock` limits that to
+  the subtitle and the progress line. Left for later: moving the call's audio and JSON off the main
+  thread, saving progress off the main thread, and the onboarding measurements made inside animations.
+- Measured, app CPU on the simulator over 10 seconds, main then this branch: Hello 22.8% and 23.3%,
+  a playing clip 19.5% and 19.9%, Talk idle 4.3% and 4.3%. The simulator's cost there is rendering and
+  video decoding, which these changes don't touch; the per-frame savings need a phone to show.
+
 ## 10-12-2026, LangBang is ready to go to TestFlight
 
 The Appetize link stops after three minutes on the free plan, so the people reviewing the app could

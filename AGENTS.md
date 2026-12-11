@@ -21,6 +21,10 @@ LangBang is, how to run it and where things are.
 
 ## Traps
 
+- The Mac's test account (`ssh mac-agent`) has no audio device, so in its simulator clips never play
+  and Talk can't call. Builds, stills of still screens and tests that don't play media run there;
+  feed tests, EXP, stickers and `TalkLive` run in the logged-in account (`ssh mac`).
+
 - `ContentLibrary` decodes `words.json` and `clips.json` with `try?`. A field that fails to decode
   empties all content without an error, so run `swift test` after any content change.
 - An `.accessibilityIdentifier` on a container overrides the identifiers inside it. UI tests inside
