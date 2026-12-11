@@ -18,11 +18,30 @@ final class TalkLive: XCTestCase {
         let button = app.buttons["talk-button"]
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         pause(2)
-        button.tap()
+        call(button, hold: 8)
+    }
 
-        let speaking = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'talk-status' AND label == 'Bang is talking'")).firstMatch
+    /// The second call in one session is the one that used to fail: the audio engine was set up
+    /// again on top of the first call's.
+    func testBangAnswersASecondCall() {
+        app.launchArguments = ["-reset", "-topics", "food", "-seedWords", "-talk"]
+        app.launch()
+
+        let button = app.buttons["talk-button"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        pause(2)
+        call(button, hold: 3)
+        call(button, hold: 3)
+        XCTAssertEqual(app.state, .runningForeground, "The app quit on the second call")
+    }
+
+    /// One call: Start talking, Bang answers out loud, End, and the screen is back where it began.
+    private func call(_ button: XCUIElement, hold: TimeInterval) {
+        button.tap()
+        let speaking = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'talk-status' AND label == 'Bang is talking'")).firstMatch
         XCTAssertTrue(speaking.waitForExistence(timeout: 15), "Bang never started talking")
-        pause(8)
+        pause(hold)
         XCTAssertEqual(button.label, "End")
         button.tap()
         XCTAssertTrue(app.staticTexts["Say it out loud"].waitForExistence(timeout: 3))

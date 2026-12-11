@@ -5,6 +5,10 @@ import SwiftUI
 /// and the phone thumps; the daily goal comes down like a stamp and the first round peels on from a
 /// corner. It leaves on its own after a beat. Reduce Motion keeps the sticker and the haptic and
 /// drops the movement. No sound.
+///
+/// Stickers queue and land one at a time, and only on a clip: while a card, a check, the round end
+/// or the day banner has the stage, or the learner is on another tab, they wait. They sit between
+/// the right rail's edges so their lines never run under it.
 struct CelebrationStamp: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,6 +18,8 @@ struct CelebrationStamp: View {
     @State private var shine: CGFloat = 0
     @State private var burst = 0
     @State private var flash = 0
+    @State private var queue: [AppModel.Celebration] = []
+    @State private var playing = false
 
     var body: some View {
         ZStack {
@@ -37,6 +43,7 @@ struct CelebrationStamp: View {
                     }
                     .foregroundStyle(LBColor.text)
                     .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
+                    .padding(.horizontal, ClipPage.railWidth)
                     .opacity(landed ? 1 : 0)
                     .offset(y: landed || reduceMotion ? 0 : 8)
                 }
@@ -52,8 +59,13 @@ struct CelebrationStamp: View {
         .allowsHitTesting(false)
         .onChange(of: app.celebration) { _, new in
             guard let new else { return }
-            Task { await play(new) }
+            Task {
+                if new.delay > .zero { try? await Task.sleep(for: new.delay) }
+                queue.append(new)
+                next()
+            }
         }
+        .onChange(of: free) { _, _ in next() }
         .task {
             // Stills and recordings: land one sticker a few seconds in, after the day banner.
             guard let award = app.options.sticker else { return }
@@ -76,9 +88,24 @@ struct CelebrationStamp: View {
             .bangBurst(trigger: burst, pieces: shown.award.isBig ? 30 : 18, reach: shown.award.isBig ? 220 : 160)
     }
 
+    /// Nothing else has the feed: no card, check or round end, no day banner, on the Watch tab.
+    private var free: Bool { !app.stageTaken && !app.bannerUp && !app.bannerWaiting }
+
+    /// Lands the next waiting sticker, if the stage is free and none is playing.
+    private func next() {
+        guard !playing, free, !queue.isEmpty else { return }
+        let celebration = queue.removeFirst()
+        playing = true
+        Task {
+            await play(celebration)
+            playing = false
+            // A beat between two stickers, so the second reads as its own moment.
+            try? await Task.sleep(for: .milliseconds(250))
+            next()
+        }
+    }
+
     private func play(_ celebration: AppModel.Celebration) async {
-        if celebration.delay > .zero { try? await Task.sleep(for: celebration.delay) }
-        guard app.celebration?.id == celebration.id else { return }
         landed = false
         squash = false
         shine = 0
@@ -98,10 +125,9 @@ struct CelebrationStamp: View {
         }
         if !reduceMotion { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) { shine = 1 } }
         try? await Task.sleep(for: .milliseconds(celebration.award.isBig || celebration.isNew ? 2100 : 1500))
-        guard shown?.id == celebration.id else { return }
         withAnimation(LBMotion.leave) { landed = false }
         try? await Task.sleep(for: .milliseconds(180))
-        if shown?.id == celebration.id { shown = nil }
+        shown = nil
     }
 
     private func haptic(_ award: Award) {

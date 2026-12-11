@@ -59,9 +59,10 @@ final class ProgressSettingsUITests: XCTestCase {
     }
 
     /// A sticker lands over the feed and goes on the shelf; the rest of the shelf stays locked.
+    /// Past the cards, because a sticker waits for a card to finish.
     func testStickerLandsAndGoesOnTheShelf() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-sticker", "threeDays"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-sticker", "threeDays"]
         app.launch()
         let sticker = app.descendants(matching: .any)["sticker-threeDays"].firstMatch
         XCTAssertTrue(sticker.waitForExistence(timeout: 8))
@@ -72,5 +73,23 @@ final class ProgressSettingsUITests: XCTestCase {
         XCTAssertTrue(earned.label.contains("earned"), earned.label)
         let locked = app.descendants(matching: .any)["shelf-sevenDays"].firstMatch
         XCTAssertTrue(locked.label.contains("not earned yet"), locked.label)
+    }
+
+    /// A sticker earned while the first new-word card is up waits for the card, then lands on the clip.
+    func testStickerWaitsForTheCard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-sticker", "fiveInARow"]
+        app.launch()
+        let card = app.descendants(matching: .any)["new-word-card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "No new-word card")
+        let sticker = app.descendants(matching: .any)["sticker-fiveInARow"].firstMatch
+        // The sticker is earned 3.6 seconds in, while the card is still up.
+        var waited = 0.0
+        while card.exists, waited < 30 {
+            XCTAssertFalse(sticker.exists, "The sticker landed on the card")
+            Thread.sleep(forTimeInterval: 0.25)
+            waited += 0.25
+        }
+        XCTAssertTrue(sticker.waitForExistence(timeout: 10), "The sticker never landed after the card")
     }
 }

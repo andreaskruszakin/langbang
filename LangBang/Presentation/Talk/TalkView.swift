@@ -45,21 +45,8 @@ struct TalkView: View {
         .task { await demo?.run() }
     }
 
-    /// Bang, following the call, or the demo when one runs.
-    @ViewBuilder private var character: some View {
-        if let demo {
-            TalkBang(mood: demo.mood, level: demo.level, voice: demo.heardNow)
-        } else {
-            TalkBang(mood: mood(conversation.phase), level: conversation.level, voice: conversation.heardNow)
-        }
-    }
-
-    private func mood(_ phase: Conversation.Phase) -> TalkBang.Mood {
-        switch phase {
-        case .listening: .listening
-        case .speaking: .speaking
-        default: .idle
-        }
+    private var character: some View {
+        TalkCharacter(conversation: conversation, demo: demo)
     }
 
     /// The phase the words describe: the demo's when it runs, so stills read true.
@@ -202,6 +189,29 @@ struct TalkView: View {
             level: app.level.title,
             savedWords: words.isEmpty ? "none yet, use everyday food words" : words,
             firstLine: Self.demoLine)
+    }
+}
+
+/// Bang, following the call, or the demo when one runs. Its own view, so the mic level, which
+/// changes with every chunk the mic hands over, redraws Bang and not the whole screen.
+private struct TalkCharacter: View {
+    let conversation: Conversation
+    let demo: TalkBangDemo?
+
+    var body: some View {
+        if let demo {
+            TalkBang(mood: demo.mood, level: demo.level, voice: demo.heardNow)
+        } else {
+            TalkBang(mood: mood(conversation.phase), level: conversation.level, voice: conversation.heardNow)
+        }
+    }
+
+    private func mood(_ phase: Conversation.Phase) -> TalkBang.Mood {
+        switch phase {
+        case .listening: .listening
+        case .speaking: .speaking
+        default: .idle
+        }
     }
 }
 

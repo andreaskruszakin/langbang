@@ -53,7 +53,14 @@ final class AppModel {
     /// The feed, so the day banner can wait while a card, a check or the round end has the stage
     /// and drop in over the next clip instead.
     @ObservationIgnored weak var feed: FeedViewModel?
-    var stageTaken: Bool { feed?.hidesTabBar ?? false }
+    /// True while something else has the feed: a card, a check or the round end, or the learner is
+    /// on another tab. The day banner and stickers wait for it to clear.
+    var stageTaken: Bool { tab != .watch || (feed?.hidesTabBar ?? false) }
+    /// True while the day banner is on screen. EXP waits for it, because it covers the top bar.
+    var bannerUp = false
+    /// True while the day banner waits for the stage. Stickers wait for this too, so the banner
+    /// drops in first when the stage clears and the two never land on top of each other.
+    var bannerWaiting = false
     /// A sticker landing over the feed. `id` grows so two of the same sticker still fire.
     var celebration: Celebration?
     struct Celebration: Equatable {
@@ -63,7 +70,7 @@ final class AppModel {
         let count: Int?
         /// First time this sticker was earned, so it just went on the shelf.
         let isNew: Bool
-        /// How long to wait before landing, so it doesn't fight the day banner or a closing card.
+        /// How long to wait before it may land. It also waits for the stage and the day banner.
         let delay: Duration
     }
     /// Clips watched since launch; every fifth one lands a sticker.

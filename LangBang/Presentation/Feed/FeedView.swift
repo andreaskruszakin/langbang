@@ -102,8 +102,8 @@ private extension FeedViewModel.Page {
 }
 
 /// The topic chip on the left; on the right the level pill, its ring filling toward the next level,
-/// and under it the "Unique words seen" counter, as the exercise lays them out. "+10 EXP" pops
-/// beside the level pill and fades. The level pill opens Progress, the counter opens Your words.
+/// and under it the "Unique words seen" counter, as the exercise lays them out. EXP arrives at the
+/// level pill (`LevelPill`). The level pill opens Progress, the counter opens Your words.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
     @Environment(\.cardsStill) private var still
@@ -126,34 +126,14 @@ private struct FeedTopBar: View {
             .accessibilityLabel("Topics: \(topicTitle)")
             .accessibilityIdentifier("topic-chip")
 
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 6) {
-                level
+                LevelPill(onProgress: onProgress)
                 wordsSeen
             }
         }
-        .animation(LBMotion.arrive, value: app.exp)
         .padding(.horizontal, DSSpacing.screenPadding)
         .padding(.top, 4)
-    }
-
-    private var level: some View {
-        Button(action: onProgress) {
-            HStack(spacing: 6) {
-                LevelRing(progress: app.expProgress)
-                Text("Level \(app.expLevel)")
-                    .contentTransition(.numericText())
-            }
-            .topBarPill()
-        }
-        .buttonStyle(PressStyle())
-        .fixedSize()
-        .accessibilityLabel("Level \(app.expLevel), \(app.exp) EXP")
-        .accessibilityIdentifier("level-pill")
-        // Outside the button's own element, so VoiceOver and the UI tests can read the pop.
-        .overlay(alignment: .leading) {
-            ExpPop().alignmentGuide(.leading) { $0[.trailing] + 8 }
-        }
     }
 
     private var wordsSeen: some View {
@@ -205,13 +185,15 @@ private extension View {
 /// The ring in the level pill: how far the learner is toward the next level.
 struct LevelRing: View {
     let progress: Double
+    /// Red for a beat as EXP lands in it.
+    var lit = false
 
     var body: some View {
         ZStack {
             Circle().stroke(LBColor.text.opacity(0.28), lineWidth: 2.6)
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(LBColor.text, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                .stroke(lit ? LBColor.accentText : LBColor.text, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(LBMotion.arrive, value: progress)
         }
@@ -219,38 +201,135 @@ struct LevelRing: View {
     }
 }
 
-/// "+10 EXP" beside the level pill: rises a little and fades over about a second.
-private struct ExpPop: View {
+/// The level pill, and EXP arriving in it. A red "+10 EXP" chip slides out from behind the pill and
+/// counts up, holds a beat, then slides back in; the pill takes it with a small bump, its ring
+/// flashes red and fills, a few sparks fly off it and the phone ticks. A level up throws a bigger
+/// burst and the level number rolls over. EXP that arrives while a chip is out adds to it, so a
+/// right answer and the round's +50 read as one +70 instead of two labels on top of each other.
+/// Everything happens at the pill, off the clip. Reduce Motion fades the chip in and out and
+/// keeps the ring and the haptic.
+private struct LevelPill: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown: AppModel.ExpGain?
-    @State private var risen = false
+    let onProgress: () -> Void
+    /// The EXP the pill shows. It catches up with the learner's real EXP as the chip lands, so the
+    /// ring fills when the points arrive and not before. Nil means "show the real EXP".
+    @State private var shownExp: Int?
+    /// EXP on the chip that hasn't landed yet, and the number the chip shows on its way up to it.
+    @State private var pending = 0
+    @State private var counted = 0
+    @State private var out = false
+    @State private var lit = false
+    @State private var hits = 0
+    @State private var sparks = 0
+    @State private var levelUps = 0
+    @State private var run: Task<Void, Never>?
 
     var body: some View {
-        ZStack {
-            if let shown {
-                Text("+\(shown.amount) EXP")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(LBColor.accentText)
-                    .fixedSize()
-                    .offset(y: risen || reduceMotion ? 0 : 6)
-                    .transition(.opacity)
-                    .id(shown.id)
-                    .accessibilityIdentifier("exp-pop")
+        let exp = shownExp ?? app.exp
+        Button(action: onProgress) {
+            HStack(spacing: 6) {
+                LevelRing(progress: Exp.progress(for: exp), lit: lit)
+                Text("Level \(Exp.level(for: exp))")
+                    .contentTransition(.numericText())
             }
+            .topBarPill()
         }
-        .allowsHitTesting(false)
+        .buttonStyle(PressStyle())
+        .fixedSize()
+        .keyframeAnimator(initialValue: 1.0, trigger: hits) { pill, scale in
+            pill.scaleEffect(scale)
+        } keyframes: { _ in
+            CubicKeyframe(1.1, duration: 0.09)
+            SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+        }
+        .bangBurst(trigger: sparks, pieces: 6, reach: 38)
+        .bangBurst(trigger: levelUps, pieces: 16, reach: 80)
+        .accessibilityLabel("Level \(Exp.level(for: exp)), \(exp) EXP")
+        .accessibilityIdentifier("level-pill")
+        // Behind the pill, so the chip slides out from under it and back in. Outside the button's
+        // own element, so VoiceOver and the UI tests can read it.
+        .background(alignment: .leading) { chip }
         .onChange(of: app.expGain) { _, gain in
             guard let gain else { return }
-            risen = false
-            withAnimation(LBMotion.pop) { shown = gain; risen = true }
             app.expGain = nil
-            Task {
-                try? await Task.sleep(for: .seconds(1.1))
-                guard shown?.id == gain.id else { return }
-                withAnimation(LBMotion.leave) { shown = nil }
-            }
+            arrive(gain.amount)
         }
+    }
+
+    private var chip: some View {
+        HStack(spacing: 3) {
+            Text("+\(counted)")
+                .font(.system(size: 14, weight: .heavy))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(counted)))
+            Text("EXP")
+                .font(.system(size: 11, weight: .bold))
+        }
+        .foregroundStyle(LBColor.onAccent)
+        .padding(.horizontal, 9)
+        .frame(height: 26)
+        .background(LBColor.accent, in: Capsule())
+        .fixedSize()
+        .scaleEffect(out || reduceMotion ? 1 : 0.55, anchor: .trailing)
+        .offset(x: out ? -(LevelPill.gap) : (reduceMotion ? -(LevelPill.gap) : 30))
+        // The chip's right edge on the pill's left edge, then nudged out or tucked under.
+        .alignmentGuide(.leading) { $0[.trailing] }
+        .opacity(out ? 1 : 0)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Plus \(pending) EXP")
+        .accessibilityIdentifier(out ? "exp-pop" : "exp-pop-hidden")
+    }
+
+    /// Space between the chip and the pill while it is out.
+    private static let gap: CGFloat = 6
+
+    private func arrive(_ amount: Int) {
+        if shownExp == nil { shownExp = app.exp - amount }
+        let from = pending
+        pending += amount
+        run?.cancel()
+        run = Task { await play(from: from) }
+    }
+
+    private func play(from: Int) async {
+        let target = pending
+        // The day banner covers the top bar; the points wait for it so they are seen arriving.
+        while app.bannerUp {
+            try? await Task.sleep(for: .milliseconds(100))
+            if Task.isCancelled { return }
+        }
+        // The chip's first frame already has points on it, never "+0".
+        counted = from + max(1, (target - from) / 4)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.34, bounce: 0.45)) { out = true }
+        // Counting up in four quick steps reads as points piling on.
+        for step in 2...4 {
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 60))
+            if Task.isCancelled { return }
+            withAnimation(.snappy(duration: 0.12)) { counted = from + (target - from) * step / 4 }
+        }
+        try? await Task.sleep(for: .milliseconds(750))
+        if Task.isCancelled { return }
+        // Back in under the pill, quick and accelerating, like it was swallowed.
+        withAnimation(reduceMotion ? LBMotion.leave : .timingCurve(0.5, 0, 0.75, 0.4, duration: 0.2)) { out = false }
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 170))
+        if Task.isCancelled { return }
+        let before = Exp.level(for: shownExp ?? app.exp)
+        let after = Exp.level(for: app.exp)
+        withAnimation(LBMotion.arrive) {
+            shownExp = nil
+            lit = true
+        }
+        pending = 0
+        if !reduceMotion {
+            hits += 1
+            if after > before { levelUps += 1 } else { sparks += 1 }
+        }
+        if after > before { Haptics.levelTop() } else { Haptics.exp() }
+        try? await Task.sleep(for: .milliseconds(420))
+        withAnimation(.easeOut(duration: 0.3)) { lit = false }
+        counted = 0
     }
 }
 

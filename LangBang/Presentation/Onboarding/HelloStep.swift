@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// Hello: seven rows of real words from the dictionary drift across the top, alternate rows in
-/// opposite directions, every seventh pill red, and Bang stands over them as glass. The pills bend
+/// Hello: seven rows of words drift across the top, alternate rows in opposite directions, every
+/// seventh pill red, and Bang stands over them as glass. The words come from ten languages, so the
+/// first screen says LangBang is for more than Japanese. A soft paper glow sits behind Bang, so the
+/// pills fade out around him and he reads as the mark at the centre. The pills bend
 /// as they pass through him: `TalkBang.metal` on its light-ground path, the one screen where there
 /// is something behind the glass. The wordmark, the headline (word by word) and the line under it
 /// rise in at the bottom. Under Reduce Motion the pills and Bang stand still; the bend stays.
 struct HelloStep: View {
-    @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let flow: OnboardingFlow
     /// Bang talking for a moment after a tap.
@@ -19,11 +20,22 @@ struct HelloStep: View {
                 let size = proxy.size
                 let scale = min(1, size.height / LBOnboard.Place.pillsHeight)
                 let centre = CGPoint(x: size.width / 2, y: size.height / 2)
-                TimelineView(.animation(paused: reduceMotion)) { context in
+                // 60 a second: the pills drift 14 points a second, so 120 on a ProMotion screen
+                // doubles the glass shader's work for nothing anyone can see.
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion)) { context in
                     let seconds = reduceMotion ? 0 : context.date.timeIntervalSince(start)
                     ZStack {
                         LBColor.paper
-                        WordPills(words: pillWords, seconds: seconds)
+                        WordPills(words: Self.pillWords, seconds: seconds)
+                        RadialGradient(stops: [.init(color: LBColor.paper.opacity(0.8), location: 0),
+                                               .init(color: LBColor.paper.opacity(0.62), location: 0.45),
+                                               .init(color: LBColor.paper.opacity(0), location: 1)],
+                                       center: .center, startRadius: 0,
+                                       endRadius: LBOnboard.Place.helloGlow * scale)
+                            .frame(width: LBOnboard.Place.helloGlow * 2 * scale,
+                                   height: LBOnboard.Place.helloGlow * 2 * scale)
+                            .position(centre)
+                            .allowsHitTesting(false)
                     }
                     .modifier(BangGlass(time: seconds.truncatingRemainder(dividingBy: 3600), level: poked ? 0.9 : 0,
                                         listen: 0, speak: poked ? 1 : 0, heat: 1, motion: reduceMotion ? 0 : 1,
@@ -76,14 +88,18 @@ struct HelloStep: View {
         }
     }
 
-    /// Short, common words that read at a glance, with their first meaning. The same every launch.
-    private var pillWords: [(written: String, meaning: String)] {
-        app.library.words.values
-            .filter { !$0.isGrammar && !$0.isName && $0.written.count <= 4 && $0.shortMeaning.count <= 14 }
-            .sorted { ($0.band.rawValue, $0.id) < ($1.band.rawValue, $1.id) }
-            .prefix(16)
-            .map { (written: $0.written, meaning: $0.shortMeaning) }
-    }
+    /// Short words from the ten languages in the catalogue, with what they mean, neighbours from
+    /// different languages. Flirty on purpose, like the headline. A constant: this view redraws
+    /// every frame, so nothing here may be worked out per frame.
+    private static let pillWords: [(written: String, meaning: String)] = [
+        ("大好き", "love it"), ("hola", "hi"), ("사랑해", "love you"), ("merci", "thanks"), ("lecker", "tasty"),
+        ("你好", "hello"), ("ciao", "hi"), ("beijo", "kiss"), ("gezellig", "cosy"), ("aşkım", "my love"),
+        ("大丈夫", "fine"), ("guapo", "cute"), ("진짜", "really"), ("bisou", "kiss"), ("Schatz", "darling"),
+        ("加油", "go for it"), ("bello", "pretty"), ("saudade", "longing"), ("lekker", "nice"), ("tamam", "okay"),
+        ("ちょっと", "a bit"), ("vale", "okay"), ("맛있어", "tasty"), ("génial", "great"), ("genau", "exactly"),
+        ("好吃", "tasty"), ("dai", "come on"), ("obrigado", "thanks"), ("doei", "bye"), ("merhaba", "hello"),
+        ("美味しい", "tasty"), ("fiesta", "party"), ("안녕", "hi"), ("oui", "yes"), ("tschüss", "bye"),
+    ]
 }
 
 /// The drifting rows. One clock drives every row's offset, so the drift is a transform each frame
@@ -117,7 +133,7 @@ private struct WordPills: View {
     private func pills(_ row: Int) -> [Pill] {
         guard !words.isEmpty else { return [] }
         return (0..<perRow).map { index in
-            let word = words[(row * 3 + index) % words.count]
+            let word = words[(row * perRow + index) % words.count]
             return Pill(written: word.written, meaning: word.meaning, red: (row * perRow + index) % 7 == 3)
         }
     }
@@ -146,9 +162,9 @@ private struct PillRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            copy
+            PillStrip(pills: pills).equatable()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 + 10 }
-            copy
+            PillStrip(pills: pills).equatable()
         }
         .fixedSize()
         .offset(x: -start - drift)
@@ -159,8 +175,14 @@ private struct PillRow: View {
         let travelled = (CGFloat(seconds) * speed).truncatingRemainder(dividingBy: width)
         return reversed ? width - travelled : travelled
     }
+}
 
-    private var copy: some View {
+/// One copy of a row's pills. Equatable and built from the words alone, so the clock that moves the
+/// row every frame skips it: only the row's offset changes, and the pills are laid out once.
+private struct PillStrip: View, Equatable {
+    let pills: [Pill]
+
+    var body: some View {
         HStack(spacing: 10) {
             ForEach(Array(pills.enumerated()), id: \.offset) { _, pill in
                 HStack(spacing: 8) {

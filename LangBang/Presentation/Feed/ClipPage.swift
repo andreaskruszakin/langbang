@@ -15,7 +15,6 @@ struct ClipPage: View {
 
     var body: some View {
         let player = model.player(for: page)
-        let time = isActive ? (player?.time ?? 0) : 0
         GeometryReader { proxy in
             let landscapeHeight = proxy.size.width * 9 / 16
             // High enough that the right rail starts under the video, not over it, and low enough
@@ -52,7 +51,9 @@ struct ClipPage: View {
                 }
 
                 if model.card == nil || !isActive {
-                    SubtitleLine(model: model, page: page, clip: clip, time: time)
+                    PlayerClock(player: isActive ? player : nil) { time in
+                        SubtitleLine(model: model, page: page, clip: clip, time: time)
+                    }
                         .padding(.leading, 18)
                         .padding(.trailing, Self.railWidth)
                         .frame(maxWidth: .infinity, maxHeight: .infinity,
@@ -69,7 +70,9 @@ struct ClipPage: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                         .padding(.bottom, bottomInset + 12)
                 }
-                ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
+                PlayerClock(player: isActive ? player : nil) { time in
+                    ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
+                }
                     .padding(.leading, 20)
                     .padding(.trailing, Self.railWidth)
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -189,5 +192,16 @@ extension Clip {
     func bangerCount(pressed: Bool) -> Int {
         let base = id.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) % 2_900 } + 120
         return base + (pressed ? 1 : 0)
+    }
+}
+
+/// Reads the player's time in its own body, so the 30 ticks a second it changes redraw only what
+/// it wraps (the subtitle line, the progress line) and not the whole page with its video and rail.
+private struct PlayerClock<Content: View>: View {
+    let player: ClipPlayer?
+    @ViewBuilder let content: (Double) -> Content
+
+    var body: some View {
+        content(player?.time ?? 0)
     }
 }

@@ -36,6 +36,8 @@ enum LBOnboard {
         /// Hello: Bang over the pills.
         static let helloBang: CGFloat = 212
         static let helloBangSize: CGFloat = 186
+        /// Radius of the paper glow behind Bang on Hello.
+        static let helloGlow: CGFloat = 170
         static let pillsTop: CGFloat = 14
         static let pillsHeight: CGFloat = 396
         /// Good news: on the big card's top right corner, tilted.
