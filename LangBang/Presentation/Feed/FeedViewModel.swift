@@ -487,7 +487,8 @@ final class FeedViewModel {
         setHandsFree(on)
         app.markHeardHandsFree()
         notice = Notice(title: on ? "Hands-free on" : "Hands-free off",
-                        detail: on ? "Each bang plays twice, then the next one comes." : "Bangs repeat until you swipe.")
+                        detail: on ? "Each bang plays twice, then the next one comes." : "Bangs repeat until you swipe.",
+                        seconds: 3)
     }
 
     func logShare(_ clip: Clip) { app.events.log(.share(clip: clip.id)) }

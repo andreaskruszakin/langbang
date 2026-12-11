@@ -12,6 +12,8 @@ struct ClipPage: View {
     let clip: Clip
     let isActive: Bool
     let onMore: (Clip) -> Void
+    /// When the last tap on the clip landed, to tell a double tap from two taps.
+    @State private var lastTap: Date?
 
     var body: some View {
         let player = model.player(for: page)
@@ -37,12 +39,21 @@ struct ClipPage: View {
                     ClipScrim().allowsHitTesting(false)
                 }
 
-                // A tap pauses or plays at once. A double tap turns hands-free over: its two taps
-                // already paused and played again, so the clip keeps going.
+                // A tap pauses or plays at once. A second tap within 0.35 s makes a double tap,
+                // which turns hands-free over: its two taps paused and played again, so the clip
+                // keeps going.
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { player?.togglePlay() }
-                    .simultaneousGesture(TapGesture(count: 2).onEnded { model.toggleHandsFree() })
+                    .onTapGesture {
+                        player?.togglePlay()
+                        let now = Date.now
+                        if let lastTap, now.timeIntervalSince(lastTap) < 0.35 {
+                            self.lastTap = nil
+                            model.toggleHandsFree()
+                        } else {
+                            lastTap = now
+                        }
+                    }
                     .accessibilityHidden(true)
 
                 if let player, player.userPaused, isActive, model.card == nil {

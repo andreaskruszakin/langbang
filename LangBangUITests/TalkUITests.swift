@@ -11,7 +11,7 @@ final class TalkUITests: XCTestCase {
     /// stopping at an ellipsis.
     func testTheCallReadsBackWholeLinesFromBothSides() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-talk", "-talkBang", "speaking"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-talk", "-talkBang", "speaking"]
         app.launch()
         let you = app.staticTexts["talk-you"]
         XCTAssertTrue(you.waitForExistence(timeout: 5), "What the learner said isn't on screen")

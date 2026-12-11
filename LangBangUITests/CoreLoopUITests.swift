@@ -83,15 +83,20 @@ final class CoreLoopUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
         app.launch()
-        let notice = app.descendants(matching: .any)["notice"].firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 5), "The first bang didn't explain hands-free")
-        XCTAssertTrue(notice.label.contains("Hands-free is on") && notice.label.contains("Double-tap"), notice.label)
-        XCTAssertTrue(notice.waitForNonExistence(timeout: 8))
+        // The label is matched inside the wait: a playing feed slows every query, and a notice read
+        // afterwards can be gone already.
+        func notice(_ says: String...) -> XCUIElement {
+            let parts = [NSPredicate(format: "identifier == 'notice'")] + says.map { NSPredicate(format: "label CONTAINS %@", $0) }
+            return app.descendants(matching: .any).matching(NSCompoundPredicate(andPredicateWithSubpredicates: parts)).firstMatch
+        }
+        // It waits for the day banner, which is up for about three seconds on a first launch.
+        XCTAssertTrue(notice("Hands-free is on", "Double-tap the screen").waitForExistence(timeout: 10),
+                      "The first bang didn't explain hands-free")
+        XCTAssertTrue(app.descendants(matching: .any)["notice"].firstMatch.waitForNonExistence(timeout: 8))
 
         let active = app.descendants(matching: .any)["active-clip"].firstMatch
         active.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.35)).doubleTap()
-        XCTAssertTrue(notice.waitForExistence(timeout: 3), "A double tap said nothing")
-        XCTAssertTrue(notice.label.contains("Hands-free off"), notice.label)
+        XCTAssertTrue(notice("Hands-free off").waitForExistence(timeout: 3), "A double tap didn't say hands-free is off")
         let paused = app.descendants(matching: .any)["clip-paused"].firstMatch
         XCTAssertFalse(paused.exists, "The double tap left the bang paused")
 

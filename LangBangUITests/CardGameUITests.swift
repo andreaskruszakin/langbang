@@ -113,11 +113,15 @@ final class CardGameUITests: XCTestCase {
         let app = launch(["-jump", "tests", "-markRight"])
         let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
         XCTAssertTrue(right.waitForExistence(timeout: 10), "No answers after the clip")
+        // The clip page before the checks stays loaded above it, so only words on screen count.
+        let screen = app.windows.firstMatch.frame
         let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
+            .allElementsBoundByIndex.filter { screen.intersects($0.frame) }
         XCTAssertGreaterThan(tokens.count, 0, "The check shows no subtitle")
-        let glossed = tokens.allElementsBoundByIndex.map(\.label).filter { $0.contains(", ") }
+        let glossed = tokens.map(\.label).filter { $0.contains(", ") }
         XCTAssertEqual(glossed, [], "The check showed English under its words")
-        XCTAssertFalse(app.staticTexts["english-line"].exists)
+        let english = app.staticTexts.matching(identifier: "english-line").allElementsBoundByIndex
+        XCTAssertFalse(english.contains { screen.intersects($0.frame) }, "The check showed its line in English")
     }
 
     /// Opening a card in Your words says it, the word in Japanese and then its meaning, the way a
