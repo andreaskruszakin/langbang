@@ -4,7 +4,8 @@ import SwiftUI
 /// and its meaning, with the whole line in English under the columns. Words light as they are said
 /// and upcoming words stay dim, so brightness only ever shows time. The mark under a word is the
 /// only colour: a red bar for the round's new word, four pips for a word being learned, nothing for
-/// a known word. A long press shows every row while the subtitles are set to fewer.
+/// a known word. A long press shows every row while the subtitles are set to fewer. During a check
+/// no English shows at all, not even on a long press, since the meaning is the answer.
 struct SubtitleLine: View {
     let model: FeedViewModel
     let page: FeedViewModel.Page
@@ -31,7 +32,7 @@ struct SubtitleLine: View {
                     ForEach(range, id: \.self) { index in
                         let token = clip.tokens[index]
                         WordColumn(token: token, mark: model.mark(for: token), timing: timing(of: index),
-                                   rows: mode == .all, gloss: mode == .all ? model.gloss(for: token) : nil) {
+                                   rows: mode == .all, gloss: mode == .all && focus == nil ? model.gloss(for: token) : nil) {
                             model.openDictionary(tokenIndex: index, in: page)
                         }
                     }

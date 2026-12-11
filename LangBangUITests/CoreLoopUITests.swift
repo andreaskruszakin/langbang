@@ -8,7 +8,7 @@ final class CoreLoopUITests: XCTestCase {
     }
 
     /// One round from end to end as the app starts, hands-free on: the cards, then each bang plays
-    /// once and the next comes with nobody touching the phone, five tests answered, and the round
+    /// twice and the next comes with nobody touching the phone, five tests answered, and the round
     /// end counting down into the next round's card by itself.
     func testAWholeRound() {
         let app = XCUIApplication()
@@ -17,11 +17,11 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
         playPastCards(app)
 
-        // Eleven bangs of two to five seconds each, untouched. The tests page loads below the last
+        // Eleven bangs of two to five seconds each, twice each, untouched. The tests page loads below the last
         // bang before it is in front, so go by the bang in front.
         let front = app.descendants(matching: .any)["active-clip"].firstMatch
         XCTAssertTrue(front.waitForExistence(timeout: 5))
-        XCTAssertTrue(front.waitForNonExistence(timeout: 90), "The bangs never reached the tests by themselves")
+        XCTAssertTrue(front.waitForNonExistence(timeout: 180), "The bangs never reached the tests by themselves")
         let tests = app.descendants(matching: .any)["test-page"].firstMatch
         XCTAssertTrue(tests.waitForExistence(timeout: 5))
 
@@ -61,7 +61,7 @@ final class CoreLoopUITests: XCTestCase {
             app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier == 'active-clip' AND label != %@", label)).firstMatch
         }
-        XCTAssertTrue(other(than: first).waitForExistence(timeout: 15), "The first bang never moved on by itself")
+        XCTAssertTrue(other(than: first).waitForExistence(timeout: 20), "The first bang never moved on by itself")
 
         onScreen(app, "more").tap()
         let handsFree = app.switches["more-hands-free"]
@@ -75,6 +75,35 @@ final class CoreLoopUITests: XCTestCase {
         let held = active.label
         // Bangs run five seconds at most, so twelve would have moved on twice.
         XCTAssertFalse(other(than: held).waitForExistence(timeout: 12), "The bang moved on with hands-free off")
+    }
+
+    /// The first bang says once how hands-free works and how to turn it off, and a double tap on a
+    /// bang turns it off, says so, and leaves the bang playing.
+    func testFirstBangExplainsHandsFreeAndADoubleTapTurnsItOff() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
+        app.launch()
+        // The label is matched inside the wait: a playing feed slows every query, and a notice read
+        // afterwards can be gone already.
+        func notice(_ says: String...) -> XCUIElement {
+            let parts = [NSPredicate(format: "identifier == 'notice'")] + says.map { NSPredicate(format: "label CONTAINS %@", $0) }
+            return app.descendants(matching: .any).matching(NSCompoundPredicate(andPredicateWithSubpredicates: parts)).firstMatch
+        }
+        // It waits for the day banner, which is up for about three seconds on a first launch.
+        XCTAssertTrue(notice("Hands-free is on", "Double-tap the screen").waitForExistence(timeout: 10),
+                      "The first bang didn't explain hands-free")
+        XCTAssertTrue(app.descendants(matching: .any)["notice"].firstMatch.waitForNonExistence(timeout: 8))
+
+        let active = app.descendants(matching: .any)["active-clip"].firstMatch
+        active.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.35)).doubleTap()
+        XCTAssertTrue(notice("Hands-free off").waitForExistence(timeout: 3), "A double tap didn't say hands-free is off")
+        let paused = app.descendants(matching: .any)["clip-paused"].firstMatch
+        XCTAssertFalse(paused.exists, "The double tap left the bang paused")
+
+        onScreen(app, "more").tap()
+        let handsFree = app.switches["more-hands-free"]
+        XCTAssertTrue(handsFree.waitForExistence(timeout: 3))
+        XCTAssertEqual(handsFree.value as? String, "0")
     }
 
     /// The words counter sits under the level pill with its name, and counts the first clip's words.

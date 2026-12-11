@@ -333,35 +333,71 @@ private struct LevelPill: View {
     }
 }
 
-/// One short line over the feed, such as "Too fast. That one didn't count."
+/// One short line over the feed, such as "Too fast. That one didn't count." It shares the top of
+/// the screen with the day banner, so a notice that comes while the banner is up or on its way waits
+/// until the banner has gone.
 private struct NoticeView: View {
+    @Environment(AppModel.self) private var app
     let model: FeedViewModel
-    @State private var shown: String?
+    @State private var shown: FeedViewModel.Notice?
+    /// A notice that came while the day banner had the top.
+    @State private var parked: FeedViewModel.Notice?
+    @State private var count = 0
+
+    private var bannerBusy: Bool { app.dayStart != nil || app.bannerUp || app.bannerWaiting }
 
     var body: some View {
         ZStack {
             if let shown {
-                Text(shown)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(LBColor.text)
-                    .padding(.horizontal, 16)
-                    .frame(height: 40)
-                    .background(LBColor.pill, in: Capsule())
-                    .transition(.asymmetric(insertion: .scale(scale: 0.94).combined(with: .opacity), removal: .opacity))
-                    .accessibilityIdentifier("notice")
+                VStack(spacing: 3) {
+                    Text(shown.title)
+                        .font(.system(size: 15, weight: .semibold))
+                    if let detail = shown.detail {
+                        Text(detail)
+                            .font(.system(size: 14))
+                            .foregroundStyle(LBColor.textMuted)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .foregroundStyle(LBColor.text)
+                .padding(.horizontal, 16)
+                .padding(.vertical, shown.detail == nil ? 10 : 12)
+                .frame(maxWidth: 320)
+                .background(LBColor.pill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .transition(.asymmetric(insertion: .scale(scale: 0.94).combined(with: .opacity), removal: .opacity))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("notice")
             }
         }
         .padding(.top, 88)
         .frame(maxWidth: .infinity)
         .allowsHitTesting(false)
-        .onChange(of: model.notice) { _, notice in
-            guard let notice else { return }
-            withAnimation(LBMotion.pop) { shown = notice }
-            model.notice = nil
-            Task {
-                try? await Task.sleep(for: .seconds(1.6))
-                withAnimation(LBMotion.leave) { shown = nil }
-            }
+        // The first bang's notice is set before the feed is drawn, so one already waiting shows too.
+        .onAppear { show(model.notice) }
+        .onChange(of: model.notice) { _, notice in show(notice) }
+        .onChange(of: bannerBusy) { _, busy in
+            guard !busy, let notice = parked else { return }
+            parked = nil
+            show(notice)
+        }
+    }
+
+    private func show(_ notice: FeedViewModel.Notice?) {
+        guard let notice else { return }
+        model.notice = nil
+        if bannerBusy {
+            parked = notice
+            return
+        }
+        withAnimation(LBMotion.pop) { shown = notice }
+        count += 1
+        let mine = count
+        Task {
+            try? await Task.sleep(for: .seconds(notice.seconds))
+            // A newer notice keeps its own time on screen.
+            guard mine == count else { return }
+            withAnimation(LBMotion.leave) { shown = nil }
         }
     }
 }

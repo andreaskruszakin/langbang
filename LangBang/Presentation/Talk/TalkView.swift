@@ -3,8 +3,9 @@ import SwiftUI
 /// Talk, the third tab: say the words you are learning out loud to Bang, a voice agent, and hear
 /// them back in use.
 /// Bang himself carries the screen, the icon's two glass bangs (`TalkBang`). There is no title: the
-/// character is the heading. Once a call starts, Bang comes closer, the help text and the word
-/// chips step away, and what Bang says shows in a speech bubble under him.
+/// character is the heading. Once a call starts, the help text and the word chips step away and
+/// the call reads back as a transcript under Bang: his lines on paper at the left, the learner's at
+/// the right, newest at the bottom, every line whole.
 struct TalkView: View {
     @Environment(AppModel.self) private var app
     @State private var conversation = Conversation()
@@ -16,26 +17,25 @@ struct TalkView: View {
             LBColor.ink.ignoresSafeArea()
             VStack(spacing: 0) {
                 Spacer(minLength: 12)
+                    .frame(maxHeight: isLive ? 12 : .infinity)
                 character
-                    .frame(width: isLive ? 360 : 300, height: isLive ? 396 : 330)
-                    .offset(y: isLive ? 26 : 0)
+                    .frame(width: isLive ? 220 : 300, height: isLive ? 242 : 330)
                     .accessibilityElement()
                     .accessibilityLabel(statusTitle)
                     .accessibilityIdentifier("talk-status")
-                ZStack(alignment: .top) {
+                if isLive {
+                    transcript
+                        .padding(.top, 8)
+                        .transition(.opacity)
+                } else {
                     status
-                        .opacity(isLive ? 0 : 1)
-                    if isLive {
-                        bubble
-                            .transition(.scale(scale: 0.8, anchor: .top).combined(with: .opacity))
-                    }
+                        .padding(.top, 28)
+                    Spacer(minLength: 12)
+                    words
+                        .frame(height: 150, alignment: .top)
                 }
-                .padding(.top, isLive ? 40 : 28)
-                Spacer(minLength: 12)
-                words
-                    .frame(height: 150, alignment: .top)
-                    .opacity(isLive ? 0 : 1)
                 button
+                    .padding(.top, isLive ? 12 : 0)
                     .padding(.bottom, 24)
             }
             .padding(.horizontal, DSSpacing.screenPadding)
@@ -77,42 +77,46 @@ struct TalkView: View {
     /// A call is on, or the demo plays one: Bang comes closer and talks in the bubble.
     private var isLive: Bool { conversation.isLive || (demo.map { $0.mood != .idle } ?? false) }
 
-    /// What Bang just said, on paper with a tail up to him, and the learner's last line under it.
-    /// Before Bang's first words it holds three dots.
-    private var bubble: some View {
-        let said = demo == nil ? conversation.agentLine : Self.demoLine
-        return VStack(spacing: 10) {
-            Text(said.isEmpty ? "…" : said)
-                .font(LBFont.japanese(20, weight: .semibold))
-                .foregroundStyle(LBColor.paperInk)
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .lineLimit(4)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(alignment: .top) {
-                    BubbleTail()
-                        .fill(LBColor.paperCard)
-                        .frame(width: 22, height: 10)
-                        .offset(y: -9)
+    /// The call so far, scrolled to its newest line. Before Bang's first words his bubble holds three
+    /// dots. The top edge fades, so older lines slide away under Bang.
+    private var transcript: some View {
+        let lines = demo == nil ? conversation.lines : Self.demoLines
+        let newestBang = lines.last(where: \.fromBang)?.id
+        return ScrollView {
+            LazyVStack(spacing: 10) {
+                if lines.isEmpty {
+                    TalkLine(text: "…", fromBang: true, id: "talk-bubble")
                 }
-                .contentTransition(.opacity)
-                .animation(LBMotion.press, value: said)
-                .accessibilityIdentifier("talk-bubble")
-            if demo == nil, !conversation.userLine.isEmpty {
-                Text("You: \(conversation.userLine)")
-                    .font(LBFont.japanese(15, weight: .regular))
-                    .foregroundStyle(LBColor.textMuted)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
+                ForEach(lines) { line in
+                    TalkLine(text: line.text, fromBang: line.fromBang,
+                             id: line.fromBang ? (line.id == newestBang ? "talk-bubble" : "talk-bang-line") : "talk-you")
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .padding(.vertical, 16)
+            .animation(LBMotion.arrive, value: lines)
         }
-        .frame(maxWidth: 320)
+        // Opens at the newest line and stays there as lines arrive.
+        .defaultScrollAnchor(.bottom)
+        .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        .scrollIndicators(.hidden)
+        .mask {
+            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .accessibilityIdentifier("talk-transcript")
     }
 
     /// The call's real first line, so a demo still reads the way a call starts.
     private static let demoLine = "今日は何を食べた？"
+
+    /// A short call for stills and recordings: Bang's opener, an answer and a reply long enough to
+    /// wrap.
+    private static let demoLines: [Conversation.Line] = [
+        .init(id: 0, fromBang: true, text: "やあ！今日は何を食べた？"),
+        .init(id: 1, fromBang: false, text: "ラーメンを食べました。とても美味しかったです。"),
+        .init(id: 2, fromBang: true, text: "ラーメン、いいね！どんなラーメン？味噌、醤油、それとも豚骨？\nRamen, nice! What kind? Miso, soy sauce or tonkotsu?"),
+    ]
 
     /// The words Bang will try to use, so the learner knows what is coming.
     @ViewBuilder private var words: some View {
@@ -215,13 +219,28 @@ private struct TalkCharacter: View {
     }
 }
 
-/// The bubble's tail: a small rounded triangle pointing up at Bang.
-private struct BubbleTail: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.maxY), control: CGPoint(x: rect.midX, y: rect.minY - rect.height))
-        path.closeSubpath()
-        return path
+/// One line of the call. Bang's sit on paper at the left, the learner's on the card colour at the
+/// right; both wrap to as many lines as they need.
+private struct TalkLine: View {
+    let text: String
+    let fromBang: Bool
+    let id: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if !fromBang { Spacer(minLength: 48) }
+            Text(text)
+                .font(LBFont.japanese(fromBang ? 19 : 17, weight: fromBang ? .semibold : .regular))
+                .foregroundStyle(fromBang ? LBColor.paperInk : LBColor.text)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(fromBang ? LBColor.paperCard : LBColor.card,
+                            in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .accessibilityLabel(fromBang ? text : "You: \(text)")
+                .accessibilityIdentifier(id)
+            if fromBang { Spacer(minLength: 48) }
+        }
     }
 }

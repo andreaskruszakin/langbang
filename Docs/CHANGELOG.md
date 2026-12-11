@@ -1,5 +1,39 @@
 # Changelog
 
+## 11-12-2026, Talk shows the whole call, checks hide the answer, and hands-free plays each bang twice
+
+Andreas tried build 174afba on his phone and listed what bothered him: Talk showed only Bang's last
+line, cut off at four lines, and nothing of what he said; stickers landed on top of the subtitles; a
+check showed the English under the word it asked about; "We just met" still asked which words he
+knew; the Ready card turned only from its button; a card opened in Your words said nothing; and
+hands-free moved on before he had caught the bang, without ever saying it would.
+
+- Talk (`Conversation.swift`, `TalkView.swift`). The call keeps every line as `Conversation.Line`,
+  Bang's from `agent_response` (corrected by `agent_response_correction`) and the learner's from
+  `user_transcript`. During a call they read back under Bang as a transcript, Bang's on paper at the
+  left and the learner's at the right, newest at the bottom, each wrapping in full.
+- Stickers (`Celebration.swift`). The feed dims to 78% ink while a sticker is up, so nothing behind
+  it competes.
+- Checks (`SubtitleLine.swift`). No meaning under any word while a check asks, even on a long press.
+  The romaji stays.
+- Onboarding (`OnboardingFlow.swift`, `OnboardingView.swift`, `ReadyStep.swift`). "We just met" goes
+  from the level question straight to Why and marks no words known; Back from Why returns to the
+  level question. A tap on the face-down Ready card turns it, with the button's thud and burst.
+- Your words (`YourWordsView.swift`). Opening a card says the word in Japanese, then its meaning;
+  closing it stops the voice.
+- Hands-free (`ClipPlayer.swift`, `FeedViewModel.swift`, `ClipPage.swift`, `FeedView.swift`). Each
+  bang plays twice before the next one comes (`handsFreePlays`). The first bang ever says once how
+  it works and how to turn it off (`Preferences.heardHandsFree`). A second tap within 0.35 s turns
+  hands-free over and says which way; the two taps pause and play, so the bang keeps going. A notice
+  that arrives while the day banner is up or waiting holds until the banner has gone, since both use
+  the top of the screen; before, the first-bang note sat under "Day one".
+- A notice can carry a second line (`FeedViewModel.Notice`), and an older notice's timer no longer
+  hides a newer one. A notice set before the feed is drawn now shows (`NoticeView.onAppear`).
+- Tests: `TalkUITests`, `testACheckShowsNoEnglish`, `testOpeningACardInYourWordsSaysIt`,
+  `testTappingTheReadyCardTurnsIt`, `testFirstBangExplainsHandsFreeAndADoubleTapTurnsItOff`, and
+  "We just met" skipping the check in `walkOnboarding`. All six fail on 174afba and pass here. A
+  hands-free round takes twice as long, so `testAWholeRound` waits up to 180 s.
+
 ## 11-12-2026, the first TestFlight build goes up
 
 Andreas joined the paid developer program and asked to sign LangBang and send it to TestFlight.

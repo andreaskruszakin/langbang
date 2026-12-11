@@ -9,7 +9,7 @@ final class OnboardingUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// "We just met" skips Check and starts with English under every line.
+    /// "We just met" goes straight past Check and starts with English under every line.
     func testFourteenStepsSkippingTheCheck() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted"]
@@ -59,6 +59,18 @@ final class OnboardingUITests: XCTestCase {
         app.staticTexts["haptic-trace"].label.split(separator: " ")
             .compactMap { $0.split(separator: "@").first.map(String.init) }
             .filter { $0.hasPrefix("ob-") }
+    }
+
+    /// A tap on Ready's face-down card turns it over, the same as the last button does.
+    func testTappingTheReadyCardTurnsIt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-onboardingStep", "13"]
+        app.launch()
+        let card = app.descendants(matching: .any)["ready-card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["start"].exists)
+        card.tap()
+        XCTAssertTrue(app.buttons["start-watching"].waitForExistence(timeout: 3), "The card didn't turn over")
     }
 
     /// Dropping the only pick on Why puts the main button back to sleep.
@@ -160,16 +172,22 @@ extension XCUIApplication {
         expectBang(answers[level] ?? "")
         next.tap()
 
-        expect("Prove it")
-        XCTAssertTrue(staticTexts["placement-question"].waitForExistence(timeout: 3), file: file, line: line)
-        switch check {
-        case .skip:
-            buttons["skip-placement"].tap()
-        case .passAll:
-            for answer in Self.placementAnswers {
-                let button = buttons[answer]
-                XCTAssertTrue(button.waitForExistence(timeout: 4), "No answer \"\(answer)\"", file: file, line: line)
-                button.tap()
+        if level == "level-justMet" {
+            // Someone who knows no Japanese isn't asked which words they know.
+            expect("What’s got you so keen?", timeout: 5)
+            XCTAssertFalse(staticTexts["Prove it"].exists, "\"We just met\" still got the check", file: file, line: line)
+        } else {
+            expect("Prove it")
+            XCTAssertTrue(staticTexts["placement-question"].waitForExistence(timeout: 3), file: file, line: line)
+            switch check {
+            case .skip:
+                buttons["skip-placement"].tap()
+            case .passAll:
+                for answer in Self.placementAnswers {
+                    let button = buttons[answer]
+                    XCTAssertTrue(button.waitForExistence(timeout: 4), "No answer \"\(answer)\"", file: file, line: line)
+                    button.tap()
+                }
             }
         }
 

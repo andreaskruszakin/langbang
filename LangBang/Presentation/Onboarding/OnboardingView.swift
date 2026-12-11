@@ -264,6 +264,12 @@ private struct OnboardingSteps: View {
         case .ready:
             ReadyButton(flow: flow, onFinish: finish)
                 .onboardingRise(7)
+        case .level:
+            main(OnboardingCopy.continueButton, id: "continue") {
+                // "We just met": no check to take, and no word starts as known.
+                if flow.skipsCheck { app.setPlacement(band: 0) }
+                move { flow.next() }
+            }
         default:
             main(OnboardingCopy.continueButton, id: "continue")
         }

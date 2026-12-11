@@ -107,6 +107,34 @@ final class CardGameUITests: XCTestCase {
         try assertSaid(app, times: 1, "in the dictionary")
     }
 
+    /// A check asks what a word means, so its subtitle shows no English: no meaning under any word,
+    /// even with every row on, and no English line.
+    func testACheckShowsNoEnglish() {
+        let app = launch(["-jump", "tests", "-markRight"])
+        let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
+        XCTAssertTrue(right.waitForExistence(timeout: 10), "No answers after the clip")
+        // The clip page before the checks stays loaded above it, so only words on screen count.
+        let screen = app.windows.firstMatch.frame
+        let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
+            .allElementsBoundByIndex.filter { screen.intersects($0.frame) }
+        XCTAssertGreaterThan(tokens.count, 0, "The check shows no subtitle")
+        let glossed = tokens.map(\.label).filter { $0.contains(", ") }
+        XCTAssertEqual(glossed, [], "The check showed English under its words")
+        let english = app.staticTexts.matching(identifier: "english-line").allElementsBoundByIndex
+        XCTAssertFalse(english.contains { screen.intersects($0.frame) }, "The check showed its line in English")
+    }
+
+    /// Opening a card in Your words says it, the word in Japanese and then its meaning, the way a
+    /// new-word card does.
+    func testOpeningACardInYourWordsSaysIt() throws {
+        let app = launch(["-seedWords", "-words"])
+        let cards = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'word-'"))
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 6), "Your words has no cards")
+        cards.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["opened-card"].firstMatch.waitForExistence(timeout: 3))
+        try assertSaid(app, times: 1, "on opening the card")
+    }
+
     /// The trace holds `times` pairs of a Japanese recording followed by an English one, and no line
     /// fell back to the system voice.
     private func assertSaid(_ app: XCUIApplication, times: Int, _ moment: String,

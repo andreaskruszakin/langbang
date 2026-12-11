@@ -18,10 +18,15 @@ final class Conversation {
     static let agentID = "agent_7601m9bgd43kfrbb7g9xg21am35q"
 
     private(set) var phase: Phase = .idle
-    /// The agent's latest line, Japanese first with an English gloss under it.
-    private(set) var agentLine = ""
-    /// What the learner just said, as the agent heard it.
-    private(set) var userLine = ""
+    /// One turn of the call, as text: what Bang said, or what the learner said as the agent heard it.
+    struct Line: Identifiable, Equatable {
+        let id: Int
+        let fromBang: Bool
+        var text: String
+    }
+
+    /// The call so far, oldest first, so the learner can read back what both of them said.
+    private(set) var lines: [Line] = []
     /// Loudness of the learner's voice while listening, smoothed for the character.
     private(set) var level: Double = 0
     /// Bang's speech on the audio player's clock: loudness and mouth shapes per chunk.
@@ -62,8 +67,7 @@ final class Conversation {
     /// Opens the session. The three variables fill the agent prompt's placeholders.
     func start(level: String, savedWords: String, firstLine: String) async {
         guard !isLive else { return }
-        agentLine = ""
-        userLine = ""
+        lines = []
         phase = .connecting
 
         guard await AVAudioApplication.requestRecordPermission() else {
@@ -187,12 +191,19 @@ final class Conversation {
         case "agent_response":
             if let event = message["agent_response_event"] as? [String: Any],
                let line = event["agent_response"] as? String {
-                agentLine = line
+                add(line, fromBang: true)
+            }
+        case "agent_response_correction":
+            // Talked over, Bang's line is cut back to what he actually got out.
+            if let event = message["agent_response_correction_event"] as? [String: Any],
+               let corrected = event["corrected_agent_response"] as? String,
+               let last = lines.lastIndex(where: \.fromBang) {
+                lines[last].text = corrected
             }
         case "user_transcript":
             if let event = message["user_transcription_event"] as? [String: Any],
                let line = event["user_transcript"] as? String {
-                userLine = line
+                add(line, fromBang: false)
             }
         case "interruption":
             audio.interrupt()
@@ -206,6 +217,12 @@ final class Conversation {
         default:
             break
         }
+    }
+
+    private func add(_ text: String, fromBang: Bool) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        lines.append(Line(id: lines.count, fromBang: fromBang, text: text))
     }
 
     private func send(_ object: [String: Any]) {
