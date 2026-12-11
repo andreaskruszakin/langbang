@@ -1,5 +1,21 @@
 # Changelog
 
+## 11-12-2026, the first TestFlight build goes up
+
+Andreas joined the paid developer program and asked to sign LangBang and send it to TestFlight.
+The upload failed on its first run: archiving with automatic signing wanted a development
+certificate in the Mac test account's keychain, which is locked over ssh ("User interaction is not
+allowed").
+
+- `scripts/langbang-testflight.sh` now archives with `CODE_SIGNING_ALLOWED=NO` and signs only at
+  `-exportArchive`, where the API key reaches Apple's cloud-managed distribution certificate. The
+  exported app is signed "Apple Distribution" with the App Store profile and
+  `beta-reports-active`. No certificate or private key is stored on the Mac.
+- On the devbox the script reads the team and key ids from `~/.config/langbang/env` when that file
+  exists.
+- Build 202612111045 (version 0.1.0) uploaded from main at f91bff5. An internal tester group,
+  Andreas, sees every build.
+
 ## 11-12-2026, Talk stops crashing, EXP lands at the level pill, and Hello speaks ten languages
 
 Andreas asked for the TestFlight build: the first screen should show more languages than Japanese,

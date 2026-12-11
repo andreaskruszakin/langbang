@@ -15,9 +15,12 @@ LangBang is, how to run it and where things are.
   stills and `scripts/langbang-walkthrough.sh` records a take to `exports/`.
 - `scripts/langbang-testflight.sh check` archives the app for a real iPhone, unsigned, in the Mac's
   test account (`ssh mac-agent`) and prints the bundle id, version, build number, icon and privacy
-  keys Apple reads. `scripts/langbang-testflight.sh upload` signs with an App Store Connect API key
-  and sends the build to TestFlight; its header lists the four values it needs. Nobody has run
-  `upload` yet: it waits for a paid developer account.
+  keys Apple reads. `scripts/langbang-testflight.sh upload` sends a build to TestFlight. It archives
+  unsigned and signs at export with a distribution certificate Apple keeps in its cloud, through an
+  App Store Connect API key with Admin access, so nothing needs the Mac's keychain. On the devbox the
+  team, key id and issuer id are in `~/.config/langbang/env` and the key in
+  `~/.config/langbang/AuthKey_<id>.p8`; the Mac's test account has its own copy of the key. The app
+  record in App Store Connect is called LangBangDemo, and its internal tester group is Andreas.
 
 ## Traps
 
