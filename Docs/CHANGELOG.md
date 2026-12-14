@@ -1,5 +1,92 @@
 # Changelog
 
+## 14-12-2026, B v5: the cut through reeded glass, glass buttons, the app's card back
+
+B v5 in `Docs/langbang/feed-v2/picker.html` (`?v=b5`) starts from the B v4 values Andreas tuned by hand
+and is the reference for the Swift build (`Docs/langbang/feed-v2/swift-plan.md`).
+
+- The cut between clips is rendered in WebGL (`Glass`): the frame is split into vertical ribs that each
+  bend it, blurred along the motion with 24 taps, with red and blue pulled apart. It is the same math
+  the Metal shader will use. The word card's own exit keeps the SVG smear (`spillCut`), because a
+  browser can't hand a DOM card to WebGL.
+- Banger moves to a double tap on the clip. The mark bursts under the finger and a small icon stays
+  to show the state. One tap still pauses, after a 260ms wait (`tapOrBang`, `bangAt`). A dial brings
+  the big button back.
+- The new word's block, the buttons and the Banger are glass with a red edge and a blue edge. The
+  flat red fill is gone.
+- One dial, "Red and blue strength" (`tint`), turns every red and blue down together: on the word's
+  streaks, the glass edges and the drawing. It defaults to half. The streaks are softer (`soft`).
+- The word card is the app's own card again (`b5Card`): kind and status, the word's drawing stamped
+  in, the reading, the word spilling, its meaning, the facts and the status icons.
+- The words-seen count moves to the end of the level row so it doesn't crowd the card's timer.
+- Fixed for B v4 and v5: WebKit painted the card's back over its face once the card turned over.
+  Each face now hides itself as it turns edge-on.
+
+## 14-12-2026, B v4: the word spills red and blue, dark from first launch to round end
+
+B v3 moved further into the smeared look of the SPILL frame: red and blue light running down black.
+The round now follows the study flow brief step by step, and a first-launch pass shows the app's own
+onboarding restyled in the same look. v1 to v3 stay in the version menu.
+
+- `Docs/langbang/feed-v2/picker.html`, variant `b4`. `makeSpill` draws text with a blue inner edge
+  and a red outer edge, then pulls one row of a wider set of edges down the canvas. Every stroke
+  leaves a fading red and blue streak. The word on its card spills when the card turns over and
+  again on the hear button.
+- `dripFrom` runs streaks down from text already on screen: the subtitle word when it is said, the
+  word on your card when the dot lands, each word of an onboarding headline as it lands.
+- The dot's flight into your card leaves two trails, red on one side and blue on the other.
+- `spillCut` drives a new SVG filter, `#lbSpill`: a vertical blur with the red pulled down and the
+  blue pulled up. It runs on the cut between clips, on a thrown card and between onboarding screens.
+- The word card is the app's card: dealt face down, it lands and turns over, and a band of red and
+  blue streaks runs across it. Its face carries what the brief asks of the New-Word Card: the timer
+  along its top, the clip's picture, the word as it is said with its translation, the dictionary
+  form and meaning. The first clip loads behind it, blurred. With sound on, it says the word and
+  then the translation.
+- The level bar has the count of words seen under it. EXP shows on screen while a clip plays, not
+  only when it ends.
+- The dictionary lists every subtitle line in the clip, scrolled to the line you tapped in. The
+  English tab adds pitch accent (from `words.json`) and how common the word is, with the app's own
+  frequency labels. The Grammar tab shows the line in parts you tap, its summary, then the part.
+- Type is SF in its narrow widths. A dial picks Compressed, Condensed, regular or Expanded, and
+  another sets headlines in capitals.
+- First launch (a chip in the steps row, or `?v=b4&start=welcome`) opens three of the app's
+  onboarding steps with their copy unchanged: Hello with its drifting word pills and the Bang mark,
+  Level and How it works. Headlines spill as they land and a smear runs across the button. The
+  ground is black by default, and a dial switches it, and the word card, to paper.
+- Fixed for every variant: the round end said "You heard it 1 times".
+
+## 14-12-2026, B v3: the word turns in as blocks and the dot smears into your card
+
+A pass on B that borrows a way of working rather than a look: a word becomes an object you can turn
+and keep. Type and palette stay neutral, so the brand still to come can land on top. v1 and v2 stay
+in the version menu.
+
+- `Docs/langbang/feed-v2/picker.html`, variant `b3`. The word card is a keepable card with a punch
+  hole holding the red dot, pill tags and a serial line ("Card 128 in your deck"). Its reading turns
+  in one block per syllable, each block lighting red as it is said, then the row turns into the word.
+- The dot's flight into your card is drawn frame by frame and leaves a short red smear, with its
+  length on a dial. The new word sits on a red block, like selected text, in the line and in the
+  check question. The dot is also the check bullet and the word tile's punch hole.
+- The round ends on a mosaic of the round's clips with no gutters, each looping the second the word
+  was said, with the word card in front. An optional バン! burst on the Banger, off by default.
+- `Docs/langbang/feed-v2/variant-b-v3.jpg`. Stills of v3.
+
+## 14-12-2026, B v2: a red dot rides the subtitles and flies into your card
+
+B, the round as a deck of cards, was the pick, with its foil sweep. This version goes deeper on the
+motion and tries newer ways to show the line. It sits beside v1 in the picker's version menu.
+
+- `Docs/langbang/feed-v2/picker.html`, variant `b2`. The round dot from the ¡! mark hops from word to
+  word as each is spoken. On the new word it bursts, then flies in an arc into the next empty dot on
+  the word card in your hand. Cards tilt with the pointer, or with the phone on an iPhone, and the
+  foil only shows when a card is tilted. You can throw a clip card off the deck by hand. A check
+  grows out of the card in your hand. A right answer stamps it, a wrong one shakes it. The round
+  ends with every clip fanned out as a hand behind the word card. The Banger button says once what
+  it does.
+- Four subtitle styles on a dial: Red dot, One word (the spoken word large, the line small under
+  it), Chips and Reveal (each word appears as it is said).
+- The round's word is no longer written into the page, so a second round can drop in.
+- `Docs/langbang/feed-v2/variant-b-v2.jpg`. Stills of v2.
 ## 14-12-2026, twelve clips of people saying their name, for a first round on です
 
 A learner who knows no words needs a first round where everything but one word is already clear. The
