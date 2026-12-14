@@ -1,5 +1,21 @@
 # Changelog
 
+## 14-12-2026, B v3: the word turns in as blocks and the dot smears into your card
+
+A pass on B that borrows a way of working rather than a look: a word becomes an object you can turn
+and keep. Type and palette stay neutral, so the brand still to come can land on top. v1 and v2 stay
+in the version menu.
+
+- `Docs/langbang/feed-v2/picker.html`, variant `b3`. The word card is a keepable card with a punch
+  hole holding the red dot, pill tags and a serial line ("Card 128 in your deck"). Its reading turns
+  in one block per syllable, each block lighting red as it is said, then the row turns into the word.
+- The dot's flight into your card is drawn frame by frame and leaves a short red smear, with its
+  length on a dial. The new word sits on a red block, like selected text, in the line and in the
+  check question. The dot is also the check bullet and the word tile's punch hole.
+- The round ends on a mosaic of the round's clips with no gutters, each looping the second the word
+  was said, with the word card in front. An optional バン! burst on the Banger, off by default.
+- `Docs/langbang/feed-v2/variant-b-v3.jpg`. Stills of v3.
+
 ## 14-12-2026, B v2: a red dot rides the subtitles and flies into your card
 
 B, the round as a deck of cards, was the pick, with its foil sweep. This version goes deeper on the

@@ -305,6 +305,39 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .fan .front .m{font:600 14px/1.2 var(--ui);color:rgba(255,255,255,.75)}
 .fan .front .foil{animation:foilSweep 1s var(--ease-move) 1s backwards}
 @keyframes fanFront{from{transform:translateY(90px) scale(.9);opacity:0}}
+/* ============================== B v3: syllable blocks, red smear, mosaic */
+.smear{position:absolute;border-radius:50%;background:var(--accent);pointer-events:none;z-index:61}
+.v-b3.selblock .tok.nw .jp{background:var(--accent);color:#fff;text-decoration:none;padding:0 5px;border-radius:5px;text-shadow:none}
+.v-b3.selblock .popw .jp.nw{background:var(--accent);text-decoration:none;padding:0 10px;border-radius:8px;text-shadow:none}
+.v-b3 .q b{background:var(--accent);color:#fff;padding:0 6px;border-radius:5px}
+.v-b3 .answers button{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left;padding-left:14px}
+.v-b3 .answers button::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.v-b3 .answers button.right::before{background:#fff;box-shadow:none}
+.v-b3 .tile{padding-left:30px}
+.v-b3 .tile::before{content:"";position:absolute;left:11px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #000}
+.b3card{gap:12px}
+.b3card .hole{position:absolute;left:50%;top:14px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #000,0 0 0 4.5px rgba(255,255,255,.14)}
+.b3card .topline{margin-top:14px}
+.blocks{display:flex;gap:6px;justify-content:center;perspective:600px;min-height:86px;align-items:center}
+.blocks .blk{width:60px;height:72px;border-radius:12px;background:#222225;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 0 .5px rgba(255,255,255,.14);display:grid;place-items:center;font:800 38px/1 var(--jp);transform-origin:50% 50% -30px;animation:blkTurn .5s cubic-bezier(.34,1.4,.64,1) var(--d) backwards}
+.blocks .blk.say{background:var(--accent)}
+@keyframes blkTurn{from{transform:rotateX(-95deg);opacity:0}}
+.blocks .whole{font:800 60px/1.05 var(--jp);transform-origin:50% 50% -30px;animation:blkTurn .55s cubic-bezier(.34,1.4,.64,1)}
+.tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.tags span{font:500 13px/1 var(--ui);padding:7px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:#ffd2cf}
+.serial{font:500 12px/1.3 var(--ui);color:rgba(255,255,255,.45);text-align:center;font-variant-numeric:tabular-nums}
+.endB3{padding-top:0}
+.mosaic{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:118px;margin:0 -18px;flex:none;position:relative}
+.mosaic video{width:100%;height:100%;object-fit:cover;display:block;animation:tileIn .4s var(--ease-move) var(--d) backwards}
+.mosaic .front3{position:absolute;left:50%;bottom:-80px;width:150px;height:206px;margin-left:-75px;border-radius:20px;background:#121213;box-shadow:0 0 0 .5px rgba(255,255,255,.2),0 12px 32px -8px rgba(0,0,0,.9);display:grid;align-content:center;justify-items:center;gap:6px;overflow:hidden;animation:fanFront .6s var(--ease-move) .5s backwards}
+.mosaic .front3 .w{font:800 34px/1.05 var(--jp)}
+.mosaic .front3 .m{font:600 14px/1.2 var(--ui);color:rgba(255,255,255,.75)}
+.mosaic .front3 .foil{animation:foilSweep 1s var(--ease-move) 1.1s backwards;opacity:1}
+.mosaic .front3::before{content:"";position:absolute;left:50%;top:12px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--accent)}
+.endB3 h2{margin-top:96px}
+@keyframes tileIn{from{opacity:0;transform:scale(1.08)}}
+.banburst{position:absolute;z-index:63;pointer-events:none;width:150px;height:110px;margin:-55px -75px}
+.banburst svg{width:100%;height:100%;overflow:visible}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
 @media (max-width:860px){.app{grid-template-columns:1fr}.panel{position:static;height:auto;border-left:0;border-top:1px solid var(--chrome-line)}}
 </style>
@@ -412,6 +445,12 @@ const VARIANTS = {
     tradeoff: 'The dot hops word to word as they are spoken, the way a sing-along ball does. When it lands on the new word it bursts and flies into the card in your hand, so you watch the word go in. Cards tilt with the phone and the foil catches the light. Checks grow out of your card. Try the four subtitle styles in the dials.',
     defaults: { accent:'#e60f1f', bang:'foil', foil:.5, subStyle:'dot', dot:10, hop:16, tilt:5, inset:10, cardR:28, depth:2, banger:64, sub:21, study:true, countdown:4, plays:1 },
   },
+  b3: {
+    name: 'B v3: The word arrives as turning blocks',
+    deletes: 'Deletes: the plain word card, the underline under the new word and the fanned hand at the end.',
+    tradeoff: 'Flavour taken from the branding team\u2019s work. The word card is a keepable card with a punch hole: the reading turns in one block per syllable, then turns into the word. The red dot smears as it flies into your card, the new word sits on a red block like selected text, and the round ends on a mosaic of your clips, each looping the moment the word was said. Type and palette stay neutral so the agency\u2019s brand can land on top.',
+    defaults: { accent:'#e60f1f', bang:'foil', foil:.5, subStyle:'dot', dot:10, hop:16, tilt:5, smear:320, selblock:true, blocks:true, ban:false, inset:10, cardR:28, depth:2, banger:64, sub:21, study:true, countdown:5, plays:1 },
+  },
   c: {
     name: 'C: Nothing on screen but the clip',
     deletes: 'Deletes: every button that stays on screen. Hold anywhere and the tools open round your thumb.',
@@ -436,6 +475,10 @@ const SCHEMA = {
        ['Brand moment',[['accent','Accent','swatch'],['bang','Effect when the word is said','seg',['foil','split','punch']],['foil','Foil strength','range',0,.9,.02],['tilt','Card tilt','range',0,10,.5,'°']]],
        ['Deck',[['inset','Card inset','range',0,24,1,'px'],['cardR','Card corner','range',12,44,1,'px'],['depth','Cards showing behind','range',0,3,1],['banger','Banger size','range',52,80,1,'px']]],
        ['Round',[['countdown','Word card timer','range',2,8,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
+  b3: [['Brand moment',[['smear','Red smear length','range',0,700,10,'ms'],['selblock','New word on a red block','toggle'],['blocks','Word card turns in syllable blocks','toggle'],['ban','バン! burst on the Banger','toggle'],['accent','Accent','swatch'],['foil','Foil strength','range',0,.9,.02],['tilt','Card tilt','range',0,10,.5,'°']]],
+       ['Subtitles',[['subStyle','Style','seg',['dot','pop','chips','reveal']],['dot','Dot size','range',6,16,1,'px'],['hop','Dot hop height','range',0,32,1,'px'],['sub','Word size','range',16,30,1,'px'],['study','Romaji and word meanings','toggle']]],
+       ['Deck',[['inset','Card inset','range',0,24,1,'px'],['cardR','Card corner','range',12,44,1,'px'],['depth','Cards showing behind','range',0,3,1],['banger','Banger size','range',52,80,1,'px']]],
+       ['Round',[['countdown','Word card timer','range',3,9,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
   c: [['Brand moment',[['accent','Accent','swatch'],['bang','Effect when the word is said','seg',['punch','split','foil']],['punch','Punch-in scale','range',1,1.1,.005],['rim','Red edge width','range',0,36,1,'px'],['split','Red ghost offset','range',0,16,1,'px'],['bangMs','Effect length','range',120,600,10,'ms']]],
       ['Controls',[['ring','Round ring size','range',40,80,1,'px'],['radial','Menu reach from thumb','range',70,130,1,'px']]],
       ['Subtitles',[['sub','Word size','range',16,32,1,'px'],['study','Romaji and word meanings','toggle']]],
@@ -446,7 +489,9 @@ const LABELS = {...EFFECT_NAMES, dot:'Red dot', pop:'One word', chips:'Chips', r
 
 const $ = id => document.getElementById(id);
 const fam = (v = variant) => v[0];
-const isB2 = () => variant === 'b2';
+const isB2 = () => variant === 'b2' || variant === 'b3';
+const isB3 = () => variant === 'b3';
+const phoneClass = v => `phone v-${fam(v)}${v === 'b3' ? ' v-b2' : ''} v-${v}`;
 const wordText = () => base(WORDS[NEW_WORD].lemma);
 const phone = $('phone'), vid = $('vid'), vwrap = $('vwrap'), subsEl = $('subs');
 const base = t => t.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
@@ -462,7 +507,7 @@ async function boot(){
   c.clips.forEach(x => CLIPS[x.id] = x); w.forEach(x => WORDS[x.id] = x);
   STEPS = [{kind:'card'}, ...ROUND_CLIPS.map((id,i)=>({kind:'clip', id, i})), ...CHECKS.map(([id,word],i)=>({kind:'check', id, word, i})), {kind:'end'}];
   if (!VARIANTS[variant]) variant = 'a';
-  phone.className = `phone v-${fam()} v-${variant}`;
+  phone.className = phoneClass(variant);
   buildTabs(); buildSteps(); buildDials(); applyDials(); fit(); go(0);
 }
 
@@ -646,7 +691,8 @@ function renderLayer(st){
     if (variant === 'a') h = `<div class="surface cardA"><div style="display:flex;justify-content:space-between;align-items:center"><span class="count">New word</span>${audioBtn}</div>
       <div><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div></div><div class="mean">${c.mean}</div>${c.meta}
       <button class="primary-btn" onclick="next()">Watch it <span class="count" id="cdA" style="color:rgba(0,0,0,.5);margin-left:6px">${secs}</span></button></div>`;
-    if (fam() === 'b') h = `<div class="cardB"><span class="foil" style="--fx:${100 - (S.cardP||0)*130}%"></span><div class="topline"><span class="rarity">New card</span>${audioBtn}</div>
+    if (isB3()) h = b3Card(c);
+    else if (fam() === 'b') h = `<div class="cardB"><span class="foil" style="--fx:${100 - (S.cardP||0)*130}%"></span><div class="topline"><span class="rarity">New card</span>${audioBtn}</div>
       <div class="drain"><i id="cdB" style="transform:scaleX(${1-(S.cardP||0)})"></i></div>
       <div class="center"><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div><div class="mean">${c.mean}</div></div>${c.meta}</div>`;
     if (variant === 'c') h = `<div class="cardC" onclick="next()"><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div><div class="mean">${c.mean}</div><div style="margin-top:10px">${audioBtn}</div></div>`;
@@ -668,13 +714,13 @@ function renderLayer(st){
   }
   if (st.kind === 'end'){
     const right = Object.values(S.answers).filter(Boolean).length;
-    if (isB2()) h = b2End(right); else h = `<div class="endL"><h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${ROUND_CLIPS.length} clips and got ${right} of 5 checks right.</p>
+    if (isB3()) h = b3End(right); else if (isB2()) h = b2End(right); else h = `<div class="endL"><h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${ROUND_CLIPS.length} clips and got ${right} of 5 checks right.</p>
       <div class="endstats"><div><b>+${S.exp}</b><span>EXP this round</span></div><div><b>${S.seen}</b><span>words seen</span></div><div><b>Lv ${S.lv}</b><span>${Math.round(S.lvP*100)}% to the next</span></div></div>
       <div class="spacer"></div><button class="primary-btn" onclick="go(0)">Next word</button></div>`;
   }
   // Rebuilding the countdown card every frame would restart its entrance, so only rebuild on change.
   const key = st.kind + S.phase + variant + JSON.stringify(S.answers) + S.step;
-  if (L.dataset.key !== key){ L.innerHTML = h; L.dataset.key = key; if (isB2()) b2Layer(st); }
+  if (L.dataset.key !== key){ L.innerHTML = h; L.dataset.key = key; if (isB2()) b2Layer(st); if (isB3() && st.kind === 'card') b3Blocks(); if (isB3() && st.kind === 'end') b3Mosaic(); }
   L.classList.toggle('show', !!h);
 }
 function paintCountdown(p){
@@ -731,7 +777,7 @@ function act(a){
   const st = STEPS[S.step];
   if (a === 'replay'){ vid.currentTime = 0; S.hitThisPlay = false; vid.play().catch(()=>{}); }
   if (a === 'slow'){ S.slow = !S.slow; vid.playbackRate = S.slow ? .75 : 1; toast(S.slow ? 'Playing at 0.75×' : 'Normal speed', 'slow'); }
-  if (a === 'banger' && st.id){ if (S.liked.has(st.id)) S.liked.delete(st.id); else { S.liked.add(st.id); burst(); if (isB2() && !B2.told){ B2.told = true; toast('Banger. More people will see this clip.', 'banger'); } } }
+  if (a === 'banger' && st.id){ if (S.liked.has(st.id)) S.liked.delete(st.id); else { S.liked.add(st.id); burst(); if (isB3() && D.b3.ban) banBurst(); if (isB2() && !B2.told){ B2.told = true; toast('Banger. More people will see this clip.', 'banger'); } } }
   if (a === 'lookup'){ const c = st.id && CLIPS[st.id]; const k = c ? c.tokens.findIndex(t=>t.word===NEW_WORD) : -1; openDict(NEW_WORD, k >= 0 ? k : undefined); }
   if (a === 'study'){ S.study = !S.study; D[variant].study = S.study; }
   closeTools(); render();
@@ -855,7 +901,7 @@ function buildTabs(){
 function setVariant(v){
   variant = v; history.replaceState(null,'',`?v=${v}`);
   [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', fam(b.dataset.v) === fam(v)));
-  phone.className = `phone v-${fam(v)} v-${v}`; phone.querySelectorAll('.toast').forEach(t => t.remove()); $('layer').dataset.key = '';
+  phone.className = phoneClass(v); phone.querySelectorAll('.toast').forEach(t => t.remove()); $('layer').dataset.key = '';
   buildDials(); applyDials(); go(S.step, 0);
 }
 function buildSteps(){
@@ -874,7 +920,7 @@ function buildDials(){
     return `<div class="row"><div class="lab"><span>${label}</span><span id="out-${key}">${fmt(val,step)}${unit||''}</span></div><input type="range" data-key="${key}" min="${a}" max="${b}" step="${step}" value="${val}"></div>`;
   }).join('')}</div>`).join('');
   $('dials').querySelectorAll('input[type=range]').forEach(inp => inp.oninput = () => { D[variant][inp.dataset.key] = +inp.value; const row = SCHEMA[variant].flatMap(g=>g[1]).find(r=>r[0]===inp.dataset.key); $('out-'+inp.dataset.key).textContent = fmt(+inp.value,row[5]) + (row[6]||''); applyDials(); });
-  $('dials').querySelectorAll('input[type=checkbox]').forEach(inp => inp.onchange = () => { D[variant][inp.dataset.key] = inp.checked; S.study = inp.checked; applyDials(); render(); });
+  $('dials').querySelectorAll('input[type=checkbox]').forEach(inp => inp.onchange = () => { D[variant][inp.dataset.key] = inp.checked; if (inp.dataset.key === 'study') S.study = inp.checked; $('layer').dataset.key = ''; applyDials(); render(); });
   $('dials').querySelectorAll('button[data-key]').forEach(b => b.onclick = () => { D[variant][b.dataset.key] = b.dataset.val; buildDials(); applyDials(); if (b.dataset.key==='bang') bang(); if (b.dataset.key==='subStyle'){ const st = STEPS[S.step]; if (st.id) buildSubs(CLIPS[st.id], st.kind === 'check' ? st.word : null); } });
   buildVersions();
 }
@@ -888,6 +934,7 @@ function applyDials(){
   if (fam() === 'b'){ st.setProperty('--dot', (d.dot||10)+'px'); st.setProperty('--tilt', d.tilt ?? 0); st.setProperty('--inset', d.inset+'px'); st.setProperty('--card-r', d.cardR+'px'); st.setProperty('--banger', d.banger+'px'); st.setProperty('--foil', d.foil); }
   if (variant === 'c'){ st.setProperty('--ring', d.ring+'px'); st.setProperty('--rim', d.rim+'px'); }
   S.study = d.study;
+  phone.classList.toggle('selblock', !!d.selblock);
   if (STEPS.length) render();
 }
 
@@ -895,7 +942,8 @@ function applyDials(){
 const VERSIONS = {
   a:[['v1','a','First take: dock, round marks, red ghost']],
   b:[['v1','b','First take: deck, word card with ten dots, foil'],
-     ['v2','b2','A red dot rides the subtitles and flies into your card, the cards tilt and catch the light, a check grows out of the card in your hand, four subtitle styles. Asked for: "I like the B a lot and the foil sweep, I think we can go deeper into the other animations and stuff... also some newer ways to show the subtitles"']],
+     ['v2','b2','A red dot rides the subtitles and flies into your card, the cards tilt and catch the light, a check grows out of the card in your hand, four subtitle styles. Asked for: "I like the B a lot and the foil sweep, I think we can go deeper into the other animations and stuff... also some newer ways to show the subtitles"'],
+     ['v3','b3','Flavour from the branding team: the reading turns in as syllable blocks, the dot smears red into your card, the new word sits on a red block, the dot is the card\u2019s punch hole and the check bullets, and the round ends on a mosaic of your clips. Asked for: "we can inspire a little bit from that direction... It has to be unique, but at the same time, just different way to show the feed"']],
   c:[['v1','c','First take: hold menu, ring round the dot, punch-in']] };
 const versionOf = v => VERSIONS[fam(v)].find(x => x[1] === v);
 function buildVersions(){
@@ -925,7 +973,7 @@ const B2 = { idx:-1, from:null, to:null, t0:0, dur:200, landed:0, isNew:false, t
 
 // The line's style comes from the dials. Every style keeps the same tokens, so karaoke and taps work in all of them.
 function b2Subs(c){
-  const style = isB2() ? D.b2.subStyle : 'classic';
+  const style = isB2() ? D[variant].subStyle : 'classic';
   subsEl.className = `subs style-${style}${S.study ? '' : ' bare'}`;
   B2.idx = -1; B2.from = B2.to = null;
   if (!isB2()) return;
@@ -938,7 +986,7 @@ function b2Tick(idx, c){
   if (!isB2() || idx < 0 || idx === B2.idx) return;
   B2.idx = idx;
   const tk = c.tokens[idx], el = subsEl.querySelector(`.tok[data-k="${idx}"]`);
-  const style = D.b2.subStyle;
+  const style = D[variant].subStyle;
   if (style === 'dot' && el){
     const to = { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop - 4 };
     B2.from = B2.to || { x: to.x - 24, y: to.y + 10 }; B2.to = to; B2.t0 = performance.now();
@@ -958,7 +1006,7 @@ function b2DotFrame(now){
   const d = $('kdot');
   if (d && B2.to){
     const p = Math.min(1, (now - B2.t0) / B2.dur), e = 1 - Math.pow(1 - p, 3);
-    const x = B2.from.x + (B2.to.x - B2.from.x) * e, y = B2.from.y + (B2.to.y - B2.from.y) * e - Math.sin(Math.PI * p) * D.b2.hop;
+    const x = B2.from.x + (B2.to.x - B2.from.x) * e, y = B2.from.y + (B2.to.y - B2.from.y) * e - Math.sin(Math.PI * p) * D[variant].hop;
     d.style.transform = `translate(${x}px,${y}px)`;
     if (p >= 1 && B2.landed !== B2.t0){
       B2.landed = B2.t0;
@@ -982,6 +1030,7 @@ function dotBurst(host, x, y){
 function flyToPip(el){
   const pip = $('pips').children[S.heard.size - 1]; if (!pip || !el) return;
   S.pipsPending = (S.pipsPending || 0) + 1; pip.classList.remove('on');
+  if (isB3()) return smearFly(el, pip);
   const pr = phone.getBoundingClientRect(), s = scale(), a = el.getBoundingClientRect(), b = pip.getBoundingClientRect();
   const x0 = (a.left + a.width/2 - pr.left)/s, y0 = (a.top - pr.top)/s, x1 = (b.left + b.width/2 - pr.left)/s, y1 = (b.top + b.height/2 - pr.top)/s;
   const mx = (x0 + x1)/2 - 30, my = Math.min(y0, y1) - 70;
@@ -1040,6 +1089,89 @@ function applyTilt(){ phone.style.setProperty('--tx', B2.tx.toFixed(3)); phone.s
 phone.addEventListener('pointermove', e => { if (!isB2() || e.buttons) return; const r = phone.getBoundingClientRect(); B2.tx = ((e.clientX - r.left) / r.width - .5) * 2; B2.ty = ((e.clientY - r.top) / r.height - .5) * 2; applyTilt(); });
 phone.addEventListener('pointerleave', () => { B2.tx = B2.ty = 0; applyTilt(); });
 addEventListener('deviceorientation', e => { if (!isB2() || e.gamma == null) return; B2.tx = Math.max(-1, Math.min(1, e.gamma / 25)); B2.ty = Math.max(-1, Math.min(1, (e.beta - 50) / 25)); applyTilt(); });
+
+/* ======================================================== B v3 module */
+// The word card: a keepable card with a punch hole. The reading turns in one block per syllable as the
+// audio says it, then the row turns once more into the word as it is written.
+function b3Card(c){
+  const w = WORDS[NEW_WORD], kana = [...reading(w.lemma)].reduce((a, ch) => (/[ゃゅょャュョぁぃぅぇぉ]/.test(ch) && a.length ? (a[a.length-1] += ch, a) : (a.push(ch), a)), []);
+  const blocks = D.b3.blocks ? kana.map((k, i) => `<span class="blk" style="--d:${300 + i*260}ms">${k}</span>`).join('') : `<span class="whole">${c.word}</span>`;
+  const topic = CLIPS[ROUND_CLIPS[0]] ? (CLIPS[ROUND_CLIPS[0]].topic || '') : '';
+  return `<div class="cardB b3card"><span class="foil"></span><span class="hole"></span><div class="topline"><span class="rarity">New card</span>${audioBtn}</div>
+    <div class="drain"><i id="cdB" style="transform:scaleX(${1-(S.cardP||0)})"></i></div>
+    <div class="center"><div class="romaji">${c.romaji}</div><div class="blocks" id="blocks" data-n="${kana.length}">${blocks}</div><div class="mean">${c.mean}</div>
+    <div class="tags"><span>${w.pos}</span>${topic ? `<span>${topic}</span>` : ''}<span>${S.heard.size ? 'heard' : 'new'}</span></div></div>${c.meta}
+    <div class="serial">Card ${S.seen + 1} in your deck</div></div>`;
+}
+function b3Blocks(){
+  if (!D.b3.blocks) return;
+  const host = $('blocks'); if (!host) return;
+  const n = +host.dataset.n;
+  [...host.children].forEach((b, i) => later(() => { b.classList.add('say'); later(() => b.classList.remove('say'), 220); if (navigator.vibrate) navigator.vibrate(6); }, 300 + i*260 + 200));
+  later(() => { host.innerHTML = `<span class="whole">${wordText()}</span>`; if (navigator.vibrate) navigator.vibrate(14); }, 300 + n*260 + 650);
+}
+
+// The dot's flight into your card, drawn frame by frame so it can leave a short red smear behind it.
+function smearFly(el, pip){
+  const pr = phone.getBoundingClientRect(), s = scale(), a = el.getBoundingClientRect(), b = pip.getBoundingClientRect();
+  const P0 = { x:(a.left + a.width/2 - pr.left)/s, y:(a.top - pr.top)/s }, P2 = { x:(b.left + b.width/2 - pr.left)/s, y:(b.top + b.height/2 - pr.top)/s };
+  const P1 = { x:Math.min(P0.x, P2.x) - 110, y:Math.min(P0.y, P2.y) - 60 };
+  const dot = document.createElement('i'); dot.className = 'flydot'; phone.appendChild(dot);
+  const dur = 680, delay = 200, life = D.b3.smear; let t0 = null, last = null;
+  const at = t => ({ x:(1-t)*(1-t)*P0.x + 2*(1-t)*t*P1.x + t*t*P2.x, y:(1-t)*(1-t)*P0.y + 2*(1-t)*t*P1.y + t*t*P2.y });
+  const frame = now => {
+    if (t0 === null) t0 = now + delay;
+    const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2)/2, q = at(e);
+    dot.style.left = q.x + 'px'; dot.style.top = q.y + 'px';
+    if (life > 0 && last && p > 0){
+      const dx = q.x - last.x, dy = q.y - last.y, len = Math.hypot(dx, dy);
+      const sm = document.createElement('i'); sm.className = 'smear';
+      sm.style.cssText = `left:${last.x - 5}px;top:${last.y - 5}px;width:${len + 10}px;height:10px;border-radius:5px;transform-origin:5px 5px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+      phone.appendChild(sm);
+      sm.animate([{ opacity:.95, transform:`rotate(${Math.atan2(dy, dx)}rad) scaleY(1)` }, { opacity:0, transform:`rotate(${Math.atan2(dy, dx)}rad) scaleY(.55)` }], { duration:life, easing:'ease-out' }).onfinish = () => sm.remove();
+    }
+    last = q;
+    if (p < 1) requestAnimationFrame(frame);
+    else {
+      dot.remove(); S.pipsPending = Math.max(0, S.pipsPending - 1);
+      pip.classList.add('on', 'pop'); setTimeout(() => pip.classList.remove('pop'), 260);
+      const t = $('tile'); t.classList.remove('shine'); void t.offsetWidth; t.classList.add('shine');
+      if (navigator.vibrate) navigator.vibrate(8);
+    }
+  };
+  requestAnimationFrame(frame);
+}
+
+// Round end: a mosaic of the round's clips with no gutters, each looping the second its word was said,
+// cut on its own beat. The word card sits in front of it.
+function b3End(right){
+  const w = WORDS[NEW_WORD], n = ROUND_CLIPS.length;
+  const tiles = ROUND_CLIPS.slice(0, 9).map((id, k) => {
+    const c = CLIPS[id], tk = c.tokens.find(t => t.word === NEW_WORD) || c.tokens[0];
+    return `<video muted playsinline preload="auto" data-s="${Math.max(0, tk.start - .15).toFixed(2)}" style="--d:${k*60}ms" src="${ROOT}Clips/${c.video}#t=${Math.max(0, tk.start - .15).toFixed(2)}"></video>`;
+  }).join('');
+  return `<div class="endL endB3"><div class="mosaic">${tiles}<b class="front3"><span class="foil"></span><span class="romaji">${w.romaji}</span><span class="w">${wordText()}</span><span class="m">${w.meanings[0]}</span></b></div>
+    <h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${n} clips and got ${right} of 5 checks right. Card ${S.seen} in your deck.</p>
+    <div class="spacer"></div><button class="primary-btn" onclick="go(0)">Next word</button></div>`;
+}
+function b3Mosaic(){
+  document.querySelectorAll('.mosaic video').forEach((v, k) => {
+    const s0 = +v.dataset.s, len = .9 + (k % 3) * .25;
+    v.addEventListener('timeupdate', () => { if (v.currentTime > s0 + len) v.currentTime = s0; });
+    setTimeout(() => { v.currentTime = s0; v.play().catch(() => {}); }, k * 140);
+  });
+}
+
+// バン! : the Japanese sound for a bang, printed in a burst when the Banger is pressed. Off by default.
+function banBurst(){
+  const r = $('bangerB').getBoundingClientRect(), pr = phone.getBoundingClientRect(), s = scale();
+  const x = (r.left + r.width/2 - pr.left)/s - 70, y = (r.top - pr.top)/s - 40;
+  const pts = Array.from({ length:22 }, (_, k) => { const a = k/22*Math.PI*2, rr = k % 2 ? 34 : 54; return `${(75 + Math.cos(a)*rr*1.3).toFixed(1)},${(55 + Math.sin(a)*rr).toFixed(1)}`; }).join(' ');
+  const el = document.createElement('div'); el.className = 'banburst'; el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.innerHTML = `<svg viewBox="0 0 150 110"><polygon points="${pts}" fill="#fff" stroke="#000" stroke-width="3" stroke-linejoin="round"/><text x="75" y="66" text-anchor="middle" font-family="Hiragino Sans, Noto Sans JP, sans-serif" font-weight="900" font-size="30" fill="#000">バン!</text></svg>`;
+  phone.appendChild(el);
+  el.animate([{ transform:'scale(.3) rotate(-14deg)', opacity:0 }, { transform:'scale(1.12) rotate(-6deg)', opacity:1, offset:.35 }, { transform:'scale(1) rotate(-6deg)', opacity:1, offset:.75 }, { transform:'scale(.9) rotate(-6deg)', opacity:0 }], { duration:900, easing:'cubic-bezier(.22,1,.36,1)' }).onfinish = () => el.remove();
+}
 
 requestAnimationFrame(b2DotFrame);
 requestAnimationFrame(karaoke);
