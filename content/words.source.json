@@ -208,5 +208,19 @@
   {"id": "jissai", "lemma": "{実際|じっさい}", "romaji": "jissai", "meanings": ["actually, in fact"], "pos": "adverb", "gloss": "actually", "band": 2, "definitionJa": "本当のところ。"},
   {"id": "zenbu", "lemma": "{全部|ぜんぶ}", "romaji": "zenbu", "meanings": ["all, everything"], "pos": "noun, adverb", "gloss": "all of it", "band": 1, "definitionJa": "あるものすべて。"},
   {"id": "kakeru", "lemma": "かける", "romaji": "kakeru", "meanings": ["to pour on, to put on (a sauce, a topping)"], "pos": "verb (ichidan)", "gloss": "pour on", "band": 1, "definitionJa": "上から注いだり、のせたりする。"},
-  {"id": "hijouni", "lemma": "{非常|ひじょう}に", "romaji": "hijō ni", "meanings": ["very, extremely"], "pos": "adverb", "gloss": "very", "band": 2, "definitionJa": "ふつうよりずっと。とても。"}
+  {"id": "hijouni", "lemma": "{非常|ひじょう}に", "romaji": "hijō ni", "meanings": ["very, extremely"], "pos": "adverb", "gloss": "very", "band": 2, "definitionJa": "ふつうよりずっと。とても。"},
+  {"id": "matsuokayume", "lemma": "{松岡夢|まつおかゆめ}", "romaji": "Matsuoka Yume", "meanings": ["Yume Matsuoka, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Yume Matsuoka", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "nabeshimamomoko", "lemma": "{鍋島桃子|なべしまももこ}", "romaji": "Nabeshima Momoko", "meanings": ["Momoko Nabeshima, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Momoko", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "sanoreina", "lemma": "{佐野礼奈|さのれいな}", "romaji": "Sano Reina", "meanings": ["Reina Sano, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Reina Sano", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "yanaseyuuki", "lemma": "{柳瀬悠希|やなせゆうき}", "romaji": "Yanase Yūki", "meanings": ["Yuki Yanase, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Yuki Yanase", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "tonesayana", "lemma": "{利根|とね}さやな", "romaji": "Tone Sayana", "meanings": ["Sayana Tone, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Sayana Tone", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "sakuraisaki", "lemma": "{桜井紗稀|さくらいさき}", "romaji": "Sakurai Saki", "meanings": ["Saki Sakurai, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Saki Sakurai", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "honoka", "lemma": "ほのか", "romaji": "Honoka", "meanings": ["Honoka, a gravure idol (a given name)"], "pos": "proper noun", "gloss": "Honoka", "band": 1, "definitionJa": "女の人の名前。"},
+  {"id": "komiyu", "lemma": "こみゆ", "romaji": "Komiyu", "meanings": ["Komiyu, Miyu Komatsu's nickname"], "pos": "proper noun", "gloss": "Komiyu", "band": 1, "definitionJa": "小松みゆのニックネーム。"},
+  {"id": "komatsumiyu", "lemma": "{小松|こまつ}みゆ", "romaji": "Komatsu Miyu", "meanings": ["Miyu Komatsu, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Miyu Komatsu", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "rinrui", "lemma": "りんるい", "romaji": "Rinrui", "meanings": ["Rinrui, Rui Suzukawa's nickname"], "pos": "proper noun", "gloss": "Rinrui", "band": 1, "definitionJa": "鈴川るいのニックネーム。"},
+  {"id": "suzukawarui", "lemma": "{鈴川|すずかわ}るい", "romaji": "Suzukawa Rui", "meanings": ["Rui Suzukawa, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Rui Suzukawa", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "yukachin", "lemma": "ゆかちん", "romaji": "Yukachin", "meanings": ["Yukachin, Yuka Hiratsuka's nickname"], "pos": "proper noun", "gloss": "Yukachin", "band": 1, "definitionJa": "平塚由佳のニックネーム。"},
+  {"id": "hiratsukayuka", "lemma": "{平塚由佳|ひらつかゆか}", "romaji": "Hiratsuka Yuka", "meanings": ["Yuka Hiratsuka, a member of the idol group SIR"], "pos": "proper noun", "gloss": "Yuka Hiratsuka", "band": 1, "definitionJa": "アイドルグループSIRのメンバーの名前。"},
+  {"id": "basuketto", "lemma": "バスケット", "romaji": "basuketto", "meanings": ["basketball (short for バスケットボール)", "basket"], "pos": "noun", "gloss": "basketball", "band": 1, "definitionJa": "バスケットボールのこと。"}
 ]

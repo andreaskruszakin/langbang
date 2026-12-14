@@ -20,7 +20,7 @@ NOUNS = {
              "minasan hito koto otaku kotoba nan kyoka shinkansen hou are boku kore watashi sore "
              "zenbu shuuden",
     "feeling": "yume bikkuri akogare omachikane funiki kanji",
-    "doing": "shuuroku kankou arubaito hitokari",
+    "doing": "shuuroku kankou arubaito hitokari basuketto",
     "describing": "ichiban shikou",
     "time": "maiasa yoru tsugi isshou kyou mukashi toki nando",
 }

@@ -29,21 +29,28 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "LangBang/Resources/Content"
 USER_AGENT = "langbang-demo/0.1"
 
-def seek(clip):
+def from_top(clip):
     """Input seeking is fast, but a few Commons VP9 transcodes fail to decode from a seek near
-    their first keyframe, so a clip in the first two seconds decodes from the top instead."""
-    where = ["-ss", str(clip["start"])]
-    if clip["start"] < 2:
-        return ["-i", clip["derivativeURL"], *where, "-t", str(clip["duration"])]
-    return [*where, "-i", clip["derivativeURL"], "-t", str(clip["duration"])]
+    their first keyframes, so a clip in the first ten seconds decodes from the top and is cut by
+    trim filters. The trim restarts the timestamps at zero, so the fades land on the clip, not on
+    the source's first seconds."""
+    return clip["start"] < 10
+
+def seek(clip):
+    if from_top(clip):
+        return ["-i", clip["derivativeURL"], "-t", str(clip["duration"])]
+    return ["-ss", str(clip["start"]), "-i", clip["derivativeURL"], "-t", str(clip["duration"])]
 
 def render(clip, dest):
     crop = clip["crop"]
     size = "1280:720" if clip.get("landscape") else "720:1280"
-    vf = (f"crop={crop['w']}:{crop['h']}:{crop['x']}:{crop['y']}," if crop else "") + \
+    top = from_top(clip)
+    vf = (f"trim=start={clip['start']},setpts=PTS-STARTPTS," if top else "") + \
+         (f"crop={crop['w']}:{crop['h']}:{crop['x']}:{crop['y']}," if crop else "") + \
          f"scale={size}:flags=lanczos,setsar=1,fps=30,format=yuv420p"
     fade_out = clip["duration"] - 0.15
-    af = f"afade=t=in:d=0.06,afade=t=out:st={fade_out:.2f}:d=0.15,aresample=44100"
+    af = (f"atrim=start={clip['start']},asetpts=PTS-STARTPTS," if top else "") + \
+         f"afade=t=in:d=0.06,afade=t=out:st={fade_out:.2f}:d=0.15,aresample=44100"
     cmd = ["ffmpeg", "-v", "error", "-y", "-user_agent", USER_AGENT,
            "-nostdin", *seek(clip),
            "-vf", vf, "-af", af, "-ac", "2",

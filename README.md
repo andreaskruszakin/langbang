@@ -73,12 +73,12 @@ brand agency's system doesn't exist yet.
 6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
    words. You answer out loud.
 
-Portrait and landscape clips both play: 42 of the 65 clips are landscape.
+Portrait and landscape clips both play: 45 of the 77 clips are landscape.
 
 ## What's real and what's a stand-in
 
 - **Clips.** Real people talking, cut from freely licensed videos on Wikimedia Commons and credited
-  one by one in the app under Sources. There are 65 clips and 210 words.
+  one by one in the app under Sources. There are 77 clips and 224 words.
   `scripts/content/build_real.py` builds them, and `scripts/content/check_content.py` and
   `check_rounds.py` check them.
 - **Dictionary data.** Pitch accent from Kanjium; stroke counts, radicals and frequency from
@@ -96,7 +96,7 @@ Portrait and landscape clips both play: 42 of the 65 clips are landscape.
 
 ## What is cut or rough in this build
 
-- 75 of the 210 words have no pitch accent in Kanjium, so their dictionary entry has no pitch row.
+- 88 of the 224 words have no pitch accent in Kanjium, so their dictionary entry has no pitch row.
 - A learner placed at the top level gets a first round whose new word no later clip says. The
   first three rounds are tuned for the two lower placements.
 - While a check's clip plays, the lower half of the screen is plain black until the answers come up.

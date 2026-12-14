@@ -7405,6 +7405,809 @@
      }
     }
    ]
+  },
+  {
+   "id": "real-66",
+   "topic": "tokyo",
+   "english": "I'm Yume Matsuoka.",
+   "newWord": "desu",
+   "duration": 1.42,
+   "video": "real-66.mp4",
+   "glyph": "名",
+   "voice": "Yume Matsuoka (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "{松岡夢|まつおかゆめ}",
+     "start": 0.1,
+     "end": 1.06,
+     "word": "matsuokayume",
+     "role": "other",
+     "romaji": "Matsuoka Yume",
+     "gloss": "Yume Matsuoka"
+    },
+    {
+     "text": "です",
+     "start": 1.06,
+     "end": 1.34,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.34,
+     "end": 1.36
+    }
+   ],
+   "lines": [
+    {
+     "english": "I'm Yume Matsuoka.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "A name and です: the shortest way to say who you are.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Her name",
+        "note": "松岡夢 is her name, family name first."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is: I am Yume Matsuoka."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-67",
+   "topic": "tokyo",
+   "english": "I'm Momoko Nabeshima.",
+   "newWord": "desu",
+   "duration": 1.64,
+   "video": "real-67.mp4",
+   "glyph": "名",
+   "voice": "Momoko Nabeshima (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "{鍋島桃子|なべしまももこ}",
+     "start": 0.11,
+     "end": 1.11,
+     "word": "nabeshimamomoko",
+     "role": "other",
+     "romaji": "Nabeshima Momoko",
+     "gloss": "Momoko"
+    },
+    {
+     "text": "です",
+     "start": 1.11,
+     "end": 1.45,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.45,
+     "end": 1.47
+    }
+   ],
+   "lines": [
+    {
+     "english": "I'm Momoko Nabeshima.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "Name, then です. Who is speaking needs no word for I.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Her name",
+        "note": "鍋島桃子 is her name, family name first."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is. Japanese leaves out I when it's clear."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-68",
+   "topic": "tokyo",
+   "english": "I'm Reina Sano.",
+   "newWord": "desu",
+   "duration": 1.44,
+   "video": "real-68.mp4",
+   "glyph": "名",
+   "voice": "Reina Sano (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "{佐野礼奈|さのれいな}",
+     "start": 0.02,
+     "end": 0.68,
+     "word": "sanoreina",
+     "role": "other",
+     "romaji": "Sano Reina",
+     "gloss": "Reina Sano"
+    },
+    {
+     "text": "です",
+     "start": 0.68,
+     "end": 1.1,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.1,
+     "end": 1.12
+    }
+   ],
+   "lines": [
+    {
+     "english": "I'm Reina Sano.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "Name and です again: I'm Reina Sano.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Her name",
+        "note": "佐野礼奈 is her name, family name first."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-69",
+   "topic": "tokyo",
+   "english": "I'm Yuki Yanase.",
+   "newWord": "desu",
+   "duration": 1.05,
+   "video": "real-69.mp4",
+   "glyph": "名",
+   "voice": "Yuki Yanase (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "{柳瀬悠希|やなせゆうき}",
+     "start": 0.11,
+     "end": 0.57,
+     "word": "yanaseyuuki",
+     "role": "other",
+     "romaji": "Yanase Yūki",
+     "gloss": "Yuki Yanase"
+    },
+    {
+     "text": "です",
+     "start": 0.57,
+     "end": 0.99,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 0.99,
+     "end": 1.01
+    }
+   ],
+   "lines": [
+    {
+     "english": "I'm Yuki Yanase.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "Name and a long, bright です: I'm Yuki Yanase.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Her name",
+        "note": "柳瀬悠希 is her name, family name first."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is, here stretched out: でーす."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-70",
+   "topic": "tokyo",
+   "english": "I'm Sayana Tone.",
+   "newWord": "desu",
+   "duration": 1.21,
+   "video": "real-70.mp4",
+   "glyph": "名",
+   "voice": "Sayana Tone (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{利根|とね}さやな",
+     "start": 0.04,
+     "end": 0.58,
+     "word": "tonesayana",
+     "role": "other",
+     "romaji": "Tone Sayana",
+     "gloss": "Sayana Tone"
+    },
+    {
+     "text": "です",
+     "start": 0.58,
+     "end": 1.14,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.14,
+     "end": 1.16
+    }
+   ],
+   "lines": [
+    {
+     "english": "I'm Sayana Tone.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "Name and です: I'm Sayana Tone.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Her name",
+        "note": "利根さやな is her name; the given name is written in kana."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-71",
+   "topic": "tokyo",
+   "english": "I'm Saki Sakurai.",
+   "newWord": "desu",
+   "duration": 1.25,
+   "video": "real-71.mp4",
+   "glyph": "名",
+   "voice": "Saki Sakurai (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "{桜井紗稀|さくらいさき}",
+     "start": 0.07,
+     "end": 0.88,
+     "word": "sakuraisaki",
+     "role": "other",
+     "romaji": "Sakurai Saki",
+     "gloss": "Saki Sakurai"
+    },
+    {
+     "text": "です",
+     "start": 0.88,
+     "end": 1.18,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.18,
+     "end": 1.2
+    }
+   ],
+   "lines": [
+    {
+     "english": "I'm Saki Sakurai.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "Name and です: I'm Saki Sakurai.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "Her name",
+        "note": "桜井紗稀 is her name, family name first."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-72",
+   "topic": "food",
+   "english": "This is it.",
+   "newWord": "desu",
+   "duration": 0.92,
+   "video": "real-72.mp4",
+   "glyph": "此",
+   "voice": "A high school student from Yamagata, 高校生ラボ47, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "これ",
+     "start": 0.29,
+     "end": 0.53,
+     "word": "kore",
+     "role": "subject",
+     "romaji": "kore",
+     "gloss": "this"
+    },
+    {
+     "text": "です",
+     "start": 0.53,
+     "end": 0.8,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 0.8,
+     "end": 0.82
+    }
+   ],
+   "lines": [
+    {
+     "english": "This is it.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "これ and です: this is it, said while showing something.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "This one",
+        "note": "これ is this, the thing right here."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is: this is the one."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-73",
+   "topic": "tokyo",
+   "english": "It's basketball.",
+   "newWord": "desu",
+   "duration": 1.11,
+   "video": "real-73.mp4",
+   "glyph": "球",
+   "voice": "Akino Hagiwara (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "バスケット",
+     "start": 0.07,
+     "end": 0.66,
+     "word": "basuketto",
+     "role": "other",
+     "romaji": "basuketto",
+     "gloss": "basketball"
+    },
+    {
+     "text": "です",
+     "start": 0.66,
+     "end": 1.0,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.0,
+     "end": 1.02
+    }
+   ],
+   "lines": [
+    {
+     "english": "It's basketball.",
+     "from": 0,
+     "to": 3,
+     "grammar": {
+      "summary": "A loanword and です: it's basketball.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 1,
+        "label": "A loanword",
+        "note": "バスケット is basket, short for basketball, said the Japanese way."
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "label": "Polite is",
+        "note": "です is is."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-74",
+   "topic": "tokyo",
+   "english": "Hello, I'm Honoka.",
+   "newWord": "desu",
+   "duration": 1.57,
+   "video": "real-74.mp4",
+   "glyph": "名",
+   "voice": "Honoka (idol), リバプール公式YouTubeチャンネル, CC BY 3.0 (Wikimedia Commons)",
+   "width": 1280,
+   "height": 720,
+   "tokens": [
+    {
+     "text": "こんにちは",
+     "start": 0.07,
+     "end": 0.63,
+     "word": "konnichiwa",
+     "role": "other",
+     "romaji": "konnichiwa",
+     "gloss": "hello"
+    },
+    {
+     "text": "、",
+     "start": 0.63,
+     "end": 0.65
+    },
+    {
+     "text": "ほのか",
+     "start": 0.65,
+     "end": 1.01,
+     "word": "honoka",
+     "role": "other",
+     "romaji": "Honoka",
+     "gloss": "Honoka"
+    },
+    {
+     "text": "です",
+     "start": 1.01,
+     "end": 1.45,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.45,
+     "end": 1.47
+    }
+   ],
+   "lines": [
+    {
+     "english": "Hello, I'm Honoka.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "Hello, then a name and です.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Saying hello",
+        "note": "こんにちは is hello."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "Who she is",
+        "note": "ほのか is her name. です is is: I'm Honoka."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-75",
+   "topic": "tokyo",
+   "english": "Komiyu, also known as Miyu Komatsu.",
+   "newWord": "desu",
+   "duration": 2.09,
+   "video": "real-75.mp4",
+   "glyph": "名",
+   "voice": "Miyu Komatsu (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "こみゆ",
+     "start": 0.03,
+     "end": 0.55,
+     "word": "komiyu",
+     "role": "other",
+     "romaji": "Komiyu",
+     "gloss": "Komiyu"
+    },
+    {
+     "text": "こと",
+     "start": 0.55,
+     "end": 0.91,
+     "word": "koto",
+     "role": "other",
+     "meaningHere": "a.k.a., also known as",
+     "romaji": "koto",
+     "gloss": "(a.k.a.)"
+    },
+    {
+     "text": "{小松|こまつ}みゆ",
+     "start": 0.91,
+     "end": 1.53,
+     "word": "komatsumiyu",
+     "role": "other",
+     "romaji": "Komatsu Miyu",
+     "gloss": "Miyu Komatsu"
+    },
+    {
+     "text": "です",
+     "start": 1.53,
+     "end": 2.01,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 2.01,
+     "end": 2.03
+    }
+   ],
+   "lines": [
+    {
+     "english": "Komiyu, also known as Miyu Komatsu.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "A nickname, こと, then the full name and です.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Nickname, a.k.a.",
+        "note": "こみゆ is her nickname. AことB says A, also known as B."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "Her full name",
+        "note": "小松みゆ is her full name. です is is."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-76",
+   "topic": "tokyo",
+   "english": "Rinrui, also known as Rui Suzukawa.",
+   "newWord": "desu",
+   "duration": 2.55,
+   "video": "real-76.mp4",
+   "glyph": "名",
+   "voice": "Rui Suzukawa (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "りんるい",
+     "start": 0.03,
+     "end": 0.47,
+     "word": "rinrui",
+     "role": "other",
+     "romaji": "Rinrui",
+     "gloss": "Rinrui"
+    },
+    {
+     "text": "こと",
+     "start": 0.47,
+     "end": 0.83,
+     "word": "koto",
+     "role": "other",
+     "meaningHere": "a.k.a., also known as",
+     "romaji": "koto",
+     "gloss": "(a.k.a.)"
+    },
+    {
+     "text": "{鈴川|すずかわ}るい",
+     "start": 0.83,
+     "end": 1.65,
+     "word": "suzukawarui",
+     "role": "other",
+     "romaji": "Suzukawa Rui",
+     "gloss": "Rui Suzukawa"
+    },
+    {
+     "text": "です",
+     "start": 1.65,
+     "end": 2.25,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 2.25,
+     "end": 2.27
+    }
+   ],
+   "lines": [
+    {
+     "english": "Rinrui, also known as Rui Suzukawa.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "A nickname, こと, then the full name and です.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Nickname, a.k.a.",
+        "note": "りんるい is her nickname. AことB says A, also known as B."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "Her full name",
+        "note": "鈴川るい is her full name. です is is."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "real-77",
+   "topic": "tokyo",
+   "english": "Yukachin, also known as Yuka Hiratsuka.",
+   "newWord": "desu",
+   "duration": 1.85,
+   "video": "real-77.mp4",
+   "glyph": "名",
+   "voice": "Yuka Hiratsuka (idol), Sanspo Idol Reporter, CC BY 3.0 (Wikimedia Commons)",
+   "width": 720,
+   "height": 1280,
+   "tokens": [
+    {
+     "text": "ゆかちん",
+     "start": 0.12,
+     "end": 0.54,
+     "word": "yukachin",
+     "role": "other",
+     "romaji": "Yukachin",
+     "gloss": "Yukachin"
+    },
+    {
+     "text": "こと",
+     "start": 0.54,
+     "end": 0.8,
+     "word": "koto",
+     "role": "other",
+     "meaningHere": "a.k.a., also known as",
+     "romaji": "koto",
+     "gloss": "(a.k.a.)"
+    },
+    {
+     "text": "{平塚由佳|ひらつかゆか}",
+     "start": 0.8,
+     "end": 1.52,
+     "word": "hiratsukayuka",
+     "role": "other",
+     "romaji": "Hiratsuka Yuka",
+     "gloss": "Yuka Hiratsuka"
+    },
+    {
+     "text": "です",
+     "start": 1.52,
+     "end": 1.8,
+     "word": "desu",
+     "role": "other",
+     "romaji": "desu",
+     "gloss": "is"
+    },
+    {
+     "text": "。",
+     "start": 1.8,
+     "end": 1.82
+    }
+   ],
+   "lines": [
+    {
+     "english": "Yukachin, also known as Yuka Hiratsuka.",
+     "from": 0,
+     "to": 5,
+     "grammar": {
+      "summary": "A nickname, こと, then the full name and です.",
+      "parts": [
+       {
+        "from": 0,
+        "to": 2,
+        "label": "Nickname, a.k.a.",
+        "note": "ゆかちん is her nickname. AことB says A, also known as B."
+       },
+       {
+        "from": 2,
+        "to": 5,
+        "label": "Her full name",
+        "note": "平塚由佳 is her full name. です is is."
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }
