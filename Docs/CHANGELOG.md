@@ -1,5 +1,27 @@
 # Changelog
 
+## 14-12-2026, B v5: the cut through reeded glass, glass buttons, the app's card back
+
+B v5 in `Docs/langbang/feed-v2/picker.html` (`?v=b5`) starts from the B v4 values Andreas tuned by hand
+and is the reference for the Swift build (`Docs/langbang/feed-v2/swift-plan.md`).
+
+- The cut between clips is rendered in WebGL (`Glass`): the frame is split into vertical ribs that each
+  bend it, blurred along the motion with 24 taps, with red and blue pulled apart. It is the same math
+  the Metal shader will use. The word card's own exit keeps the SVG smear (`spillCut`), because a
+  browser can't hand a DOM card to WebGL.
+- Banger moves to a double tap on the clip. The mark bursts under the finger and a small icon stays
+  to show the state. One tap still pauses, after a 260ms wait (`tapOrBang`, `bangAt`). A dial brings
+  the big button back.
+- The new word's block, the buttons and the Banger are glass with a red edge and a blue edge. The
+  flat red fill is gone.
+- One dial, "Red and blue strength" (`tint`), turns every red and blue down together: on the word's
+  streaks, the glass edges and the drawing. It defaults to half. The streaks are softer (`soft`).
+- The word card is the app's own card again (`b5Card`): kind and status, the word's drawing stamped
+  in, the reading, the word spilling, its meaning, the facts and the status icons.
+- The words-seen count moves to the end of the level row so it doesn't crowd the card's timer.
+- Fixed for B v4 and v5: WebKit painted the card's back over its face once the card turned over.
+  Each face now hides itself as it turns edge-on.
+
 ## 14-12-2026, B v4: the word spills red and blue, dark from first launch to round end
 
 B v3 moved further into the smeared look of the SPILL frame: red and blue light running down black.
