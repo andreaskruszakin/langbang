@@ -1,5 +1,22 @@
 # Changelog
 
+## 14-12-2026, B v2: a red dot rides the subtitles and flies into your card
+
+B, the round as a deck of cards, was the pick, with its foil sweep. This version goes deeper on the
+motion and tries newer ways to show the line. It sits beside v1 in the picker's version menu.
+
+- `Docs/langbang/feed-v2/picker.html`, variant `b2`. The round dot from the ¡! mark hops from word to
+  word as each is spoken. On the new word it bursts, then flies in an arc into the next empty dot on
+  the word card in your hand. Cards tilt with the pointer, or with the phone on an iPhone, and the
+  foil only shows when a card is tilted. You can throw a clip card off the deck by hand. A check
+  grows out of the card in your hand. A right answer stamps it, a wrong one shakes it. The round
+  ends with every clip fanned out as a hand behind the word card. The Banger button says once what
+  it does.
+- Four subtitle styles on a dial: Red dot, One word (the spoken word large, the line small under
+  it), Chips and Reveal (each word appears as it is said).
+- The round's word is no longer written into the page, so a second round can drop in.
+- `Docs/langbang/feed-v2/variant-b-v2.jpg`. Stills of v2.
+
 ## 14-12-2026, three dark directions for the study feed, to pick one
 
 The next step is the feed alone, redesigned, in full dark. The first take had a pile of

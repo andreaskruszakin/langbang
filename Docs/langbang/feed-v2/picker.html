@@ -255,6 +255,56 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .endL .sub{font:400 15px/1.4 var(--ui);color:rgba(255,255,255,.65);text-wrap:pretty}
 .endL .spacer{flex:1}
 
+/* ==================================================== B v2: the red dot */
+.vfoil{display:none}
+.v-b2 .vfoil{display:block;position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:14;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,calc(var(--foil,.4) * .28)) 47%,rgba(255,110,100,calc(var(--foil,.4) * .22)) 53%,transparent 63%);background-size:260% 100%;background-position:calc(50% - var(--tx,0) * 70%) 0}
+.v-b2 .screen{transform:perspective(1000px) rotateX(calc(var(--ty,0) * var(--tilt,5) * -1deg)) rotateY(calc(var(--tx,0) * var(--tilt,5) * 1deg))}
+.v-b2 .tile{transform:perspective(500px) rotateX(calc(var(--ty,0) * var(--tilt,5) * -2deg)) rotateY(calc(var(--tx,0) * var(--tilt,5) * 2deg));transition:opacity .16s}
+.v-b2 .tile .foil,.v-b2 .cardB .foil,.v-b2 .vfoil{opacity:calc(.08 + max(var(--tx,0), calc(var(--tx,0) * -1)) * .9)}
+.v-b2 .tile.shine .foil,.v-b2 .cardB.won .foil,.v-b2 .fan .foil{opacity:1}
+.v-b2 .tile .foil{background-position:calc(50% - var(--tx,0) * 70%) 0}
+.v-b2.asking .tile{opacity:0}
+.v-b2 .cardB.flip{animation:none}
+.v-b2 .cardB .foil{background-position:calc(50% - var(--tx,0) * 70%) 0;--foil:calc(var(--foil-base,.5) * .6)}
+.subs .line{position:relative}
+.kdot{position:absolute;left:0;top:0;width:var(--dot,10px);height:var(--dot,10px);margin:calc(var(--dot,10px) / -2) 0 0 calc(var(--dot,10px) / -2);border-radius:50%;background:var(--accent);z-index:3;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.28);will-change:transform}
+.shard{position:absolute;width:5px;height:13px;margin:-6px -2.5px;border-radius:3px;background:var(--accent);pointer-events:none;z-index:3}
+.tok.glint .jp{animation:glint .6s var(--ease-move)}
+@keyframes glint{0%{color:#fff;text-shadow:0 0 0 var(--accent)}30%{color:#ffd9d6;text-shadow:-3px 0 0 var(--accent),2px 0 0 rgba(255,255,255,.6)}100%{text-shadow:0 1px 10px rgba(0,0,0,.55)}}
+.flydot{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--accent);z-index:62;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.3)}
+.style-pop .tok .ro,.style-pop .tok .gl{display:none}
+.style-pop .tok .jp{font-size:15px;font-weight:600}
+.style-pop .line{gap:2px 5px;opacity:.9}
+.popw{display:grid;justify-items:center;margin-bottom:12px;min-height:104px;align-content:end}
+.popw .jp{font:800 calc(var(--sub,22px) * 2.1)/1.05 var(--jp);color:#fff;pointer-events:auto;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.popw .jp.nw{text-decoration:underline 4px var(--accent);text-underline-offset:9px}
+.popw .ro,.popw .gl{font:600 14px/1.4 var(--ui);color:rgba(255,255,255,.72);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.popw.in{animation:popIn .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{from{transform:scale(.72) translateY(8px);opacity:.15}}
+.style-chips .line{gap:6px}
+.style-chips .tok{background:rgba(18,18,20,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:12px;padding:4px 9px;transition:background .12s,transform .12s}
+.style-chips .tok.on{background:#fff;transform:scale(1.06)}
+.style-chips .tok.on .jp,.style-chips .tok.on .ro,.style-chips .tok.on .gl{color:#000;text-shadow:none}
+.style-chips .tok.nw{background:color-mix(in srgb,var(--accent) 45%,rgba(18,18,20,.7))}
+.style-chips .tok.nw .jp{text-decoration:none}
+.style-chips .tok.punct{display:none}
+.style-chips .tok .jp{text-shadow:none}
+.style-reveal .tok{opacity:0;transform:translateY(8px);filter:blur(2px);transition:opacity .18s,transform .26s var(--ease-move),filter .18s}
+.style-reveal .tok.on,.style-reveal .tok.past{opacity:1;transform:none;filter:none}
+.style-reveal .en{opacity:0;transition:opacity .3s}
+.style-reveal.done .en{opacity:1}
+.cardB .stamp{position:absolute;right:20px;top:56px;font:800 15px/1 var(--ui);color:var(--accent-text);padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 18%,transparent);transform:rotate(-8deg);animation:stamp .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes stamp{from{transform:rotate(-8deg) scale(1.8);opacity:0}}
+.cardB.won .foil{animation:foilSweep .8s var(--ease-move) .1s}
+.endB2{padding-top:76px}
+.fan{position:relative;height:300px;flex:none}
+.fan i{position:absolute;left:50%;bottom:24px;width:118px;height:168px;margin-left:-59px;border-radius:16px;background:#1a1a1c;box-shadow:0 0 0 .5px rgba(255,255,255,.12);transform-origin:50% 150%;transform:rotate(var(--a));display:grid;place-items:center;font:700 34px/1 var(--jp);color:rgba(255,255,255,.28);font-style:normal;animation:fanIn .5s var(--ease-move) var(--d) backwards}
+@keyframes fanIn{from{transform:rotate(0deg) translateY(70px);opacity:0}}
+.fan .front{position:absolute;left:50%;bottom:6px;width:150px;height:212px;margin-left:-75px;border-radius:20px;background:#121213;box-shadow:0 0 0 .5px rgba(255,255,255,.2),0 12px 32px -8px rgba(0,0,0,.8);display:grid;align-content:center;justify-items:center;gap:6px;overflow:hidden;animation:fanFront .6s var(--ease-move) .45s backwards}
+.fan .front .w{font:800 34px/1.05 var(--jp)}
+.fan .front .m{font:600 14px/1.2 var(--ui);color:rgba(255,255,255,.75)}
+.fan .front .foil{animation:foilSweep 1s var(--ease-move) 1s backwards}
+@keyframes fanFront{from{transform:translateY(90px) scale(.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
 @media (max-width:860px){.app{grid-template-columns:1fr}.panel{position:static;height:auto;border-left:0;border-top:1px solid var(--chrome-line)}}
 </style>
@@ -279,6 +329,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <div class="screen" id="screen">
           <div class="vwrap" id="vwrap"><video id="vid" playsinline muted preload="auto"></video></div>
           <div class="subs" id="subs"></div>
+          <span class="vfoil"></span>
         </div>
         <div class="rim" id="rim"></div>
 
@@ -336,11 +387,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <script>
 const ROOT = '../../../LangBang/Resources/Content/';
 const ICON = n => `url(../icons/bang/${n}.svg)`;
-const NEW_WORD = 'oishii';
+let NEW_WORD = 'oishii';
 // One round, as the Study Flow Narrative describes it: a New-Word Card, one 1T clip,
 // ten 0T clips, five checks that replay a clip already watched, then the next round.
-const ROUND_CLIPS = ['real-33','real-9','real-35','real-12','real-29','real-32','real-39','real-43','real-46','real-1','real-54'];
-const CHECKS = [['real-33','oishii'],['real-9','gohan'],['real-12','karaage'],['real-39','tonikaku'],['real-29','sugoku']];
+let ROUND_CLIPS = ['real-33','real-9','real-35','real-12','real-29','real-32','real-39','real-43','real-46','real-1','real-54'];
+let CHECKS = [['real-33','oishii'],['real-9','gohan'],['real-12','karaage'],['real-39','tonikaku'],['real-29','sugoku']];
 
 const VARIANTS = {
   a: {
@@ -354,6 +405,12 @@ const VARIANTS = {
     deletes: 'Deletes: the right rail, the progress line, and full-bleed video. The clip becomes a card you throw off the deck.',
     tradeoff: 'You can see the round get thinner, and the word card in your hand fills one dot each time you hear the word. The checks flip that card over. The clip gives up a little room to the edges.',
     defaults: { accent:'#e60f1f', bang:'foil', foil:.38, inset:10, cardR:28, depth:2, banger:64, sub:20, study:true, countdown:4, plays:1 },
+  },
+  b2: {
+    name: 'B v2: A red dot rides the subtitles',
+    deletes: 'Deletes: the generic card flip and the red underline. The dot from the ¡! mark does the pointing instead.',
+    tradeoff: 'The dot hops word to word as they are spoken, the way a sing-along ball does. When it lands on the new word it bursts and flies into the card in your hand, so you watch the word go in. Cards tilt with the phone and the foil catches the light. Checks grow out of your card. Try the four subtitle styles in the dials.',
+    defaults: { accent:'#e60f1f', bang:'foil', foil:.5, subStyle:'dot', dot:10, hop:16, tilt:5, inset:10, cardR:28, depth:2, banger:64, sub:21, study:true, countdown:4, plays:1 },
   },
   c: {
     name: 'C: Nothing on screen but the clip',
@@ -375,21 +432,29 @@ const SCHEMA = {
       ['Deck',[['inset','Card inset','range',0,24,1,'px'],['cardR','Card corner','range',12,44,1,'px'],['depth','Cards showing behind','range',0,3,1],['banger','Banger size','range',52,80,1,'px']]],
       ['Subtitles',[['sub','Word size','range',16,30,1,'px'],['study','Romaji and word meanings','toggle']]],
       ['Round',[['countdown','Word card timer','range',2,8,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
+  b2: [['Subtitles',[['subStyle','Style','seg',['dot','pop','chips','reveal']],['dot','Dot size','range',6,16,1,'px'],['hop','Dot hop height','range',0,32,1,'px'],['sub','Word size','range',16,30,1,'px'],['study','Romaji and word meanings','toggle']]],
+       ['Brand moment',[['accent','Accent','swatch'],['bang','Effect when the word is said','seg',['foil','split','punch']],['foil','Foil strength','range',0,.9,.02],['tilt','Card tilt','range',0,10,.5,'°']]],
+       ['Deck',[['inset','Card inset','range',0,24,1,'px'],['cardR','Card corner','range',12,44,1,'px'],['depth','Cards showing behind','range',0,3,1],['banger','Banger size','range',52,80,1,'px']]],
+       ['Round',[['countdown','Word card timer','range',2,8,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
   c: [['Brand moment',[['accent','Accent','swatch'],['bang','Effect when the word is said','seg',['punch','split','foil']],['punch','Punch-in scale','range',1,1.1,.005],['rim','Red edge width','range',0,36,1,'px'],['split','Red ghost offset','range',0,16,1,'px'],['bangMs','Effect length','range',120,600,10,'ms']]],
       ['Controls',[['ring','Round ring size','range',40,80,1,'px'],['radial','Menu reach from thumb','range',70,130,1,'px']]],
       ['Subtitles',[['sub','Word size','range',16,32,1,'px'],['study','Romaji and word meanings','toggle']]],
       ['Round',[['countdown','Word card timer','range',2,8,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
 };
 const EFFECT_NAMES = {split:'Red ghost',punch:'Punch-in',foil:'Foil sweep'};
+const LABELS = {...EFFECT_NAMES, dot:'Red dot', pop:'One word', chips:'Chips', reveal:'Reveal'};
 
 const $ = id => document.getElementById(id);
+const fam = (v = variant) => v[0];
+const isB2 = () => variant === 'b2';
+const wordText = () => base(WORDS[NEW_WORD].lemma);
 const phone = $('phone'), vid = $('vid'), vwrap = $('vwrap'), subsEl = $('subs');
 const base = t => t.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 const reading = t => t.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
 
 let CLIPS = {}, WORDS = {}, STEPS = [];
 let variant = new URLSearchParams(location.search).get('v') || 'a';
-const D = { a:{...VARIANTS.a.defaults}, b:{...VARIANTS.b.defaults}, c:{...VARIANTS.c.defaults} };
+const D = Object.fromEntries(Object.entries(VARIANTS).map(([k,v]) => [k, {...v.defaults}]));
 const S = { step:0, phase:'', exp:0, lvP:.62, lv:4, seen:127, heard:new Set(), answers:{}, slow:false, liked:new Set(), study:true, timers:[], playsLeft:1, hitThisPlay:false, toolsOpen:false };
 
 async function boot(){
@@ -397,7 +462,7 @@ async function boot(){
   c.clips.forEach(x => CLIPS[x.id] = x); w.forEach(x => WORDS[x.id] = x);
   STEPS = [{kind:'card'}, ...ROUND_CLIPS.map((id,i)=>({kind:'clip', id, i})), ...CHECKS.map(([id,word],i)=>({kind:'check', id, word, i})), {kind:'end'}];
   if (!VARIANTS[variant]) variant = 'a';
-  phone.className = `phone v-${variant}`;
+  phone.className = `phone v-${fam()} v-${variant}`;
   buildTabs(); buildSteps(); buildDials(); applyDials(); fit(); go(0);
 }
 
@@ -413,7 +478,7 @@ function go(i, dir=1){
   if (i === 0 && prev !== 0) resetRound();
   transition(dir, () => { load(st); render(); });
 }
-function resetRound(){ S.exp = 0; S.lvP = .62; S.lv = 4; S.seen = 127; S.heard = new Set(); S.answers = {}; }
+function resetRound(){ S.pipsPending = 0; S.exp = 0; S.lvP = .62; S.lv = 4; S.seen = 127; S.heard = new Set(); S.answers = {}; }
 function next(){ go(S.step+1, 1); }
 function prev(){ go(S.step-1, -1); }
 
@@ -461,22 +526,26 @@ function karaoke(){
       el.classList.toggle('past', t >= tk.end);
       if (tk.word === NEW_WORD && st.kind === 'clip' && t >= tk.start && !S.hitThisPlay){
         S.hitThisPlay = true; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
-        wordHeard(st);
+        wordHeard(st, el);
       }
     });
+    let idx = -1; c.tokens.forEach((tk,k) => { if (tk.word && t >= tk.start && t < tk.end) idx = k; });
+    b2Tick(idx, c);
+    if (vid.duration && t > vid.duration - .35) subsEl.classList.add('done');
     const p = vid.duration ? vid.currentTime / vid.duration : 0;
     const now = document.querySelector('.segs i.now'); if (now) now.style.setProperty('--p', p);
   }
   requestAnimationFrame(karaoke);
 }
 
-function wordHeard(st){
+function wordHeard(st, el){
   const first = S.heard.size === 0;
   S.heard.add(st.i);
-  if (first){ S.seen++; toast(`New word seen: <b>美味しい</b>`, 'seen'); }
+  if (first){ S.seen++; toast(`New word seen: <b>${wordText()}</b>`, 'seen'); }
   bang();
   render();
-  const pip = $('pips').children[S.heard.size-1]; if (pip){ pip.classList.add('pop'); setTimeout(()=>pip.classList.remove('pop'), 260); }
+  if (isB2()) flyToPip(el);
+  else { const pip = $('pips').children[S.heard.size-1]; if (pip){ pip.classList.add('pop'); setTimeout(()=>pip.classList.remove('pop'), 260); } }
 }
 
 /* ---------------------------------------------------------------- the signature effect */
@@ -505,9 +574,9 @@ function earn(n){
   S.exp += n; S.lvP += n/1000;
   let up = false; if (S.lvP >= 1){ S.lvP -= 1; S.lv++; up = true; }
   const from = subsEl.getBoundingClientRect();
-  const target = variant === 'a' ? $('barA') : variant === 'b' ? $('barB') : $('ring');
+  const target = fam() === 'a' ? $('barA') : fam() === 'b' ? $('barB') : $('ring');
   floaty(`+${n}`, from, target.getBoundingClientRect());
-  if (variant === 'c'){ $('leftC').classList.add('show'); later(()=>$('leftC').classList.remove('show'), 1800); }
+  if (fam() === 'c'){ $('leftC').classList.add('show'); later(()=>$('leftC').classList.remove('show'), 1800); }
   render();
   if (up) toast(`Level ${S.lv}`, 'level');
 }
@@ -521,7 +590,7 @@ function render(){
   $('seenA').textContent = $('seenB').textContent = seenTxt;
   ['barA','barB','barC'].forEach(id => $(id).style.transform = `scaleX(${S.lvP})`);
   $('leftC').innerHTML = `${lvTxt} <span>${Math.round(S.lvP*100)}%</span> <span>${seenTxt}</span>`;
-  $('chipA').innerHTML = S.heard.size ? `美味しい <em>×${S.heard.size}</em>` : '';
+  $('chipA').innerHTML = S.heard.size ? `${wordText()} <em>×${S.heard.size}</em>` : '';
   // A: sixteen round marks, one per clip and check
   const marks = STEPS.filter(s => s.kind === 'clip' || s.kind === 'check');
   $('segs').innerHTML = marks.map(s => {
@@ -535,8 +604,11 @@ function render(){
   $('deck').innerHTML = Array.from({length: Math.min(d.depth ?? 2, clipsLeft)}, (_,k) =>
     `<i style="transform:translateY(${(k+1)*9}px) scale(${1-(k+1)*.04});opacity:${1-(k+1)*.25};z-index:${-k}"></i>`).join('');
   $('cardsLeft').textContent = st.kind === 'end' ? '' : st.kind === 'check' ? '' : clipsLeft ? `${clipsLeft} left in this round` : 'Last one';
-  $('tileW').textContent = '美味しい';
-  $('pips').innerHTML = Array.from({length:10}, (_,k) => `<i class="${k < S.heard.size ? 'on' : ''}"></i>`).join('');
+  $('tileW').textContent = wordText();
+  const pipsEl = $('pips'); if (pipsEl.children.length !== 10) pipsEl.innerHTML = '<i></i>'.repeat(10);
+  const lit = S.heard.size - (S.pipsPending || 0);
+  [...pipsEl.children].forEach((p,k) => p.classList.toggle('on', k < lit));
+  phone.classList.toggle('asking', st.kind === 'check' && S.phase === 'ask');
   // C: the ring round the dot
   const n = marks.length, R = 26, gap = .09;
   $('ringSvg').innerHTML = marks.map((s,k) => {
@@ -561,11 +633,11 @@ function render(){
 function wordCardInner(){
   const w = WORDS[NEW_WORD];
   return {
-    word: '美味しい', romaji: 'oishii', mean: w.meanings[0],
+    word: wordText(), romaji: w.romaji, mean: w.meanings[0],
     meta: `<dl class="meta"><dt>Dictionary form</dt><dd>${base(w.lemma)}</dd><dt>Reading</dt><dd>${reading(w.lemma)}</dd><dt>Type</dt><dd>${w.pos}</dd></dl>`,
   };
 }
-const audioBtn = `<button class="audio" aria-label="Hear it again" onclick="toast('Playing 美味しい','hear')"><span class="ic" style="--i:${ICON('hear')}"></span></button>`;
+const audioBtn = `<button class="audio" aria-label="Hear it again" onclick="toast('Playing the word','hear')"><span class="ic" style="--i:${ICON('hear')}"></span></button>`;
 
 function renderLayer(st){
   const L = $('layer'); let h = '';
@@ -574,7 +646,7 @@ function renderLayer(st){
     if (variant === 'a') h = `<div class="surface cardA"><div style="display:flex;justify-content:space-between;align-items:center"><span class="count">New word</span>${audioBtn}</div>
       <div><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div></div><div class="mean">${c.mean}</div>${c.meta}
       <button class="primary-btn" onclick="next()">Watch it <span class="count" id="cdA" style="color:rgba(0,0,0,.5);margin-left:6px">${secs}</span></button></div>`;
-    if (variant === 'b') h = `<div class="cardB"><span class="foil" style="--fx:${100 - (S.cardP||0)*130}%"></span><div class="topline"><span class="rarity">New card</span>${audioBtn}</div>
+    if (fam() === 'b') h = `<div class="cardB"><span class="foil" style="--fx:${100 - (S.cardP||0)*130}%"></span><div class="topline"><span class="rarity">New card</span>${audioBtn}</div>
       <div class="drain"><i id="cdB" style="transform:scaleX(${1-(S.cardP||0)})"></i></div>
       <div class="center"><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div><div class="mean">${c.mean}</div></div>${c.meta}</div>`;
     if (variant === 'c') h = `<div class="cardC" onclick="next()"><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div><div class="mean">${c.mean}</div><div style="margin-top:10px">${audioBtn}</div></div>`;
@@ -591,18 +663,18 @@ function renderLayer(st){
     }).join('');
     const q = `<div class="q">What does <b>${base(tok.text)}</b> mean here?</div>`;
     if (variant === 'a') h = `<div class="surface testA"><span class="count">Check ${st.i+1} of 5</span>${q}<div class="answers">${btns}</div></div>`;
-    if (variant === 'b') h = `<div class="cardB flip"><div class="topline"><span class="rarity">Check ${st.i+1} of 5</span></div><div class="center">${q}</div><div class="answers">${btns}</div></div>`;
+    if (fam() === 'b') h = `<div class="cardB flip"><div class="topline"><span class="rarity">Check ${st.i+1} of 5</span></div><div class="center">${q}</div><div class="answers">${btns}</div></div>`;
     if (variant === 'c') h = `<div class="testC">${q}<div class="answers">${btns}</div></div>`;
   }
   if (st.kind === 'end'){
     const right = Object.values(S.answers).filter(Boolean).length;
-    h = `<div class="endL"><h2>Round done. <span style="white-space:nowrap">美味しい</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${ROUND_CLIPS.length} clips and got ${right} of 5 checks right.</p>
+    if (isB2()) h = b2End(right); else h = `<div class="endL"><h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${ROUND_CLIPS.length} clips and got ${right} of 5 checks right.</p>
       <div class="endstats"><div><b>+${S.exp}</b><span>EXP this round</span></div><div><b>${S.seen}</b><span>words seen</span></div><div><b>Lv ${S.lv}</b><span>${Math.round(S.lvP*100)}% to the next</span></div></div>
       <div class="spacer"></div><button class="primary-btn" onclick="go(0)">Next word</button></div>`;
   }
   // Rebuilding the countdown card every frame would restart its entrance, so only rebuild on change.
   const key = st.kind + S.phase + variant + JSON.stringify(S.answers) + S.step;
-  if (L.dataset.key !== key){ L.innerHTML = h; L.dataset.key = key; }
+  if (L.dataset.key !== key){ L.innerHTML = h; L.dataset.key = key; if (isB2()) b2Layer(st); }
   L.classList.toggle('show', !!h);
 }
 function paintCountdown(p){
@@ -617,19 +689,21 @@ function answer(i, picked, right){
   S.answers[i] = picked === right; S.picked = picked;
   if (S.answers[i]){ earn(20); const w = CHECKS[i][1]; toast(`<b>${base(CLIPS[CHECKS[i][0]].tokens.find(t=>t.word===w).text)}</b> levelled up`, 'levelup'); }
   render();
+  if (isB2()){ const card = document.querySelector('.cardB'); if (card){ if (S.answers[i]){ card.classList.add('won'); card.insertAdjacentHTML('beforeend', `<span class="stamp">Level up</span><span class="foil"></span>`); } else card.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(7px)'},{transform:'translateX(-4px)'},{transform:'none'}],{duration:320}); } }
   if ($('handsFree').checked) later(next, 1400);
 }
 
 function buildSubs(c, hideWord){
-  subsEl.dataset.id = c.id;
+  subsEl.dataset.id = c.id; S.hideWord = hideWord;
   subsEl.innerHTML = `<div class="line">${c.tokens.map((t,k) => {
     if (!t.word) return `<span class="tok punct" data-k="${k}"><span class="ro">&nbsp;</span><span class="jp">${t.text}</span><span class="gl">&nbsp;</span></span>`;
     const nw = t.word === NEW_WORD && STEPS[S.step].kind === 'clip';
     const hide = t.word === hideWord;
     return `<span class="tok ${nw?'nw':''} ${hide?'hide':''}" data-k="${k}" data-w="${t.word}"><span class="ro">${t.romaji||''}</span><span class="jp">${base(t.text)}</span><span class="gl">${t.gloss||''}</span></span>`;
   }).join('')}</div><div class="en">${c.english}</div>`;
+  b2Subs(c);
 }
-subsEl.addEventListener('pointerup', e => { const t = e.target.closest('.tok[data-w]'); if (t && !moved){ e.stopPropagation(); clearTimeout(holdT); openDict(t.dataset.w, +t.dataset.k); } });
+subsEl.addEventListener('pointerup', e => { const t = e.target.closest('[data-w]'); if (t && !moved){ e.stopPropagation(); clearTimeout(holdT); openDict(t.dataset.w, +t.dataset.k); } });
 
 /* ---------------------------------------------------------------- dictionary: four tabs, the clip's line on top */
 let dictTab = 0;
@@ -657,7 +731,7 @@ function act(a){
   const st = STEPS[S.step];
   if (a === 'replay'){ vid.currentTime = 0; S.hitThisPlay = false; vid.play().catch(()=>{}); }
   if (a === 'slow'){ S.slow = !S.slow; vid.playbackRate = S.slow ? .75 : 1; toast(S.slow ? 'Playing at 0.75×' : 'Normal speed', 'slow'); }
-  if (a === 'banger' && st.id){ if (S.liked.has(st.id)) S.liked.delete(st.id); else { S.liked.add(st.id); burst(); } }
+  if (a === 'banger' && st.id){ if (S.liked.has(st.id)) S.liked.delete(st.id); else { S.liked.add(st.id); burst(); if (isB2() && !B2.told){ B2.told = true; toast('Banger. More people will see this clip.', 'banger'); } } }
   if (a === 'lookup'){ const c = st.id && CLIPS[st.id]; const k = c ? c.tokens.findIndex(t=>t.word===NEW_WORD) : -1; openDict(NEW_WORD, k >= 0 ? k : undefined); }
   if (a === 'study'){ S.study = !S.study; D[variant].study = S.study; }
   closeTools(); render();
@@ -665,7 +739,7 @@ function act(a){
 document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); act(b.dataset.act); }));
 ['pointerdown','pointerup'].forEach(ev => document.querySelectorAll('.dock,.banger,.tile,.tools-btn,.ring').forEach(el => el.addEventListener(ev, e => e.stopPropagation())));
 function burst(){
-  const host = variant === 'a' ? document.querySelector('.dock .bang-btn') : variant === 'b' ? $('bangerB') : $('ring');
+  const host = fam() === 'a' ? document.querySelector('.dock .bang-btn') : fam() === 'b' ? $('bangerB') : $('ring');
   const r = host.getBoundingClientRect(), pr = phone.getBoundingClientRect(), s = scale();
   const cx = (r.left + r.width/2 - pr.left)/s, cy = (r.top + r.height/2 - pr.top)/s;
   for (let k=0;k<8;k++){
@@ -715,10 +789,12 @@ phone.addEventListener('pointerdown', e => {
   moved = false; downX = e.clientX; downY = e.clientY;
   if (radialOpen && !e.target.closest('.radial button')){ closeRadial(); return; }
   if (S.toolsOpen){ closeTools(); return; }
-  if (variant === 'c' && STEPS[S.step].id) holdT = setTimeout(() => openRadial(phonePoint(e)), 380);
+  if (isB2() && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission && !B2.asked){ B2.asked = true; DeviceOrientationEvent.requestPermission().catch(()=>{}); }
+  if (fam() === 'c' && STEPS[S.step].id) holdT = setTimeout(() => openRadial(phonePoint(e)), 380);
 });
 phone.addEventListener('pointermove', e => {
   if (Math.hypot(e.clientX-downX, e.clientY-downY) > 12){ moved = true; if (!radialOpen) clearTimeout(holdT); }
+  if (isB2() && e.buttons && moved && !radialOpen && !$('dict').classList.contains('show')) b2Drag(e);
   if (radialOpen){
     const p = phonePoint(e); let best = null, bd = 40;
     $('radial').querySelectorAll('[data-r]').forEach(b => { const d = Math.hypot(parseFloat(b.style.left)-p.x, parseFloat(b.style.top)-p.y); b.classList.remove('hot'); if (d < bd){ bd = d; best = b; } });
@@ -730,6 +806,7 @@ phone.addEventListener('pointerup', e => {
   if (radialOpen){ if (hot){ const a = hot; closeRadial(); act(a); } return; }
   if ($('dict').classList.contains('show')) return;
   const dy = e.clientY - downY;
+  if (B2.dragEl){ b2Release(dy); return; }
   if (Math.abs(dy) > 50){ dy < 0 ? next() : prev(); return; }
   if (!moved && STEPS[S.step].id && !e.target.closest('.tok,.layer *')){ vid.paused ? vid.play() : vid.pause(); }
 });
@@ -742,8 +819,10 @@ addEventListener('keydown', e => {
 
 /* ---------------------------------------------------------------- clip-to-clip motion */
 function transition(dir, swap){
-  if (variant === 'b'){
-    const scr = $('screen'); scr.classList.remove('rise-in'); scr.classList.add('fly-out');
+  if (fam() === 'b'){
+    const scr = $('screen'); scr.classList.remove('rise-in');
+    if (B2.thrown){ B2.thrown = false; swap(); void scr.offsetWidth; scr.classList.add('rise-in'); return; }
+    scr.classList.add('fly-out');
     setTimeout(() => { scr.classList.remove('fly-out'); swap(); void scr.offsetWidth; scr.classList.add('rise-in'); }, dir > 0 ? 220 : 0);
     return;
   }
@@ -756,7 +835,7 @@ function transition(dir, swap){
 function toast(html, icon){
   phone.querySelectorAll('.toast').forEach(t => t.remove());
   const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = (icon ? `<span class="ic" style="--i:${ICON(icon)}"></span>` : '') + `<span>${html}</span>`;
-  if (variant === 'b') t.style.top = '150px';
+  if (fam() === 'b') t.style.top = '150px';
   phone.appendChild(t); setTimeout(() => t.animate([{opacity:1},{opacity:0}],{duration:160}).onfinish = () => t.remove(), 1500);
 }
 function floaty(txt, fromR, toR){
@@ -770,13 +849,13 @@ function floaty(txt, fromR, toR){
 
 /* ---------------------------------------------------------------- picker chrome: tabs, steps, dials */
 function buildTabs(){
-  $('tabs').innerHTML = Object.entries(VARIANTS).map(([k,v]) => `<button role="tab" data-v="${k}" aria-selected="${k===variant}">${v.name.split(':')[0]}: ${v.name.split(': ')[1]}</button>`).join('');
+  $('tabs').innerHTML = ['a','b','c'].map(k => { const v = VARIANTS[k], latest = VERSIONS[k].slice(-1)[0][1]; return `<button role="tab" data-v="${latest}" aria-selected="${fam()===k}">${v.name}</button>`; }).join('');
   $('tabs').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; setVariant(b.dataset.v); };
 }
 function setVariant(v){
   variant = v; history.replaceState(null,'',`?v=${v}`);
-  [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
-  phone.className = `phone v-${v}`; $('layer').dataset.key = '';
+  [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', fam(b.dataset.v) === fam(v)));
+  phone.className = `phone v-${fam(v)} v-${v}`; phone.querySelectorAll('.toast').forEach(t => t.remove()); $('layer').dataset.key = '';
   buildDials(); applyDials(); go(S.step, 0);
 }
 function buildSteps(){
@@ -790,13 +869,13 @@ function buildDials(){
   $('dials').innerHTML = SCHEMA[variant].map(([g, rows]) => `<div class="group"><h4>${g}</h4>${rows.map(([key,label,kind,a,b,step,unit]) => {
     const val = D[variant][key];
     if (kind === 'swatch') return `<div class="row"><div class="lab"><span>${label}</span><span>${ACCENTS.find(x=>x[0]===val)?.[1]||val}</span></div><div class="swatches">${ACCENTS.map(([c,n])=>`<button aria-label="${n}" data-key="${key}" data-val="${c}" class="${c===val?'on':''}" style="background:${c}"></button>`).join('')}</div></div>`;
-    if (kind === 'seg') return `<div class="row"><div class="lab"><span>${label}</span></div><div class="seg">${a.map(o=>`<button data-key="${key}" data-val="${o}" class="${o===val?'on':''}">${EFFECT_NAMES[o]}</button>`).join('')}</div></div>`;
+    if (kind === 'seg') return `<div class="row"><div class="lab"><span>${label}</span></div><div class="seg">${a.map(o=>`<button data-key="${key}" data-val="${o}" class="${o===val?'on':''}">${LABELS[o]}</button>`).join('')}</div></div>`;
     if (kind === 'toggle') return `<label class="check"><input type="checkbox" data-key="${key}" ${val?'checked':''}> ${label}</label>`;
     return `<div class="row"><div class="lab"><span>${label}</span><span id="out-${key}">${fmt(val,step)}${unit||''}</span></div><input type="range" data-key="${key}" min="${a}" max="${b}" step="${step}" value="${val}"></div>`;
   }).join('')}</div>`).join('');
   $('dials').querySelectorAll('input[type=range]').forEach(inp => inp.oninput = () => { D[variant][inp.dataset.key] = +inp.value; const row = SCHEMA[variant].flatMap(g=>g[1]).find(r=>r[0]===inp.dataset.key); $('out-'+inp.dataset.key).textContent = fmt(+inp.value,row[5]) + (row[6]||''); applyDials(); });
   $('dials').querySelectorAll('input[type=checkbox]').forEach(inp => inp.onchange = () => { D[variant][inp.dataset.key] = inp.checked; S.study = inp.checked; applyDials(); render(); });
-  $('dials').querySelectorAll('button[data-key]').forEach(b => b.onclick = () => { D[variant][b.dataset.key] = b.dataset.val; buildDials(); applyDials(); if (b.dataset.key==='bang') bang(); });
+  $('dials').querySelectorAll('button[data-key]').forEach(b => b.onclick = () => { D[variant][b.dataset.key] = b.dataset.val; buildDials(); applyDials(); if (b.dataset.key==='bang') bang(); if (b.dataset.key==='subStyle'){ const st = STEPS[S.step]; if (st.id) buildSubs(CLIPS[st.id], st.kind === 'check' ? st.word : null); } });
   buildVersions();
 }
 const fmt = (v, step) => step < 1 ? (+v).toFixed(String(step).split('.')[1]?.length || 2) : String(v);
@@ -806,23 +885,28 @@ function applyDials(){
   st.setProperty('--accent-text', d.accent === '#e60f1f' ? '#ff665c' : d.accent);
   st.setProperty('--sub', d.sub + 'px'); st.setProperty('--split', (d.split||6) + 'px'); st.setProperty('--bang-ms', (d.bangMs||260) + 'ms');
   if (variant === 'a'){ st.setProperty('--dock-r', d.dockR+'px'); st.setProperty('--dock-blur', d.dockBlur+'px'); st.setProperty('--dock-a', d.dockA); st.setProperty('--seg-gap', d.segGap+'px'); }
-  if (variant === 'b'){ st.setProperty('--inset', d.inset+'px'); st.setProperty('--card-r', d.cardR+'px'); st.setProperty('--banger', d.banger+'px'); st.setProperty('--foil', d.foil); }
+  if (fam() === 'b'){ st.setProperty('--dot', (d.dot||10)+'px'); st.setProperty('--tilt', d.tilt ?? 0); st.setProperty('--inset', d.inset+'px'); st.setProperty('--card-r', d.cardR+'px'); st.setProperty('--banger', d.banger+'px'); st.setProperty('--foil', d.foil); }
   if (variant === 'c'){ st.setProperty('--ring', d.ring+'px'); st.setProperty('--rim', d.rim+'px'); }
   S.study = d.study;
   if (STEPS.length) render();
 }
 
 /* versions: v1 now; each round of feedback adds the next one here with its reason */
-const VERSIONS = { a:[['v1','First take: dock, round marks, red ghost']], b:[['v1','First take: deck, word card with ten dots, foil']], c:[['v1','First take: hold menu, ring round the dot, punch-in']] };
+const VERSIONS = {
+  a:[['v1','a','First take: dock, round marks, red ghost']],
+  b:[['v1','b','First take: deck, word card with ten dots, foil'],
+     ['v2','b2','A red dot rides the subtitles and flies into your card, the cards tilt and catch the light, a check grows out of the card in your hand, four subtitle styles. Asked for: "I like the B a lot and the foil sweep, I think we can go deeper into the other animations and stuff... also some newer ways to show the subtitles"']],
+  c:[['v1','c','First take: hold menu, ring round the dot, punch-in']] };
+const versionOf = v => VERSIONS[fam(v)].find(x => x[1] === v);
 function buildVersions(){
-  const list = VERSIONS[variant];
-  $('verBtn').textContent = list[list.length-1][0];
-  $('verList').innerHTML = list.map(([v,why]) => `<button>${v}<small>${why}</small></button>`).join('');
+  $('verBtn').textContent = versionOf(variant)[0];
+  $('verList').innerHTML = VERSIONS[fam()].map(([v,key,why]) => `<button data-ver="${key}">${v}<small>${why}</small></button>`).join('');
+  $('verList').onclick = e => { const b = e.target.closest('[data-ver]'); if (b) setVariant(b.dataset.ver); };
 }
 $('verBtn').onclick = e => { e.stopPropagation(); const l = $('verList'); l.hidden = !l.hidden; $('verBtn').setAttribute('aria-expanded', !l.hidden); };
 addEventListener('click', () => { $('verList').hidden = true; $('verBtn').setAttribute('aria-expanded', false); });
 $('copyBtn').onclick = async () => {
-  const cfg = JSON.stringify({ variant: VARIANTS[variant].name, version: VERSIONS[variant].slice(-1)[0][0], values: D[variant] }, null, 2);
+  const cfg = JSON.stringify({ variant: VARIANTS[variant].name, version: versionOf(variant)[0], values: D[variant] }, null, 2);
   try { await navigator.clipboard.writeText(cfg); } catch { const t = document.createElement('textarea'); t.value = cfg; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   $('copyNote').innerHTML = `<span class="copied">Copied the values for ${VARIANTS[variant].name.split(':')[0]}.</span>`;
 };
@@ -836,6 +920,128 @@ function fit(){
   $('phoneWrap').style.width = 390*s + 'px'; $('phoneWrap').style.height = 844*s + 'px';
 }
 addEventListener('resize', fit);
+/* ======================================================== B v2 module */
+const B2 = { idx:-1, from:null, to:null, t0:0, dur:200, landed:0, isNew:false, told:false, asked:false, dragEl:null, thrown:false, flippedStep:-1, tx:0, ty:0 };
+
+// The line's style comes from the dials. Every style keeps the same tokens, so karaoke and taps work in all of them.
+function b2Subs(c){
+  const style = isB2() ? D.b2.subStyle : 'classic';
+  subsEl.className = `subs style-${style}${S.study ? '' : ' bare'}`;
+  B2.idx = -1; B2.from = B2.to = null;
+  if (!isB2()) return;
+  if (style === 'dot'){ const d = document.createElement('i'); d.className = 'kdot'; d.id = 'kdot'; subsEl.querySelector('.line').appendChild(d); }
+  if (style === 'pop'){ const p = document.createElement('div'); p.className = 'popw'; p.id = 'popw'; subsEl.insertBefore(p, subsEl.firstChild); }
+}
+
+// Called every frame with the token being spoken. On a change it aims the dot or swaps the big word.
+function b2Tick(idx, c){
+  if (!isB2() || idx < 0 || idx === B2.idx) return;
+  B2.idx = idx;
+  const tk = c.tokens[idx], el = subsEl.querySelector(`.tok[data-k="${idx}"]`);
+  const style = D.b2.subStyle;
+  if (style === 'dot' && el){
+    const to = { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop - 4 };
+    B2.from = B2.to || { x: to.x - 24, y: to.y + 10 }; B2.to = to; B2.t0 = performance.now();
+    B2.dur = Math.max(120, Math.min(260, (tk.end - tk.start) * 600 / vid.playbackRate));
+    B2.isNew = tk.word === NEW_WORD && STEPS[S.step].kind === 'clip';
+  }
+  if (style === 'pop'){
+    const p = $('popw'); if (!p) return;
+    const gl = tk.word === S.hideWord ? '&nbsp;' : (tk.gloss || '');
+    p.innerHTML = `<span class="ro">${tk.romaji || ''}</span><span class="jp ${tk.word === NEW_WORD && STEPS[S.step].kind === 'clip' ? 'nw' : ''}" data-w="${tk.word}" data-k="${idx}">${base(tk.text)}</span><span class="gl">${gl}</span>`;
+    p.classList.remove('in'); void p.offsetWidth; p.classList.add('in');
+  }
+}
+
+// The dot hops in an arc, squashes when it lands, and bursts on the new word.
+function b2DotFrame(now){
+  const d = $('kdot');
+  if (d && B2.to){
+    const p = Math.min(1, (now - B2.t0) / B2.dur), e = 1 - Math.pow(1 - p, 3);
+    const x = B2.from.x + (B2.to.x - B2.from.x) * e, y = B2.from.y + (B2.to.y - B2.from.y) * e - Math.sin(Math.PI * p) * D.b2.hop;
+    d.style.transform = `translate(${x}px,${y}px)`;
+    if (p >= 1 && B2.landed !== B2.t0){
+      B2.landed = B2.t0;
+      d.animate([{ transform:`translate(${x}px,${y}px) scale(1.4,.65)` }, { transform:`translate(${x}px,${y}px)` }], { duration:160, easing:'cubic-bezier(.34,1.56,.64,1)' });
+      if (B2.isNew) dotBurst(d.parentElement, x, y);
+    }
+  }
+  requestAnimationFrame(b2DotFrame);
+}
+function dotBurst(host, x, y){
+  for (let k = 0; k < 8; k++){
+    const a = k / 8 * Math.PI * 2, sh = document.createElement('i'); sh.className = 'shard';
+    sh.style.left = x + 'px'; sh.style.top = y + 'px'; host.appendChild(sh);
+    sh.animate([{ transform:`rotate(${a + Math.PI/2}rad) translateY(0) scaleY(.3)`, opacity:1 }, { transform:`rotate(${a + Math.PI/2}rad) translateY(-30px) scaleY(1)`, opacity:0 }], { duration:380, easing:'cubic-bezier(.22,1,.36,1)' }).onfinish = () => sh.remove();
+  }
+  const w = subsEl.querySelector('.tok.nw.on') || subsEl.querySelector('.tok.nw'); if (w){ w.classList.remove('glint'); void w.offsetWidth; w.classList.add('glint'); }
+  if (navigator.vibrate) navigator.vibrate(12);
+}
+
+// The dot leaves the word and flies in an arc into the next empty dot on your card.
+function flyToPip(el){
+  const pip = $('pips').children[S.heard.size - 1]; if (!pip || !el) return;
+  S.pipsPending = (S.pipsPending || 0) + 1; pip.classList.remove('on');
+  const pr = phone.getBoundingClientRect(), s = scale(), a = el.getBoundingClientRect(), b = pip.getBoundingClientRect();
+  const x0 = (a.left + a.width/2 - pr.left)/s, y0 = (a.top - pr.top)/s, x1 = (b.left + b.width/2 - pr.left)/s, y1 = (b.top + b.height/2 - pr.top)/s;
+  const mx = (x0 + x1)/2 - 30, my = Math.min(y0, y1) - 70;
+  const dot = document.createElement('i'); dot.className = 'flydot'; dot.style.left = x0 + 'px'; dot.style.top = y0 + 'px'; phone.appendChild(dot);
+  dot.animate([{ transform:'translate(0,0) scale(.4)', opacity:0 }, { transform:'translate(0,-6px) scale(1.2)', opacity:1, offset:.15 }, { transform:`translate(${mx-x0}px,${my-y0}px) scale(1.3)`, offset:.5 }, { transform:`translate(${x1-x0}px,${y1-y0}px) scale(.8)` }],
+    { duration:700, delay:220, easing:'cubic-bezier(.45,0,.2,1)', fill:'backwards' }).onfinish = () => {
+      dot.remove(); S.pipsPending = Math.max(0, S.pipsPending - 1);
+      pip.classList.add('on', 'pop'); setTimeout(() => pip.classList.remove('pop'), 260);
+      const t = $('tile'); t.classList.remove('shine'); void t.offsetWidth; t.classList.add('shine');
+      if (navigator.vibrate) navigator.vibrate(8);
+    };
+}
+
+// A check grows out of the card in your hand (shared element), instead of a generic flip.
+function b2Layer(st){
+  if (st.kind !== 'check' || S.phase !== 'ask' || B2.flippedStep === S.step) return;
+  B2.flippedStep = S.step;
+  const card = document.querySelector('.cardB'); if (!card) return;
+  const s = scale(), a = $('tile').getBoundingClientRect(), b = card.getBoundingClientRect();
+  card.animate([{ transformOrigin:'0 0', transform:`translate(${(a.left-b.left)/s}px,${(a.top-b.top)/s}px) scale(${a.width/b.width},${a.height/b.height})`, opacity:.5 },
+                { transformOrigin:'0 0', transform:'none', opacity:1 }], { duration:480, easing:'cubic-bezier(.22,1,.36,1)' });
+}
+
+// Round end: every clip you watched fans out as a hand, with the word card in front.
+function b2End(right){
+  const w = WORDS[NEW_WORD], n = ROUND_CLIPS.length;
+  const fan = ROUND_CLIPS.map((id, k) => `<i style="--a:${((k - (n-1)/2) * 6.5).toFixed(1)}deg;--d:${k*35}ms">${CLIPS[id].glyph || ''}</i>`).join('');
+  return `<div class="endL endB2"><div class="fan">${fan}<b class="front"><span class="foil"></span><span class="romaji">${w.romaji}</span><span class="w">${wordText()}</span><span class="m">${w.meanings[0]}</span></b></div>
+    <h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${n} clips and got ${right} of 5 checks right.</p>
+    <div class="spacer"></div><button class="primary-btn" onclick="go(0)">Next word</button></div>`;
+}
+
+// Throw the card yourself: it follows the finger and flies off past a threshold, or springs back.
+function b2Drag(e){
+  const st = STEPS[S.step];
+  B2.dragEl = st.kind === 'card' ? document.querySelector('.cardB') : (st.id ? $('screen') : null);
+  if (!B2.dragEl) return;
+  const s = scale(), dx = (e.clientX - downX) / s, dy = (e.clientY - downY) / s;
+  B2.dragEl.style.transition = 'none';
+  B2.dragEl.style.transform = `translate(${dx * .4}px,${dy}px) rotate(${dx * .05}deg)`;
+}
+function b2Release(dyPx){
+  const el = B2.dragEl; B2.dragEl = null;
+  const dy = dyPx / scale(), from = el.style.transform;
+  el.style.transform = ''; el.style.transition = '';
+  if (dy < -80){
+    el.animate([{ transform:from }, { transform:'translate(0,-120%) rotate(-8deg)', opacity:0 }], { duration:220, easing:'cubic-bezier(.4,0,1,1)' }).onfinish = () => { B2.thrown = true; next(); };
+  } else {
+    el.animate([{ transform:from }, { transform:'none' }], { duration:420, easing:'cubic-bezier(.34,1.56,.64,1)' });
+    if (dy > 80) prev();
+  }
+}
+
+// Tilt: the pointer on a desktop, the phone's own angle on a phone.
+function applyTilt(){ phone.style.setProperty('--tx', B2.tx.toFixed(3)); phone.style.setProperty('--ty', B2.ty.toFixed(3)); }
+phone.addEventListener('pointermove', e => { if (!isB2() || e.buttons) return; const r = phone.getBoundingClientRect(); B2.tx = ((e.clientX - r.left) / r.width - .5) * 2; B2.ty = ((e.clientY - r.top) / r.height - .5) * 2; applyTilt(); });
+phone.addEventListener('pointerleave', () => { B2.tx = B2.ty = 0; applyTilt(); });
+addEventListener('deviceorientation', e => { if (!isB2() || e.gamma == null) return; B2.tx = Math.max(-1, Math.min(1, e.gamma / 25)); B2.ty = Math.max(-1, Math.min(1, (e.beta - 50) / 25)); applyTilt(); });
+
+requestAnimationFrame(b2DotFrame);
 requestAnimationFrame(karaoke);
 boot();
 </script>
