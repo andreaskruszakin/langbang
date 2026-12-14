@@ -1,5 +1,21 @@
 # Changelog
 
+## 14-12-2026, three dark directions for the study feed, to pick one
+
+The next step is the feed alone, redesigned, in full dark. The first take had a pile of
+pills at the top, a right rail copied from TikTok and no brand moment of its own. This adds a live
+picker with three feeds that disagree on layout. Each plays the same real round: the 美味しい card,
+eleven clips that all say the word, five checks and the round end. Nothing in the app changes yet.
+
+- `Docs/langbang/feed-v2/picker.html`. A: every tool in one thumb dock, with sixteen marks for the round
+  that turn red where the word was heard. B: the round as a deck of cards, with the new word as a card
+  in your hand that fills a dot each time you hear it, and checks that flip it. C: nothing on screen
+  but the clip; hold anywhere and the tools fan out round the thumb, and a ring round one red dot
+  carries the round. One driver runs all three, and each has dials, a version menu and Copy config.
+- The brand moment when the word is said: a red ghost of the frame (never cyan), a punch-in with a red
+  edge, or a foil sweep, switchable on every variant.
+- `Docs/langbang/feed-v2/variants-v1.jpg`. Stills of all three in Chromium.
+
 ## 11-12-2026, Talk shows the whole call, checks hide the answer, and hands-free plays each bang twice
 
 Andreas tried build 174afba on his phone and listed what bothered him: Talk showed only Bang's last
