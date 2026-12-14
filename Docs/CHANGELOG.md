@@ -87,6 +87,32 @@ motion and tries newer ways to show the line. It sits beside v1 in the picker's 
   it), Chips and Reveal (each word appears as it is said).
 - The round's word is no longer written into the page, so a second round can drop in.
 - `Docs/langbang/feed-v2/variant-b-v2.jpg`. Stills of v2.
+## 14-12-2026, twelve clips of people saying their name, for a first round on です
+
+A learner who knows no words needs a first round where everything but one word is already clear. The
+demo it is modelled on opened with lines like "this is an iPad": a person names a thing or themselves,
+so the only real word is です. The bundle had no such lines, so a round on です couldn't be played.
+
+- `content/real.source.json`, real-66 to real-77. Twelve clips from Wikimedia Commons, all CC BY 3.0:
+  nine idols from SIR introducing themselves (松岡夢です, 鍋島桃子です, こみゆこと小松みゆです), Honoka
+  saying こんにちは、ほのかです, バスケットです, and a student holding up a bag of menchi katsu with
+  これです. Nine are portrait, three landscape. Every line was found with faster-whisper, its cut
+  transcribed again on its own to check nothing spills in from either side, and each rendered mp4
+  matched against the source by cross-correlation.
+- `content/words.source.json`. Thirteen names and nicknames as proper nouns, and バスケット, all at band
+  1, so a new learner counts them as known. こと in "nickname こと name" reuses the word こと with the
+  gloss (a.k.a.).
+- `content/kanji.source.json` and `scripts/content/dictionary.json`. Twenty-five kanji the names use.
+- `scripts/content/grammar.json`. A grammar note for each new line.
+- `scripts/content/build_real.py`, `from_top`. A clip in a source's first ten seconds now decodes from
+  the top and is cut with trim filters. The old output seek left the fades on the source's clock, so
+  Honoka's clip came out silent.
+- `README.md`. The clip and word counts.
+- `.gitignore`. `scripts/content/cache/`, which `fetch_dictionaries.py` already said git ignores.
+- The round to play, simplest first: real-66 opens, then real-67 to real-76; real-77 is spare.
+- Not done: the 28 new word and name recordings for the card voice. They need the ElevenLabs key
+  (`scripts/content/voice_words.py`), so `check_content.py` reports them missing and the app reads
+  those words in the system voice until then.
 
 ## 14-12-2026, three dark directions for the study feed, to pick one
 

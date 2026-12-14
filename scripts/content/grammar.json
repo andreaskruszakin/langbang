@@ -1544,5 +1544,233 @@
     ]
    ]
   }
+ ],
+ "real-66": [
+  {
+   "summary": "A name and です: the shortest way to say who you are.",
+   "parts": [
+    [
+     0,
+     1,
+     "Her name",
+     "松岡夢 is her name, family name first."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is: I am Yume Matsuoka."
+    ]
+   ]
+  }
+ ],
+ "real-67": [
+  {
+   "summary": "Name, then です. Who is speaking needs no word for I.",
+   "parts": [
+    [
+     0,
+     1,
+     "Her name",
+     "鍋島桃子 is her name, family name first."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is. Japanese leaves out I when it's clear."
+    ]
+   ]
+  }
+ ],
+ "real-68": [
+  {
+   "summary": "Name and です again: I'm Reina Sano.",
+   "parts": [
+    [
+     0,
+     1,
+     "Her name",
+     "佐野礼奈 is her name, family name first."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is."
+    ]
+   ]
+  }
+ ],
+ "real-69": [
+  {
+   "summary": "Name and a long, bright です: I'm Yuki Yanase.",
+   "parts": [
+    [
+     0,
+     1,
+     "Her name",
+     "柳瀬悠希 is her name, family name first."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is, here stretched out: でーす."
+    ]
+   ]
+  }
+ ],
+ "real-70": [
+  {
+   "summary": "Name and です: I'm Sayana Tone.",
+   "parts": [
+    [
+     0,
+     1,
+     "Her name",
+     "利根さやな is her name; the given name is written in kana."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is."
+    ]
+   ]
+  }
+ ],
+ "real-71": [
+  {
+   "summary": "Name and です: I'm Saki Sakurai.",
+   "parts": [
+    [
+     0,
+     1,
+     "Her name",
+     "桜井紗稀 is her name, family name first."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is."
+    ]
+   ]
+  }
+ ],
+ "real-72": [
+  {
+   "summary": "これ and です: this is it, said while showing something.",
+   "parts": [
+    [
+     0,
+     1,
+     "This one",
+     "これ is this, the thing right here."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is: this is the one."
+    ]
+   ]
+  }
+ ],
+ "real-73": [
+  {
+   "summary": "A loanword and です: it's basketball.",
+   "parts": [
+    [
+     0,
+     1,
+     "A loanword",
+     "バスケット is basket, short for basketball, said the Japanese way."
+    ],
+    [
+     1,
+     3,
+     "Polite is",
+     "です is is."
+    ]
+   ]
+  }
+ ],
+ "real-74": [
+  {
+   "summary": "Hello, then a name and です.",
+   "parts": [
+    [
+     0,
+     2,
+     "Saying hello",
+     "こんにちは is hello."
+    ],
+    [
+     2,
+     5,
+     "Who she is",
+     "ほのか is her name. です is is: I'm Honoka."
+    ]
+   ]
+  }
+ ],
+ "real-75": [
+  {
+   "summary": "A nickname, こと, then the full name and です.",
+   "parts": [
+    [
+     0,
+     2,
+     "Nickname, a.k.a.",
+     "こみゆ is her nickname. AことB says A, also known as B."
+    ],
+    [
+     2,
+     5,
+     "Her full name",
+     "小松みゆ is her full name. です is is."
+    ]
+   ]
+  }
+ ],
+ "real-76": [
+  {
+   "summary": "A nickname, こと, then the full name and です.",
+   "parts": [
+    [
+     0,
+     2,
+     "Nickname, a.k.a.",
+     "りんるい is her nickname. AことB says A, also known as B."
+    ],
+    [
+     2,
+     5,
+     "Her full name",
+     "鈴川るい is her full name. です is is."
+    ]
+   ]
+  }
+ ],
+ "real-77": [
+  {
+   "summary": "A nickname, こと, then the full name and です.",
+   "parts": [
+    [
+     0,
+     2,
+     "Nickname, a.k.a.",
+     "ゆかちん is her nickname. AことB says A, also known as B."
+    ],
+    [
+     2,
+     5,
+     "Her full name",
+     "平塚由佳 is her full name. です is is."
+    ]
+   ]
+  }
  ]
 }
