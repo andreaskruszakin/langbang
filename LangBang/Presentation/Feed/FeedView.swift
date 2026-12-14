@@ -482,7 +482,7 @@ private struct LevelPill: View {
         .accessibilityLabel("Level \(Exp.level(for: exp)), \(exp) EXP")
         .accessibilityIdentifier("level-pill")
         // Outside the button's own element, so VoiceOver and the UI tests can read it.
-        .overlay(alignment: .bottomLeading) { chip }
+        .background(alignment: .bottomLeading) { chip }
         .onChange(of: app.expGain) { _, gain in
             guard let gain else { return }
             app.expGain = nil

@@ -149,7 +149,7 @@ struct WordCardFace: View {
             Group {
                 if face == .dark {
                     // The feed's dark card sets its meaning in SF Expanded capitals.
-                    Text(content.meaning.uppercased()).font(.expanded(26)).minimumScaleFactor(0.6)
+                    Text(content.meaning).textCase(.uppercase).font(.expanded(26)).minimumScaleFactor(0.6)
                 } else {
                     Text(content.meaning).font(.system(size: LBCard.meaning, weight: .heavy)).tracking(-0.48)
                 }

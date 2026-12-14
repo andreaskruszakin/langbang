@@ -94,8 +94,9 @@ private struct TestSheet: View {
                 .buttonStyle(PressStyle())
                 .accessibilityIdentifier("test-replay")
             }
-            Text("WHAT DOES \(Text(token.plain).font(LBFont.japanese(22, weight: .heavy))) MEAN?")
+            Text("What does \(Text(token.plain).font(LBFont.japanese(22, weight: .heavy))) mean?")
                 .font(.expanded(20))
+                .textCase(.uppercase)
                 .lineSpacing(2)
                 .accessibilityIdentifier("test-question")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {

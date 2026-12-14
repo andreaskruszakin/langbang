@@ -4,9 +4,9 @@ import SwiftUI
 /// at 16:9 near the card's top on black, with the subtitles under it so they never cover the picture.
 /// The progress line runs along the card's bottom edge, and a finger on it scrubs the clip.
 ///
-/// One tap pauses or plays at once. A second tap within 0.35s makes a double tap: its two taps paused
-/// and played again, so the clip keeps going, and with Banger on a double tap (`LBFeed.bangerPlacement`)
-/// it makes the clip a Banger, the Bang mark popping white under the finger.
+/// One tap pauses or plays at once. A double tap is two of those, so the clip keeps going, and with
+/// Banger on a double tap (`LBFeed.bangerPlacement`) it also makes the clip a Banger, the Bang mark
+/// popping white under the finger.
 struct ClipPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: FeedViewModel
@@ -15,8 +15,6 @@ struct ClipPage: View {
     let isActive: Bool
     /// The new word started being said, at this frame in `DotFlights.space`.
     var onSaid: ((CGRect) -> Void)?
-    /// When the last tap on the clip landed, to tell a double tap from two taps.
-    @State private var lastTap: Date?
     /// Bang marks popping where a double tap landed.
     @State private var pops: [BangPop] = []
 
@@ -44,7 +42,8 @@ struct ClipPage: View {
 
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { location in tapped(at: location, player: player) }
+                    .onTapGesture { player?.togglePlay() }
+                    .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { doubleTapped(at: $0.location) })
                     .accessibilityHidden(true)
 
                 if let player, player.userPaused, isActive, model.card == nil {
@@ -92,14 +91,7 @@ struct ClipPage: View {
         .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
     }
 
-    private func tapped(at location: CGPoint, player: ClipPlayer?) {
-        player?.togglePlay()
-        let now = Date.now
-        guard let lastTap, now.timeIntervalSince(lastTap) < 0.35 else {
-            lastTap = now
-            return
-        }
-        self.lastTap = nil
+    private func doubleTapped(at location: CGPoint) {
         guard LBFeed.bangerPlacement == .doubleTap else { return }
         pops.append(BangPop(at: location))
         model.bang(clip)
@@ -152,13 +144,16 @@ struct ClipBackdrop: View {
     let clip: Clip
 
     var body: some View {
-        ZStack {
-            clip.isLandscape ? LBColor.ink : LBColor.inkRaised
-            Text(clip.glyph)
-                .font(LBFont.japanese(420, weight: .bold))
-                .foregroundStyle(.white.opacity(0.06))
-                .offset(x: -40, y: -60)
-        }
+        // The glyph is an overlay, so its 420pt never makes the card wider than the card.
+        (clip.isLandscape ? LBColor.ink : LBColor.inkRaised)
+            .overlay {
+                Text(clip.glyph)
+                    .font(LBFont.japanese(420, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.06))
+                    .fixedSize()
+                    .offset(x: -40, y: -60)
+            }
+            .clipped()
     }
 }
 

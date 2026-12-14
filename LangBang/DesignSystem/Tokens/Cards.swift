@@ -48,9 +48,9 @@ enum LBCard {
     /// How far the large card sits below the top of the safe area on the new-word moment, under the
     /// top bar: the mock's 128 from the top of a 390 by 844 screen.
     static let stageTop: CGFloat = 70
-    /// The new-word card's top: where the clip's card starts under the top bar's row, plus the 6pt
-    /// its right corner rises at the rest lean, so the row never covers the card's top row.
-    static let newWordTop: CGFloat = LBFeed.deckTop + 6
+    /// The new-word card's top: where the clip's card starts under the top bar's row, plus the 7pt
+    /// its right corner rises at the rest lean, so the card's corner stays 12pt clear of the row.
+    static let newWordTop: CGFloat = LBFeed.deckTop + 7
 
     /// Blur behind a card that has the stage: over a clip, and over the collection.
     static let blurOverClip: CGFloat = 24
