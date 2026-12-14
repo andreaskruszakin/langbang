@@ -1,5 +1,38 @@
 # Changelog
 
+## 14-12-2026, B v4: the word spills red and blue, dark from first launch to round end
+
+B v3 moved further into the smeared look of the SPILL frame: red and blue light running down black.
+The round now follows the study flow brief step by step, and a first-launch pass shows the app's own
+onboarding restyled in the same look. v1 to v3 stay in the version menu.
+
+- `Docs/langbang/feed-v2/picker.html`, variant `b4`. `makeSpill` draws text with a blue inner edge
+  and a red outer edge, then pulls one row of a wider set of edges down the canvas. Every stroke
+  leaves a fading red and blue streak. The word on its card spills when the card turns over and
+  again on the hear button.
+- `dripFrom` runs streaks down from text already on screen: the subtitle word when it is said, the
+  word on your card when the dot lands, each word of an onboarding headline as it lands.
+- The dot's flight into your card leaves two trails, red on one side and blue on the other.
+- `spillCut` drives a new SVG filter, `#lbSpill`: a vertical blur with the red pulled down and the
+  blue pulled up. It runs on the cut between clips, on a thrown card and between onboarding screens.
+- The word card is the app's card: dealt face down, it lands and turns over, and a band of red and
+  blue streaks runs across it. Its face carries what the brief asks of the New-Word Card: the timer
+  along its top, the clip's picture, the word as it is said with its translation, the dictionary
+  form and meaning. The first clip loads behind it, blurred. With sound on, it says the word and
+  then the translation.
+- The level bar has the count of words seen under it. EXP shows on screen while a clip plays, not
+  only when it ends.
+- The dictionary lists every subtitle line in the clip, scrolled to the line you tapped in. The
+  English tab adds pitch accent (from `words.json`) and how common the word is, with the app's own
+  frequency labels. The Grammar tab shows the line in parts you tap, its summary, then the part.
+- Type is SF in its narrow widths. A dial picks Compressed, Condensed, regular or Expanded, and
+  another sets headlines in capitals.
+- First launch (a chip in the steps row, or `?v=b4&start=welcome`) opens three of the app's
+  onboarding steps with their copy unchanged: Hello with its drifting word pills and the Bang mark,
+  Level and How it works. Headlines spill as they land and a smear runs across the button. The
+  ground is black by default, and a dial switches it, and the word card, to paper.
+- Fixed for every variant: the round end said "You heard it 1 times".
+
 ## 14-12-2026, B v3: the word turns in as blocks and the dot smears into your card
 
 A pass on B that borrows a way of working rather than a look: a word becomes an object you can turn
