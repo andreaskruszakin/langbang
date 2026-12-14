@@ -2,7 +2,7 @@
 
 ## 14-12-2026, three dark directions for the study feed, to pick one
 
-Jannik's second round asks for the feed alone, redesigned, in full dark. The first take had a pile of
+The next step is the feed alone, redesigned, in full dark. The first take had a pile of
 pills at the top, a right rail copied from TikTok and no brand moment of its own. This adds a live
 picker with three feeds that disagree on layout. Each plays the same real round: the 美味しい card,
 eleven clips that all say the word, five checks and the round end. Nothing in the app changes yet.
