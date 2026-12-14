@@ -338,6 +338,145 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes tileIn{from{opacity:0;transform:scale(1.08)}}
 .banburst{position:absolute;z-index:63;pointer-events:none;width:150px;height:110px;margin:-55px -75px}
 .banburst svg{width:100%;height:100%;overflow:visible}
+/* ============================== B v4: the spill, red and blue light run down the black; SF in its narrow widths */
+.v-b4 .tr,.v-b4 .q,.v-b4 .endL h2,.v-b4 .onb h1,.v-b4 .how4 .num,.v-b4 #lvB{font-family:-apple-system,BlinkMacSystemFont,"SF Pro",sans-serif;font-stretch:var(--wdth-pct,60%);font-variation-settings:"wdth" var(--wdth,60);font-weight:800;letter-spacing:-.01em}
+.v-b4.caps .tr,.v-b4.caps .q,.v-b4.caps .endL h2,.v-b4.caps .onb h1{text-transform:uppercase}
+.v-b4 .q{font-size:30px;line-height:1}
+.v-b4 .q b{white-space:nowrap}
+.v-b4 .endL h2{font-size:46px;line-height:.95}
+.v-b4 .cardB{background:rgba(10,10,11,.7);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2)}
+.v-b4 .tile .foil,.v-b4 .cardB .foil,.v-b4 .vfoil{display:none}
+.v-b4 .topB{flex-wrap:wrap;row-gap:8px;top:56px}
+.v-b4 .topB .lv{flex:1 1 100%;gap:10px}
+.v-b4 .topB .bar{flex:1;width:auto}
+.v-b4 .topB .sp{display:none}
+.v-b4 #lvB{font-size:16px}
+.v-b4 #seenB{flex:1 1 100%;font-weight:500}
+/* the word card: the app's card, dark, with a smear that runs across it as it turns over */
+.card4{position:absolute;left:22px;right:22px;top:108px;perspective:1400px;animation:deal4 .52s var(--ease-move);touch-action:none}
+@keyframes deal4{from{transform:translate(150px,460px) rotate(28deg) scale(.55);opacity:0}}
+.c4turn{position:relative;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .6s cubic-bezier(.34,1.25,.64,1)}
+.c4turn.up{transform:none}
+.c4face,.c4back{-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:26px;overflow:hidden}
+/* translateZ keeps WebKit from drawing the face's text through the back while the card is face down */
+.c4face{position:relative;transform:translateZ(1px);background:#141415;box-shadow:0 0 0 .5px rgba(255,255,255,.16),0 12px 32px -8px rgba(0,0,0,.8);padding:14px 14px 14px;display:grid;gap:6px;color:#fff}
+.card4.paper .c4face{background:#f6f4ef;color:#141414}
+.card4.paper .meta dt,.card4.paper .romaji,.card4.paper .c4top,.card4.paper .c4foot{color:rgba(20,20,20,.6)}
+.c4back{position:absolute;inset:0;transform:rotateY(180deg) translateZ(1px);background:var(--accent);display:grid;place-items:center}
+.c4back .bangm{width:38%;fill:#f6f4ef}
+.c4timer{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(255,255,255,.1)}
+.c4timer i{display:block;height:100%;background:var(--accent);transform-origin:left}
+.c4top{display:flex;justify-content:space-between;align-items:center;font:500 13px/1 var(--ui);color:rgba(255,255,255,.55);padding-top:2px}
+.c4top .pos{padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.08)}
+.c4pic{position:relative;height:150px;border-radius:14px;overflow:hidden;background:#000}
+.c4pic video{width:100%;height:100%;object-fit:cover;display:block}
+.c4pic .audio{position:absolute;right:8px;bottom:8px;width:38px;height:38px;background:rgba(0,0,0,.55)}
+.card4 .romaji{margin-top:4px}
+.card4 canvas{display:block}
+.card4 .tr{font-size:38px;line-height:.95;text-wrap:balance}
+.card4 .meta{font-size:13px;gap:4px 14px;margin-top:4px}
+.c4foot{display:flex;align-items:center;gap:8px;font:500 13px/1 var(--ui);color:rgba(255,255,255,.6);margin-top:4px}
+.pips4{display:flex;gap:3px}.pips4 i{width:14px;height:3px;border-radius:2px;background:rgba(255,255,255,.18)}.pips4 i.on{background:var(--accent)}
+.c4foot .sticker{margin-left:auto;font:700 13px/1 var(--ui);color:var(--accent-text);padding:6px 9px;border-radius:9px;background:color-mix(in srgb,var(--accent) 18%,transparent);transform:rotate(-4deg)}
+.play4{position:absolute;left:22px;right:22px;bottom:40px}
+.v-b4.oncard .tile,.v-b4.oncard .banger,.v-b4.oncard .tools-btn,.v-b4.oncard .cardsleft{opacity:0;pointer-events:none}
+.v-b4.oncard .screen{filter:blur(18px) brightness(.5)}
+/* the smear that runs across a card or a button: a band of red and blue streaks, transform only */
+.sweep{position:relative;overflow:hidden}
+.sweep::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-160px;width:120px;pointer-events:none;z-index:2;background:repeating-linear-gradient(90deg,var(--red,#ff4a1c) 0 2px,transparent 2px 6px,rgba(255,255,255,.85) 6px 7px,transparent 7px 10px,var(--blue,#2f7dff) 10px 12px,transparent 12px 17px);-webkit-mask:linear-gradient(90deg,transparent,#000 35%,#000 65%,transparent);mask:linear-gradient(90deg,transparent,#000 35%,#000 65%,transparent);opacity:.85;transform:skewX(-12deg);animation:sweep4 1.1s cubic-bezier(.45,0,.2,1) .15s both}
+.btn4.sweep::after{animation:sweep4b 4.2s cubic-bezier(.45,0,.2,1) .4s infinite}
+@keyframes sweep4{from{transform:translateX(0) skewX(-12deg)}to{transform:translateX(620px) skewX(-12deg)}}
+@keyframes sweep4b{0%{transform:translateX(0) skewX(-12deg)}30%,100%{transform:translateX(560px) skewX(-12deg)}}
+.v-b4{--red:#ff4a1c;--blue:#2f7dff}
+.audio.talk{animation:talk .9s var(--ease-move)}
+@keyframes talk{30%{background:var(--accent)}}
+.drip{position:absolute;z-index:61;pointer-events:none}
+.mosaic .front3 canvas{display:block}
+.onb{position:absolute;inset:0;z-index:39;background:#000;color:#fff;display:flex;flex-direction:column;padding:50px 0 30px}
+.onb.paper{background:#f6f4ef;color:#141414}
+.onb[hidden]{display:none}
+.obS{flex:1;display:flex;flex-direction:column;min-height:0}
+.w4{display:inline-block;animation:riseIn .42s var(--ease-move) var(--d,0ms) backwards}
+.onb.still .w4,.onb.still .btn4::after{animation:none}
+.bangm{fill:var(--accent);display:block}
+.bangm.tiny{width:14px;height:18px}
+.bangm .b0,.bangm .b1{transform-box:fill-box;transform-origin:center;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.clap .bangm .b0{animation:clap0 .5s cubic-bezier(.34,1.56,.64,1)}
+.clap .bangm .b1{animation:clap1 .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes clap0{30%{transform:translateX(-30px) rotate(-12deg)}}
+@keyframes clap1{30%{transform:translateX(30px) rotate(12deg)}}
+.ob-top{display:flex;align-items:center;gap:12px;padding:6px 20px 0;height:44px;flex:none}
+.ob-back{width:32px;height:32px;border-radius:16px;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.paper .ob-back{background:rgba(0,0,0,.06)}
+.ob-bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.paper .ob-bar{background:rgba(0,0,0,.08)}
+.ob-bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .42s var(--ease-move)}
+.ob-head{padding:30px 24px 0}
+.v-b4 .onb h1{font-size:46px;line-height:.95;text-wrap:balance}
+.ob-say{display:flex;align-items:center;gap:10px;margin-top:16px}
+.ob-say .host{width:30px;height:40px;flex:none}
+.ob-bubble{background:rgba(255,255,255,.08);border-radius:16px;padding:9px 13px;font:500 14px/1.3 var(--ui)}
+.paper .ob-bubble{background:#fff}
+.ob-opts{display:grid;gap:8px;padding:20px 20px 0}
+.ob-opts button{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.06);font:600 15px/1 var(--ui);text-align:left;transition:background .12s,transform .1s}
+.paper .ob-opts button{background:#fff}
+.ob-opts button:active{transform:scale(.98)}
+.ob-opts button.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.paper .ob-opts button.on{background:color-mix(in srgb,var(--accent) 12%,#fff)}
+.ob-opts .ic{width:20px;height:20px;color:var(--accent-text)}
+.ob-opts .tick{margin-left:auto;color:var(--accent-text)}
+.ob-rows{display:grid;gap:10px;padding:20px 20px 0}
+.ob-rows>div{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start;padding:10px;border-radius:16px;background:rgba(255,255,255,.05)}
+.paper .ob-rows>div{background:#fff}
+.ob-rows b{display:block;font:600 15px/1.3 var(--ui)}
+.ob-rows em{font-style:normal;color:var(--accent-text);margin-right:8px}
+.ob-rows span:not(.mini){display:block;font:400 13px/1.4 var(--ui);opacity:.62;margin-top:3px}
+.mini{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;background:#000;box-shadow:0 0 0 .5px rgba(255,255,255,.14)}
+.mini.card{background:var(--accent)}.mini.card .bangm{width:22px;fill:#f6f4ef}
+.mini.clip{align-content:center;gap:1px;color:#fff;text-align:center}.mini.clip small{font:500 8px/1 var(--ui);opacity:.7}.mini.clip b{font:800 15px/1.1 var(--jp)}
+.mini.check{grid-template-columns:1fr 1fr;gap:4px;padding:10px}.mini.check i{width:100%;height:16px;border-radius:4px;background:rgba(255,255,255,.18)}.mini.check i.ok{background:#1f9d55}
+.ob-foot{margin-top:auto;padding:0 20px}
+.btn4{width:100%;height:54px;border-radius:27px;background:var(--accent);color:#fff;font:700 17px/1 var(--ui);transition:opacity .16s}
+.btn4 span{position:relative;z-index:3}
+.btn4.off{opacity:.35;pointer-events:none}
+.obS.hello .pills{position:relative;height:420px;overflow:hidden;flex:none;margin-top:6px}
+.prow{height:44px;margin-bottom:10px;overflow:hidden}
+.prow>div{display:flex;gap:8px;width:max-content;animation:drift var(--t) linear infinite}
+.prow.rev>div{animation-direction:reverse}
+@keyframes drift{to{transform:translateX(-50%)}}
+.pill{display:inline-flex;align-items:baseline;gap:6px;height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,.07);font:400 12px/44px var(--ui);color:rgba(255,255,255,.55);white-space:nowrap}
+.pill b{font:700 16px/44px var(--jp),var(--ui);color:#fff}
+.pill.red{background:var(--accent)}.pill.red b,.pill.red{color:#fff}
+.paper .pill{background:#fff;color:rgba(20,20,20,.5)}.paper .pill b{color:#141414}.paper .pill.red{background:var(--accent);color:#fff}.paper .pill.red b{color:#fff}
+.pills .glow{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;border-radius:50%;background:radial-gradient(#000 0,rgba(0,0,0,.75) 45%,transparent 70%);pointer-events:none}
+.paper .pills .glow{background:radial-gradient(rgba(246,244,239,.85) 0,rgba(246,244,239,.62) 45%,transparent 70%)}
+.bangC{position:absolute;left:50%;top:50%;width:150px;height:196px;margin:-98px -75px;display:grid;place-items:center}
+.bangC .bangm{width:100%;height:100%}
+.ob-hello{padding:20px 24px 0}
+.ob-hello .wm{display:flex;align-items:center;gap:8px;font:700 17px/1 var(--ui);margin-bottom:12px}
+.ob-hello p{font:400 17px/1.4 var(--ui);opacity:.62;margin-top:12px;text-wrap:pretty}
+@media (prefers-reduced-motion:reduce){.prow>div{animation:none}}
+.dict.d4{max-height:82%}
+.dict.d4 .dstrip{display:none}
+.dlines{position:relative;max-height:132px;overflow:auto;scrollbar-width:none;display:grid;gap:4px;margin-bottom:12px}
+.dline{padding:8px 10px;border-radius:14px;opacity:.5;transition:opacity .16s}
+.dline.cur{opacity:1;background:rgba(255,255,255,.06)}
+.dline .jl{display:flex;flex-wrap:wrap;gap:2px;font:600 18px/1.45 var(--jp)}
+.dline .jl button{font:inherit;padding:0 3px;border-radius:6px}
+.dline .jl button.on{background:var(--accent);color:#fff}
+.dline .el{font:400 13px/1.35 var(--ui);color:rgba(255,255,255,.6);margin-top:2px}
+.pitchrow{display:flex;align-items:flex-end;gap:12px}
+.pitch{display:inline-flex;font:500 20px/1 var(--jp)}
+.pitch span{padding:6px 1px 0;border-top:2px solid transparent}
+.pitch .hi{border-top-color:rgba(255,255,255,.9)}
+.pitch .dn{box-shadow:inset -2px 0 0 rgba(255,255,255,.9)}
+.dbody .here{color:rgba(255,255,255,.6)}
+.gsent{display:flex;flex-wrap:wrap;gap:6px;font:600 20px/1.4 var(--jp)}
+.gsent button{font:inherit;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.07)}
+.gsent button.on{background:var(--accent);color:#fff}
+.gsent span{padding:4px 0}
+.gpart{background:rgba(255,255,255,.05);border-radius:16px;padding:12px 14px;display:grid;gap:4px}
+.gpart b{font:600 15px/1.3 var(--ui)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
 @media (max-width:860px){.app{grid-template-columns:1fr}.panel{position:static;height:auto;border-left:0;border-top:1px solid var(--chrome-line)}}
 </style>
@@ -349,6 +488,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     <feColorMatrix in="SourceGraphic" type="matrix" values=".5 .5 .2 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/>
     <feOffset id="lbSplitOff" in="red" dx="-6" dy="0" result="ghost"/>
     <feBlend in="SourceGraphic" in2="ghost" mode="screen"/>
+  </filter>
+  <!-- B v4's cut: the frame smeared straight down, its red pulled one way and its blue the other. spillCut() drives it. -->
+  <filter id="lbSpill" x="-5%" y="-25%" width="110%" height="150%" color-interpolation-filters="sRGB">
+    <feGaussianBlur id="spBlur" in="SourceGraphic" stdDeviation="0 0" result="b"/>
+    <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+    <feOffset id="spR" in="r" dx="0" dy="0" result="r2"/>
+    <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bl"/>
+    <feOffset id="spB" in="bl" dx="0" dy="0" result="b2"/>
+    <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
+    <feBlend in="r2" in2="g" mode="screen" result="rg"/>
+    <feBlend in="rg" in2="b2" mode="screen"/>
   </filter>
 </svg>
 
@@ -391,6 +541,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <div class="radial" id="radial"></div>
 
         <div class="layer" id="layer"></div>
+        <div class="onb" id="onb" hidden></div>
         <div class="scrim" id="scrim"></div>
         <section class="dict" id="dict" aria-label="Dictionary"></section>
         <div class="home"></div>
@@ -451,6 +602,12 @@ const VARIANTS = {
     tradeoff: 'Flavour taken from the branding team\u2019s work. The word card is a keepable card with a punch hole: the reading turns in one block per syllable, then turns into the word. The red dot smears as it flies into your card, the new word sits on a red block like selected text, and the round ends on a mosaic of your clips, each looping the moment the word was said. Type and palette stay neutral so the agency\u2019s brand can land on top.',
     defaults: { accent:'#e60f1f', bang:'foil', foil:.5, subStyle:'dot', dot:10, hop:16, tilt:5, smear:320, selblock:true, blocks:true, ban:false, inset:10, cardR:28, depth:2, banger:64, sub:21, study:true, countdown:5, plays:1 },
   },
+  b4: {
+    name: 'B v4: The word spills red and blue',
+    deletes: 'Deletes: the syllable blocks, the foil and the flash on the clip. The word itself carries the effect.',
+    tradeoff: 'Taken further into the branding team’s SPILL frame: the word gets a red edge and a blue edge and its strokes run down the black. It spills on the word card, drips from the subtitle when it is said, trails behind the dot into your card, and smears the cut between clips. The word card is the app\u2019s card, dealt face down and turned over, with a smear across it. Type is SF in its narrow widths, capitals on headlines. The round follows the brief: the first clip loads behind the card, the timer runs along its top, the word is said with its translation, and the words-seen count sits under the level bar. First launch opens the app\u2019s own onboarding, restyled dark.',
+    defaults: { accent:'#e60f1f', bang:'spill', red:'#ff4a1c', blue:'#2f7dff', spillLen:70, spillMs:900, split:2.5, glow:10, drip:.5, hollow:false, spillWord:true, smear:420, spillCut:true, cutPx:18, shimmer:true, cardFace:'black', onbGround:'black', face:'condensed', caps:true, subStyle:'dot', dot:10, hop:16, tilt:5, selblock:true, ban:false, foil:0, inset:10, cardR:28, depth:2, banger:64, sub:21, study:true, countdown:5, plays:1 },
+  },
   c: {
     name: 'C: Nothing on screen but the clip',
     deletes: 'Deletes: every button that stays on screen. Hold anywhere and the tools open round your thumb.',
@@ -479,19 +636,31 @@ const SCHEMA = {
        ['Subtitles',[['subStyle','Style','seg',['dot','pop','chips','reveal']],['dot','Dot size','range',6,16,1,'px'],['hop','Dot hop height','range',0,32,1,'px'],['sub','Word size','range',16,30,1,'px'],['study','Romaji and word meanings','toggle']]],
        ['Deck',[['inset','Card inset','range',0,24,1,'px'],['cardR','Card corner','range',12,44,1,'px'],['depth','Cards showing behind','range',0,3,1],['banger','Banger size','range',52,80,1,'px']]],
        ['Round',[['countdown','Word card timer','range',3,9,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
+  b4: [['Spill',[['spillLen','How far the word card runs','range',0,160,5,'px'],['spillMs','Time to run','range',200,2000,50,'ms'],['split','Red and blue apart','range',0,8,.5,'px'],['glow','Glow','range',0,24,1,'px'],['drip','Uneven drips','range',0,1,.05],['hollow','Hollow word, edges only','toggle'],['spillWord','Drip from the word when it is said','toggle'],['smear','Trail behind the dot','range',0,900,10,'ms'],['spillCut','Smear the cut between clips','toggle'],['shimmer','Smear runs across the card and buttons','toggle'],['cutPx','Cut smear strength','range',0,40,1,'px'],['red','Red','swatch',[['#ff4a1c','Spill orange'],['#e60f1f','LangBang red'],['#ff2d55','Hot pink']]],['blue','Blue','swatch',[['#2f7dff','Electric blue'],['#22c3ff','Cyan'],['#6a5cff','Violet']]]]],
+       ['Type',[['face','SF width','seg',['compressed','condensed','sf','expanded']],['caps','Headlines in capitals','toggle']]],
+       ['Ground',[['cardFace','Word card','seg',['black','paper']],['onbGround','Onboarding','seg',['black','paper']]]],
+       ['Subtitles',[['subStyle','Style','seg',['dot','pop','chips','reveal']],['dot','Dot size','range',6,16,1,'px'],['hop','Dot hop height','range',0,32,1,'px'],['sub','Word size','range',16,30,1,'px'],['study','Romaji and word meanings','toggle']]],
+       ['Deck',[['accent','Accent','swatch'],['tilt','Card tilt','range',0,10,.5,'°'],['inset','Card inset','range',0,24,1,'px'],['cardR','Card corner','range',12,44,1,'px'],['depth','Cards showing behind','range',0,3,1],['banger','Banger size','range',52,80,1,'px']]],
+       ['Round',[['countdown','Word card timer','range',3,9,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
   c: [['Brand moment',[['accent','Accent','swatch'],['bang','Effect when the word is said','seg',['punch','split','foil']],['punch','Punch-in scale','range',1,1.1,.005],['rim','Red edge width','range',0,36,1,'px'],['split','Red ghost offset','range',0,16,1,'px'],['bangMs','Effect length','range',120,600,10,'ms']]],
       ['Controls',[['ring','Round ring size','range',40,80,1,'px'],['radial','Menu reach from thumb','range',70,130,1,'px']]],
       ['Subtitles',[['sub','Word size','range',16,32,1,'px'],['study','Romaji and word meanings','toggle']]],
       ['Round',[['countdown','Word card timer','range',2,8,1,'s'],['plays','Plays per clip','range',1,2,1]]]],
 };
 const EFFECT_NAMES = {split:'Red ghost',punch:'Punch-in',foil:'Foil sweep'};
-const LABELS = {...EFFECT_NAMES, dot:'Red dot', pop:'One word', chips:'Chips', reveal:'Reveal'};
+const LABELS = {...EFFECT_NAMES, dot:'Red dot', pop:'One word', chips:'Chips', reveal:'Reveal', compressed:'Compressed', condensed:'Condensed', sf:'Regular', expanded:'Expanded', black:'Black', paper:'Paper'};
+// SF's width axis: the values of its Compressed, Condensed, regular and Expanded cuts, and the nearest
+// keyword a canvas font string accepts.
+const WIDTHS = { compressed:47, condensed:60, sf:100, expanded:132 };
+const STRETCH = { 47:'ultra-condensed', 60:'extra-condensed', 100:'normal', 132:'expanded' };
+const BAND = { 1:'Top 1,000 word', 2:'Top 2,000 word', 3:'Top 5,000 word', 4:'Top 10,000 word', 5:'Top 20,000 word', 6:'Rare word' };
 
 const $ = id => document.getElementById(id);
 const fam = (v = variant) => v[0];
-const isB2 = () => variant === 'b2' || variant === 'b3';
-const isB3 = () => variant === 'b3';
-const phoneClass = v => `phone v-${fam(v)}${v === 'b3' ? ' v-b2' : ''} v-${v}`;
+const isB2 = () => variant === 'b2' || variant === 'b3' || variant === 'b4';
+const isB3 = () => variant === 'b3' || variant === 'b4';
+const isB4 = () => variant === 'b4';
+const phoneClass = v => `phone v-${fam(v)}${v === 'b3' || v === 'b4' ? ' v-b2 v-b3' : ''} v-${v}`;
 const wordText = () => base(WORDS[NEW_WORD].lemma);
 const phone = $('phone'), vid = $('vid'), vwrap = $('vwrap'), subsEl = $('subs');
 const base = t => t.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
@@ -509,6 +678,7 @@ async function boot(){
   if (!VARIANTS[variant]) variant = 'a';
   phone.className = phoneClass(variant);
   buildTabs(); buildSteps(); buildDials(); applyDials(); fit(); go(0);
+  if (isB4() && new URLSearchParams(location.search).get('start') === 'welcome') onbOpen();
 }
 
 /* ---------------------------------------------------------------- round driver: the one signal every variant reads */
@@ -516,7 +686,7 @@ function clearTimers(){ S.timers.forEach(clearTimeout); S.timers = []; cancelAni
 function later(fn, ms){ S.timers.push(setTimeout(fn, ms)); }
 function go(i, dir=1){
   i = Math.max(0, Math.min(STEPS.length-1, i));
-  clearTimers(); closeDict(); closeRadial(); closeTools();
+  clearTimers(); closeDict(); closeRadial(); closeTools(); onbHide();
   const prev = S.step; S.step = i;
   const st = STEPS[i];
   S.phase = st.kind === 'check' ? 'watch' : st.kind;
@@ -538,10 +708,17 @@ function load(st){
     phone.classList.toggle('landB', c.width > c.height);
     buildSubs(c, st.kind === 'check' ? st.word : null);
     vid.play().catch(()=>{});
+  } else if (st.kind === 'card' && isB4()){
+    // The brief: the first clip is loaded, and the word card shows before it plays.
+    const c = CLIPS[ROUND_CLIPS[0]];
+    vid.muted = true; vid.src = ROOT + 'Clips/' + c.video + '#t=0.05'; vid.pause();
+    subsEl.innerHTML = ''; subsEl.dataset.id = '';
+    vwrap.classList.toggle('land', c.width > c.height); phone.classList.toggle('landB', c.width > c.height);
   } else {
     vid.pause(); vid.removeAttribute('src'); vid.load(); subsEl.innerHTML = ''; subsEl.dataset.id = ''; phone.classList.remove('landB');
   }
   if (st.kind === 'card') startCountdown();
+  if (B4.onb >= 0) vid.pause();
 }
 
 vid.addEventListener('ended', () => {
@@ -552,6 +729,7 @@ vid.addEventListener('ended', () => {
 });
 
 function startCountdown(){
+  if (B4.onb >= 0) return;
   const total = D[variant].countdown * 1000, t0 = performance.now();
   const tick = now => {
     const p = Math.min(1, (now - t0) / total);
@@ -588,6 +766,7 @@ function wordHeard(st, el){
   S.heard.add(st.i);
   if (first){ S.seen++; toast(`New word seen: <b>${wordText()}</b>`, 'seen'); }
   bang();
+  if (isB4()){ earn(5); if (first) $('seenB').animate([{ transform:'scale(1.15)', transformOrigin:'left center' }, { transform:'none', transformOrigin:'left center' }], { duration:420, easing:'cubic-bezier(.34,1.56,.64,1)' }); if (D.b4.spillWord) dripFrom(el.querySelector('.jp')); }
   render();
   if (isB2()) flyToPip(el);
   else { const pip = $('pips').children[S.heard.size-1]; if (pip){ pip.classList.add('pop'); setTimeout(()=>pip.classList.remove('pop'), 260); } }
@@ -632,7 +811,7 @@ function render(){
   // the quiet top line
   const lvTxt = `Lv ${S.lv}`, seenTxt = `${S.seen} words`;
   $('lvA').textContent = $('lvB').textContent = lvTxt;
-  $('seenA').textContent = $('seenB').textContent = seenTxt;
+  $('seenA').textContent = seenTxt; $('seenB').textContent = isB4() ? `${S.seen} words seen` : seenTxt;
   ['barA','barB','barC'].forEach(id => $(id).style.transform = `scaleX(${S.lvP})`);
   $('leftC').innerHTML = `${lvTxt} <span>${Math.round(S.lvP*100)}%</span> <span>${seenTxt}</span>`;
   $('chipA').innerHTML = S.heard.size ? `${wordText()} <em>×${S.heard.size}</em>` : '';
@@ -654,6 +833,7 @@ function render(){
   const lit = S.heard.size - (S.pipsPending || 0);
   [...pipsEl.children].forEach((p,k) => p.classList.toggle('on', k < lit));
   phone.classList.toggle('asking', st.kind === 'check' && S.phase === 'ask');
+  phone.classList.toggle('oncard', isB4() && st.kind === 'card');
   // C: the ring round the dot
   const n = marks.length, R = 26, gap = .09;
   $('ringSvg').innerHTML = marks.map((s,k) => {
@@ -672,7 +852,7 @@ function render(){
   subsEl.style.opacity = (st.kind === 'check' && S.phase === 'ask') ? 0 : 1;
   renderLayer(st);
   // picker chrome
-  [...$('steps').children].forEach((b,k) => b.classList.toggle('on', k === S.step));
+  markSteps();
 }
 
 function wordCardInner(){
@@ -691,7 +871,8 @@ function renderLayer(st){
     if (variant === 'a') h = `<div class="surface cardA"><div style="display:flex;justify-content:space-between;align-items:center"><span class="count">New word</span>${audioBtn}</div>
       <div><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div></div><div class="mean">${c.mean}</div>${c.meta}
       <button class="primary-btn" onclick="next()">Watch it <span class="count" id="cdA" style="color:rgba(0,0,0,.5);margin-left:6px">${secs}</span></button></div>`;
-    if (isB3()) h = b3Card(c);
+    if (isB4()) h = b4Card();
+    else if (isB3()) h = b3Card(c);
     else if (fam() === 'b') h = `<div class="cardB"><span class="foil" style="--fx:${100 - (S.cardP||0)*130}%"></span><div class="topline"><span class="rarity">New card</span>${audioBtn}</div>
       <div class="drain"><i id="cdB" style="transform:scaleX(${1-(S.cardP||0)})"></i></div>
       <div class="center"><div class="romaji">${c.romaji}</div><div class="wordbig">${c.word}</div><div class="mean">${c.mean}</div></div>${c.meta}</div>`;
@@ -714,19 +895,20 @@ function renderLayer(st){
   }
   if (st.kind === 'end'){
     const right = Object.values(S.answers).filter(Boolean).length;
-    if (isB3()) h = b3End(right); else if (isB2()) h = b2End(right); else h = `<div class="endL"><h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${ROUND_CLIPS.length} clips and got ${right} of 5 checks right.</p>
+    if (isB3()) h = b3End(right); else if (isB2()) h = b2End(right); else h = `<div class="endL"><h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${S.heard.size > 1 ? S.heard.size + ' times' : 'once'} in ${ROUND_CLIPS.length} clips and got ${right} of 5 checks right.</p>
       <div class="endstats"><div><b>+${S.exp}</b><span>EXP this round</span></div><div><b>${S.seen}</b><span>words seen</span></div><div><b>Lv ${S.lv}</b><span>${Math.round(S.lvP*100)}% to the next</span></div></div>
       <div class="spacer"></div><button class="primary-btn" onclick="go(0)">Next word</button></div>`;
   }
   // Rebuilding the countdown card every frame would restart its entrance, so only rebuild on change.
   const key = st.kind + S.phase + variant + JSON.stringify(S.answers) + S.step;
-  if (L.dataset.key !== key){ L.innerHTML = h; L.dataset.key = key; if (isB2()) b2Layer(st); if (isB3() && st.kind === 'card') b3Blocks(); if (isB3() && st.kind === 'end') b3Mosaic(); }
+  if (L.dataset.key !== key){ L.innerHTML = h; L.dataset.key = key; if (isB2()) b2Layer(st); if (st.kind === 'card'){ if (isB4()) b4CardFx(); else if (isB3()) b3Blocks(); } if (isB3() && st.kind === 'end'){ b3Mosaic(); if (isB4()) b4EndFx(); } }
   L.classList.toggle('show', !!h);
 }
 function paintCountdown(p){
   const secs = Math.ceil(D[variant].countdown * (1-p));
   if ($('cdA')) $('cdA').textContent = secs;
   if ($('cdB')) $('cdB').style.transform = `scaleX(${1-p})`;
+  if ($('cdS')) $('cdS').textContent = secs;
   const foil = document.querySelector('.cardB .foil'); if (foil) foil.style.setProperty('--fx', `${100 - p*130}%`);
 }
 function seededShuffle(a, seed){ a = a.slice(); for (let i=a.length-1;i>0;i--){ seed = (seed*9301+49297)%233280; const j = Math.floor(seed/233280*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -754,6 +936,7 @@ subsEl.addEventListener('pointerup', e => { const t = e.target.closest('[data-w]
 /* ---------------------------------------------------------------- dictionary: four tabs, the clip's line on top */
 let dictTab = 0;
 function openDict(wordId, k){
+  if (isB4()) return openDict4(wordId, k);
   const st = STEPS[S.step]; if (!st.id) wordId = wordId || NEW_WORD;
   vid.pause();
   const c = st.id ? CLIPS[st.id] : null;
@@ -769,7 +952,7 @@ function openDict(wordId, k){
   $('dict').innerHTML = `<div class="grab"></div><div class="dstrip">${strip}</div><div class="dtabs">${tabs.map((t,j)=>`<button class="${j===dictTab?'on':''}" onclick="dictTab=${j};openDict('${w.id}',${k??'undefined'})">${t}</button>`).join('')}</div><div class="dbody">${body}</div>`;
   $('dict').classList.add('show'); $('scrim').classList.add('show');
 }
-function closeDict(){ if (!$('dict').classList.contains('show')) return; $('dict').classList.remove('show'); $('scrim').classList.remove('show'); dictTab = 0; const st = STEPS[S.step]; if (st && st.id && S.phase !== 'ask') vid.play().catch(()=>{}); }
+function closeDict(){ if (!$('dict').classList.contains('show')) return; $('dict').classList.remove('show', 'd4'); $('scrim').classList.remove('show'); dictTab = 0; S.gPart = undefined; const st = STEPS[S.step]; if (st && st.id && S.phase !== 'ask') vid.play().catch(()=>{}); }
 $('scrim').addEventListener('click', closeDict);
 
 /* ---------------------------------------------------------------- tools, shared by dock, deck menu and radial */
@@ -777,7 +960,7 @@ function act(a){
   const st = STEPS[S.step];
   if (a === 'replay'){ vid.currentTime = 0; S.hitThisPlay = false; vid.play().catch(()=>{}); }
   if (a === 'slow'){ S.slow = !S.slow; vid.playbackRate = S.slow ? .75 : 1; toast(S.slow ? 'Playing at 0.75×' : 'Normal speed', 'slow'); }
-  if (a === 'banger' && st.id){ if (S.liked.has(st.id)) S.liked.delete(st.id); else { S.liked.add(st.id); burst(); if (isB3() && D.b3.ban) banBurst(); if (isB2() && !B2.told){ B2.told = true; toast('Banger. More people will see this clip.', 'banger'); } } }
+  if (a === 'banger' && st.id){ if (S.liked.has(st.id)) S.liked.delete(st.id); else { S.liked.add(st.id); burst(); if (isB3() && D[variant].ban) banBurst(); if (isB2() && !B2.told){ B2.told = true; toast('Banger. More people will see this clip.', 'banger'); } } }
   if (a === 'lookup'){ const c = st.id && CLIPS[st.id]; const k = c ? c.tokens.findIndex(t=>t.word===NEW_WORD) : -1; openDict(NEW_WORD, k >= 0 ? k : undefined); }
   if (a === 'study'){ S.study = !S.study; D[variant].study = S.study; }
   closeTools(); render();
@@ -831,7 +1014,7 @@ $('ring').addEventListener('click', e => { e.stopPropagation(); if (radialOpen) 
 
 /* ---------------------------------------------------------------- swipe, hold, keys */
 phone.addEventListener('pointerdown', e => {
-  if (e.target.closest('.dict,.layer button,.toolsB,.radial button')) return;
+  if (e.target.closest('.dict,.layer button,.toolsB,.radial button,.onb button')) return;
   moved = false; downX = e.clientX; downY = e.clientY;
   if (radialOpen && !e.target.closest('.radial button')){ closeRadial(); return; }
   if (S.toolsOpen){ closeTools(); return; }
@@ -840,7 +1023,7 @@ phone.addEventListener('pointerdown', e => {
 });
 phone.addEventListener('pointermove', e => {
   if (Math.hypot(e.clientX-downX, e.clientY-downY) > 12){ moved = true; if (!radialOpen) clearTimeout(holdT); }
-  if (isB2() && e.buttons && moved && !radialOpen && !$('dict').classList.contains('show')) b2Drag(e);
+  if (isB2() && e.buttons && moved && !radialOpen && B4.onb < 0 && !$('dict').classList.contains('show')) b2Drag(e);
   if (radialOpen){
     const p = phonePoint(e); let best = null, bd = 40;
     $('radial').querySelectorAll('[data-r]').forEach(b => { const d = Math.hypot(parseFloat(b.style.left)-p.x, parseFloat(b.style.top)-p.y); b.classList.remove('hot'); if (d < bd){ bd = d; best = b; } });
@@ -850,14 +1033,16 @@ phone.addEventListener('pointermove', e => {
 phone.addEventListener('pointerup', e => {
   clearTimeout(holdT);
   if (radialOpen){ if (hot){ const a = hot; closeRadial(); act(a); } return; }
-  if ($('dict').classList.contains('show')) return;
+  if ($('dict').classList.contains('show') || e.target.closest('.onb button')) return;
   const dy = e.clientY - downY;
+  if (B4.onb >= 0){ if (dy < -50) onbNext(); return; }
   if (B2.dragEl){ b2Release(dy); return; }
   if (Math.abs(dy) > 50){ dy < 0 ? next() : prev(); return; }
   if (!moved && STEPS[S.step].id && !e.target.closest('.tok,.layer *')){ vid.paused ? vid.play() : vid.pause(); }
 });
 addEventListener('keydown', e => {
   if (e.target.closest('input')) return;
+  if (B4.onb >= 0){ if (e.key === 'ArrowDown' || e.key === 'ArrowRight'){ e.preventDefault(); onbNext(); } if (e.key === 'Escape') onbDone(); return; }
   if (e.key === 'ArrowDown' || e.key === 'ArrowRight'){ e.preventDefault(); next(); }
   if (e.key === 'ArrowUp' || e.key === 'ArrowLeft'){ e.preventDefault(); prev(); }
   if (e.key === 'Escape'){ closeDict(); closeRadial(); closeTools(); }
@@ -867,7 +1052,14 @@ addEventListener('keydown', e => {
 function transition(dir, swap){
   if (fam() === 'b'){
     const scr = $('screen'); scr.classList.remove('rise-in');
-    if (B2.thrown){ B2.thrown = false; swap(); void scr.offsetWidth; scr.classList.add('rise-in'); return; }
+    const smear = isB4() && D.b4.spillCut;
+    if (B2.thrown){ B2.thrown = false; swap(); void scr.offsetWidth; scr.classList.add('rise-in'); if (smear) spillCut(scr, 1, 0, 360); return; }
+    if (smear && dir > 0){
+      const out = document.querySelector('#layer.show .cardB, #layer.show .card4') || scr;
+      out.classList.add('fly-out'); spillCut(out, 0, 1, 200);
+      setTimeout(() => { out.classList.remove('fly-out'); out.style.filter = ''; swap(); void scr.offsetWidth; scr.classList.add('rise-in'); spillCut(scr, 1, 0, 360); }, 220);
+      return;
+    }
     scr.classList.add('fly-out');
     setTimeout(() => { scr.classList.remove('fly-out'); swap(); void scr.offsetWidth; scr.classList.add('rise-in'); }, dir > 0 ? 220 : 0);
     return;
@@ -902,11 +1094,15 @@ function setVariant(v){
   variant = v; history.replaceState(null,'',`?v=${v}`);
   [...$('tabs').children].forEach(b => b.setAttribute('aria-selected', fam(b.dataset.v) === fam(v)));
   phone.className = phoneClass(v); phone.querySelectorAll('.toast').forEach(t => t.remove()); $('layer').dataset.key = '';
-  buildDials(); applyDials(); go(S.step, 0);
+  buildSteps(); buildDials(); applyDials(); go(S.step, 0);
+}
+function markSteps(){
+  $('steps').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', +b.dataset.k === S.step && B4.onb < 0));
+  $('steps').querySelector('[data-onb]')?.classList.toggle('on', B4.onb >= 0);
 }
 function buildSteps(){
-  $('steps').innerHTML = STEPS.map((s,k) => `<button data-k="${k}" title="${s.kind==='clip'&&s.i===0?'The clip with the new word':''}">${s.kind==='card'?'Word card':s.kind==='clip'?(s.i===0?'Clip 1, new word':s.i+1):s.kind==='check'?`Check ${s.i+1}`:'Round end'}</button>`).join('');
-  $('steps').onclick = e => { const b = e.target.closest('[data-k]'); if (b) go(+b.dataset.k, +b.dataset.k >= S.step ? 1 : -1); };
+  $('steps').innerHTML = (isB4() ? '<button data-onb="1">First launch</button>' : '') + STEPS.map((s,k) => `<button data-k="${k}" title="${s.kind==='clip'&&s.i===0?'The clip with the new word':''}">${s.kind==='card'?'Word card':s.kind==='clip'?(s.i===0?'Clip 1, new word':s.i+1):s.kind==='check'?`Check ${s.i+1}`:'Round end'}</button>`).join('');
+  $('steps').onclick = e => { if (e.target.closest('[data-onb]')) return onbOpen(); const b = e.target.closest('[data-k]'); if (b) go(+b.dataset.k, +b.dataset.k >= S.step ? 1 : -1); };
 }
 function buildDials(){
   const v = VARIANTS[variant];
@@ -914,14 +1110,15 @@ function buildDials(){
   $('panelTitle').textContent = `Dials for ${v.name.split(':')[0]}`;
   $('dials').innerHTML = SCHEMA[variant].map(([g, rows]) => `<div class="group"><h4>${g}</h4>${rows.map(([key,label,kind,a,b,step,unit]) => {
     const val = D[variant][key];
-    if (kind === 'swatch') return `<div class="row"><div class="lab"><span>${label}</span><span>${ACCENTS.find(x=>x[0]===val)?.[1]||val}</span></div><div class="swatches">${ACCENTS.map(([c,n])=>`<button aria-label="${n}" data-key="${key}" data-val="${c}" class="${c===val?'on':''}" style="background:${c}"></button>`).join('')}</div></div>`;
+    const list = Array.isArray(a) ? a : ACCENTS;
+    if (kind === 'swatch') return `<div class="row"><div class="lab"><span>${label}</span><span>${list.find(x=>x[0]===val)?.[1]||val}</span></div><div class="swatches">${list.map(([c,n])=>`<button aria-label="${n}" data-key="${key}" data-val="${c}" class="${c===val?'on':''}" style="background:${c}"></button>`).join('')}</div></div>`;
     if (kind === 'seg') return `<div class="row"><div class="lab"><span>${label}</span></div><div class="seg">${a.map(o=>`<button data-key="${key}" data-val="${o}" class="${o===val?'on':''}">${LABELS[o]}</button>`).join('')}</div></div>`;
     if (kind === 'toggle') return `<label class="check"><input type="checkbox" data-key="${key}" ${val?'checked':''}> ${label}</label>`;
     return `<div class="row"><div class="lab"><span>${label}</span><span id="out-${key}">${fmt(val,step)}${unit||''}</span></div><input type="range" data-key="${key}" min="${a}" max="${b}" step="${step}" value="${val}"></div>`;
   }).join('')}</div>`).join('');
-  $('dials').querySelectorAll('input[type=range]').forEach(inp => inp.oninput = () => { D[variant][inp.dataset.key] = +inp.value; const row = SCHEMA[variant].flatMap(g=>g[1]).find(r=>r[0]===inp.dataset.key); $('out-'+inp.dataset.key).textContent = fmt(+inp.value,row[5]) + (row[6]||''); applyDials(); });
-  $('dials').querySelectorAll('input[type=checkbox]').forEach(inp => inp.onchange = () => { D[variant][inp.dataset.key] = inp.checked; if (inp.dataset.key === 'study') S.study = inp.checked; $('layer').dataset.key = ''; applyDials(); render(); });
-  $('dials').querySelectorAll('button[data-key]').forEach(b => b.onclick = () => { D[variant][b.dataset.key] = b.dataset.val; buildDials(); applyDials(); if (b.dataset.key==='bang') bang(); if (b.dataset.key==='subStyle'){ const st = STEPS[S.step]; if (st.id) buildSubs(CLIPS[st.id], st.kind === 'check' ? st.word : null); } });
+  $('dials').querySelectorAll('input[type=range]').forEach(inp => inp.oninput = () => { D[variant][inp.dataset.key] = +inp.value; const row = SCHEMA[variant].flatMap(g=>g[1]).find(r=>r[0]===inp.dataset.key); $('out-'+inp.dataset.key).textContent = fmt(+inp.value,row[5]) + (row[6]||''); applyDials(); b4Refresh(); });
+  $('dials').querySelectorAll('input[type=checkbox]').forEach(inp => inp.onchange = () => { D[variant][inp.dataset.key] = inp.checked; if (inp.dataset.key === 'study') S.study = inp.checked; $('layer').dataset.key = ''; applyDials(); render(); b4Refresh(); });
+  $('dials').querySelectorAll('button[data-key]').forEach(b => b.onclick = () => { D[variant][b.dataset.key] = b.dataset.val; buildDials(); applyDials(); b4Refresh(); if (b.dataset.key==='bang') bang(); if (b.dataset.key==='subStyle'){ const st = STEPS[S.step]; if (st.id) buildSubs(CLIPS[st.id], st.kind === 'check' ? st.word : null); } });
   buildVersions();
 }
 const fmt = (v, step) => step < 1 ? (+v).toFixed(String(step).split('.')[1]?.length || 2) : String(v);
@@ -933,6 +1130,8 @@ function applyDials(){
   if (variant === 'a'){ st.setProperty('--dock-r', d.dockR+'px'); st.setProperty('--dock-blur', d.dockBlur+'px'); st.setProperty('--dock-a', d.dockA); st.setProperty('--seg-gap', d.segGap+'px'); }
   if (fam() === 'b'){ st.setProperty('--dot', (d.dot||10)+'px'); st.setProperty('--tilt', d.tilt ?? 0); st.setProperty('--inset', d.inset+'px'); st.setProperty('--card-r', d.cardR+'px'); st.setProperty('--banger', d.banger+'px'); st.setProperty('--foil', d.foil); }
   if (variant === 'c'){ st.setProperty('--ring', d.ring+'px'); st.setProperty('--rim', d.rim+'px'); }
+  if (isB4()){ const w = WIDTHS[d.face]; st.setProperty('--wdth', w); st.setProperty('--wdth-pct', w + '%'); st.setProperty('--red', d.red); st.setProperty('--blue', d.blue); }
+  phone.classList.toggle('caps', isB4() && !!d.caps);
   S.study = d.study;
   phone.classList.toggle('selblock', !!d.selblock);
   if (STEPS.length) render();
@@ -943,7 +1142,8 @@ const VERSIONS = {
   a:[['v1','a','First take: dock, round marks, red ghost']],
   b:[['v1','b','First take: deck, word card with ten dots, foil'],
      ['v2','b2','A red dot rides the subtitles and flies into your card, the cards tilt and catch the light, a check grows out of the card in your hand, four subtitle styles. Asked for: "I like the B a lot and the foil sweep, I think we can go deeper into the other animations and stuff... also some newer ways to show the subtitles"'],
-     ['v3','b3','Flavour from the branding team: the reading turns in as syllable blocks, the dot smears red into your card, the new word sits on a red block, the dot is the card\u2019s punch hole and the check bullets, and the round ends on a mosaic of your clips. Asked for: "we can inspire a little bit from that direction... It has to be unique, but at the same time, just different way to show the feed"']],
+     ['v3','b3','Flavour from the branding team: the reading turns in as syllable blocks, the dot smears red into your card, the new word sits on a red block, the dot is the card\u2019s punch hole and the check bullets, and the round ends on a mosaic of your clips. Asked for: "we can inspire a little bit from that direction... It has to be unique, but at the same time, just different way to show the feed"'],
+     ['v4','b4',`The SPILL look carried through the whole round: the word runs down the black in red and blue streaks, the subtitle drips when the word is said, the dot trails red and blue into your card, and the cut between clips smears. The word card is the app's card again, dealt face down and turned over, with a smear running across it instead of a red rim. Type is SF in its narrow widths with capitals on headlines, and no serif. The round matches the brief: the first clip loads behind the card, the timer runs along the card's top, the word is said with its translation, the words-seen count sits under the level bar, and the dictionary lists every subtitle line and has a grammar tab you tap through. First launch opens three of the app's own onboarding steps, dark, restyled with spilling headlines and a smear across the button. Asked for: "Honestly, I like it, but I think I would have went a bit further into these like smeared out colors of this like a bit bluish and reddish and the black. Also into the onboarding in general. I think that would be a really good direction. Yeah, and for typeface, I think something close to just regular serif from SF, but maybe a bit edgier, a little bit. Maybe all caps, I have no idea. So you can explore a little bit more, but I think I like the direction. And again, it should start with the flow as it follows in the briefing." Then: "I wouldn't add serif. I would just add slightly stylized sans-serif. Maybe just different version of SF that would fit this, you know, like the elongated one. I don't know. Maybe. Okay. Maybe that's too much, but smears for sure." Then: "So keep the previous vibe of the onboarding. They liked it. Just restyle it a bit with this streaks vibe and a bit different font styling. I will keep the animations of the logo we have and maybe make the button also shimmer the same way of the smears, maybe. So the only thing that mainly we change is the main flow. Remember that we keep the cards as well, but they can be a bit revamped too." Then: "Need necessarily the red rim. We can have this like shimmer smear sort of thing. Keep it more dark mode all around instead... First give me B v4 with these new animations so I can evaluate it."`]],
   c:[['v1','c','First take: hold menu, ring round the dot, punch-in']] };
 const versionOf = v => VERSIONS[fam(v)].find(x => x[1] === v);
 function buildVersions(){
@@ -1059,14 +1259,14 @@ function b2End(right){
   const w = WORDS[NEW_WORD], n = ROUND_CLIPS.length;
   const fan = ROUND_CLIPS.map((id, k) => `<i style="--a:${((k - (n-1)/2) * 6.5).toFixed(1)}deg;--d:${k*35}ms">${CLIPS[id].glyph || ''}</i>`).join('');
   return `<div class="endL endB2"><div class="fan">${fan}<b class="front"><span class="foil"></span><span class="romaji">${w.romaji}</span><span class="w">${wordText()}</span><span class="m">${w.meanings[0]}</span></b></div>
-    <h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${n} clips and got ${right} of 5 checks right.</p>
+    <h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${S.heard.size > 1 ? S.heard.size + ' times' : 'once'} in ${n} clips and got ${right} of 5 checks right.</p>
     <div class="spacer"></div><button class="primary-btn" onclick="go(0)">Next word</button></div>`;
 }
 
 // Throw the card yourself: it follows the finger and flies off past a threshold, or springs back.
 function b2Drag(e){
   const st = STEPS[S.step];
-  B2.dragEl = st.kind === 'card' ? document.querySelector('.cardB') : (st.id ? $('screen') : null);
+  B2.dragEl = st.kind === 'card' ? document.querySelector('.cardB, .card4') : (st.id ? $('screen') : null);
   if (!B2.dragEl) return;
   const s = scale(), dx = (e.clientX - downX) / s, dy = (e.clientY - downY) / s;
   B2.dragEl.style.transition = 'none';
@@ -1077,6 +1277,7 @@ function b2Release(dyPx){
   const dy = dyPx / scale(), from = el.style.transform;
   el.style.transform = ''; el.style.transition = '';
   if (dy < -80){
+    if (isB4() && D.b4.spillCut) spillCut(el, 0, 1, 220);
     el.animate([{ transform:from }, { transform:'translate(0,-120%) rotate(-8deg)', opacity:0 }], { duration:220, easing:'cubic-bezier(.4,0,1,1)' }).onfinish = () => { B2.thrown = true; next(); };
   } else {
     el.animate([{ transform:from }, { transform:'none' }], { duration:420, easing:'cubic-bezier(.34,1.56,.64,1)' });
@@ -1117,18 +1318,22 @@ function smearFly(el, pip){
   const P0 = { x:(a.left + a.width/2 - pr.left)/s, y:(a.top - pr.top)/s }, P2 = { x:(b.left + b.width/2 - pr.left)/s, y:(b.top + b.height/2 - pr.top)/s };
   const P1 = { x:Math.min(P0.x, P2.x) - 110, y:Math.min(P0.y, P2.y) - 60 };
   const dot = document.createElement('i'); dot.className = 'flydot'; phone.appendChild(dot);
-  const dur = 680, delay = 200, life = D.b3.smear; let t0 = null, last = null;
+  const dur = 680, delay = 200, life = D[variant].smear, twin = isB4(); let t0 = null, last = null;
   const at = t => ({ x:(1-t)*(1-t)*P0.x + 2*(1-t)*t*P1.x + t*t*P2.x, y:(1-t)*(1-t)*P0.y + 2*(1-t)*t*P1.y + t*t*P2.y });
   const frame = now => {
     if (t0 === null) t0 = now + delay;
     const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2)/2, q = at(e);
     dot.style.left = q.x + 'px'; dot.style.top = q.y + 'px';
     if (life > 0 && last && p > 0){
-      const dx = q.x - last.x, dy = q.y - last.y, len = Math.hypot(dx, dy);
-      const sm = document.createElement('i'); sm.className = 'smear';
-      sm.style.cssText = `left:${last.x - 5}px;top:${last.y - 5}px;width:${len + 10}px;height:10px;border-radius:5px;transform-origin:5px 5px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
-      phone.appendChild(sm);
-      sm.animate([{ opacity:.95, transform:`rotate(${Math.atan2(dy, dx)}rad) scaleY(1)` }, { opacity:0, transform:`rotate(${Math.atan2(dy, dx)}rad) scaleY(.55)` }], { duration:life, easing:'ease-out' }).onfinish = () => sm.remove();
+      const dx = q.x - last.x, dy = q.y - last.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), off = D[variant].split + 2;
+      // b4 draws two trails, red on one side of the path and blue on the other, like the edges of the word
+      (twin ? [[D.b4.red, -off], [D.b4.blue, off]] : [[null, 0]]).forEach(([col, o]) => {
+        const nx = -Math.sin(ang) * o, ny = Math.cos(ang) * o;
+        const sm = document.createElement('i'); sm.className = 'smear';
+        sm.style.cssText = `left:${last.x - 5 + nx}px;top:${last.y - 5 + ny}px;width:${len + 10}px;height:${twin ? 7 : 10}px;border-radius:5px;transform-origin:5px 5px;transform:rotate(${ang}rad)${col ? `;background:${col};mix-blend-mode:screen` : ''}`;
+        phone.appendChild(sm);
+        sm.animate([{ opacity:.95, transform:`rotate(${ang}rad) scaleY(1)` }, { opacity:0, transform:`rotate(${ang}rad) scaleY(.55)` }], { duration:life, easing:'ease-out' }).onfinish = () => sm.remove();
+      });
     }
     last = q;
     if (p < 1) requestAnimationFrame(frame);
@@ -1136,6 +1341,7 @@ function smearFly(el, pip){
       dot.remove(); S.pipsPending = Math.max(0, S.pipsPending - 1);
       pip.classList.add('on', 'pop'); setTimeout(() => pip.classList.remove('pop'), 260);
       const t = $('tile'); t.classList.remove('shine'); void t.offsetWidth; t.classList.add('shine');
+      if (twin) dripFrom($('tileW'), 26);
       if (navigator.vibrate) navigator.vibrate(8);
     }
   };
@@ -1150,8 +1356,9 @@ function b3End(right){
     const c = CLIPS[id], tk = c.tokens.find(t => t.word === NEW_WORD) || c.tokens[0];
     return `<video muted playsinline preload="auto" data-s="${Math.max(0, tk.start - .15).toFixed(2)}" style="--d:${k*60}ms" src="${ROOT}Clips/${c.video}#t=${Math.max(0, tk.start - .15).toFixed(2)}"></video>`;
   }).join('');
-  return `<div class="endL endB3"><div class="mosaic">${tiles}<b class="front3"><span class="foil"></span><span class="romaji">${w.romaji}</span><span class="w">${wordText()}</span><span class="m">${w.meanings[0]}</span></b></div>
-    <h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${Math.max(S.heard.size,1)} times in ${n} clips and got ${right} of 5 checks right. Card ${S.seen} in your deck.</p>
+  const word = isB4() ? `<canvas id="spillEnd" role="img" aria-label="${wordText()}"></canvas>` : `<span class="w">${wordText()}</span>`;
+  return `<div class="endL endB3"><div class="mosaic">${tiles}<b class="front3"><span class="foil"></span><span class="romaji">${w.romaji}</span>${word}<span class="m">${w.meanings[0]}</span></b></div>
+    <h2>Round done. <span style="white-space:nowrap">${wordText()}</span> is yours.</h2><p class="sub">You heard it ${S.heard.size > 1 ? S.heard.size + ' times' : 'once'} in ${n} clips and got ${right} of 5 checks right. Card ${S.seen} in your deck.</p>
     <div class="spacer"></div><button class="primary-btn" onclick="go(0)">Next word</button></div>`;
 }
 function b3Mosaic(){
@@ -1171,6 +1378,293 @@ function banBurst(){
   el.innerHTML = `<svg viewBox="0 0 150 110"><polygon points="${pts}" fill="#fff" stroke="#000" stroke-width="3" stroke-linejoin="round"/><text x="75" y="66" text-anchor="middle" font-family="Hiragino Sans, Noto Sans JP, sans-serif" font-weight="900" font-size="30" fill="#000">バン!</text></svg>`;
   phone.appendChild(el);
   el.animate([{ transform:'scale(.3) rotate(-14deg)', opacity:0 }, { transform:'scale(1.12) rotate(-6deg)', opacity:1, offset:.35 }, { transform:'scale(1) rotate(-6deg)', opacity:1, offset:.75 }, { transform:'scale(.9) rotate(-6deg)', opacity:0 }], { duration:900, easing:'cubic-bezier(.22,1,.36,1)' }).onfinish = () => el.remove();
+}
+
+/* ======================================================== B v4 module: the spill */
+const B4 = { card:null, mark:null, onb:-1, level:-1 };
+const JP_FACE = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Noto Sans SC",sans-serif';
+const SF_FACE = '-apple-system,BlinkMacSystemFont,"SF Pro",sans-serif';
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+const buzz = ms => navigator.vibrate && navigator.vibrate(ms);
+const spillOpts = (face = 'black') => { const d = D.b4; return { red:d.red, blue:d.blue, split:d.split, glow:face === 'paper' ? d.glow * .5 : d.glow, drip:d.drip, hollow:!!d.hollow, fill:groundInk(face), edge:1.2, ring:1.8 }; };
+const firstTok = () => { const c = CLIPS[ROUND_CLIPS[0]]; return c && c.tokens.find(t => t.word === NEW_WORD); };
+
+// The spill, after the SPILL frame in the branding team's reel. The text gets a red edge on one side and
+// a blue edge on the other, its insides cut out. One row of those edges is then pulled down the canvas,
+// so each stroke leaves a red and blue streak on the black that fades as it runs. draw(len) paints the
+// spill run out to len px; grow(to, ms) animates it. glyph:false paints only the streaks, for text that
+// already sits in the DOM.
+function makeSpill(cv, text, font, o){
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.max(1, o.w), H = Math.max(1, o.h);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const layer = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.scale(dpr, dpr); g.font = font; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; return [c, g]; };
+  const [E, e] = layer(), [R, r] = layer(), [G, g] = layer(), [M, m] = layer(), out = cv.getContext('2d');
+  // Edges as in the reference: blue hugs the stroke, red sits outside it with the glow, the two nudged
+  // apart by split. E is the thin set you read; R is a wider set the streaks are pulled from.
+  const edges = (c, k) => {
+    c.lineJoin = 'round';
+    c.strokeStyle = o.red; c.lineWidth = (o.edge + o.ring) * 2 * k; c.shadowColor = o.red; c.shadowBlur = o.glow * k;
+    c.strokeText(text, o.x - o.split, o.y); c.shadowBlur = 0; c.strokeText(text, o.x - o.split, o.y);
+    c.strokeStyle = o.blue; c.lineWidth = o.edge * 2 * k; c.shadowColor = o.blue; c.shadowBlur = o.glow * .5 * k;
+    c.strokeText(text, o.x + o.split, o.y); c.shadowBlur = 0;
+    c.globalCompositeOperation = 'destination-out'; c.fillText(text, o.x, o.y); c.globalCompositeOperation = 'source-over';
+  };
+  edges(e, 1); edges(r, 1.8);
+  g.drawImage(E, 0, 0, W, H);
+  if (!o.hollow){ g.fillStyle = o.fill || '#fff'; g.fillText(text, o.x, o.y); }
+  const mt = e.measureText(text), top = o.y - mt.actualBoundingBoxAscent, bot = o.y + mt.actualBoundingBoxDescent;
+  const row = top + (bot - top) * (o.row ?? .78), from = o.from === 'below' ? bot - 1 : row;
+  const seed = o.seed || 0, cols = [];
+  for (let x = 0; x < W; x += 2) cols.push(1 - o.drip * (.5 + .5 * Math.sin(x * .061 + seed) * Math.sin(x * .017 + seed * 2.3)));
+  let len = 0;
+  function draw(L){
+    len = L; out.clearRect(0, 0, cv.width, cv.height);
+    if (L > 0){
+      m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H);
+      const sy = Math.round(row * dpr);
+      cols.forEach((k, i) => m.drawImage(R, i * 2 * dpr, sy, 2 * dpr, 1, i * 2, from, 2, L * k));
+      const fade = m.createLinearGradient(0, from, 0, from + L);
+      fade.addColorStop(0, '#000'); fade.addColorStop(.5, 'rgba(0,0,0,.55)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+      m.globalCompositeOperation = 'destination-in'; m.fillStyle = fade; m.fillRect(0, 0, W, H);
+      out.drawImage(M, 0, 0);
+    }
+    if (o.glyph !== false) out.drawImage(G, 0, 0);
+  }
+  function grow(to, ms){
+    cancelAnimationFrame(cv._raf);
+    if (STILL.matches) return draw(to);
+    const from0 = len, t0 = performance.now();
+    const f = now => { const p = Math.min(1, (now - t0) / ms); draw(from0 + (to - from0) * (1 - Math.pow(1 - p, 3))); if (p < 1) cv._raf = requestAnimationFrame(f); };
+    cv._raf = requestAnimationFrame(f);
+  }
+  draw(0);
+  return { draw, grow };
+}
+
+// Largest font size, up to max, at which text fits in width.
+function fitSize(text, font, max, width){
+  const g = document.createElement('canvas').getContext('2d'); g.font = font(max);
+  return Math.min(max, Math.floor(max * width / Math.max(1, g.measureText(text).width)));
+}
+
+// The Bang mark, the same paths as BangArt.swift: two leaning bangs in the icon's frame. Each bang sits
+// in its own group so it can clap apart, the way Bang talks.
+const BANG_PIECE = '<path d="M366 250C366 205 506 205 506 250L466 630C462 664 410 664 406 630Z"/><circle cx="436" cy="766" r="64"/>';
+const bangSvg = (cls = '') => `<svg class="bangm ${cls}" viewBox="250 170 524 684" aria-hidden="true"><g transform="translate(512 512) rotate(-6) scale(.92) translate(-512 -512)"><g transform="rotate(8 436 512)"><g class="b0">${BANG_PIECE}</g></g><g transform="rotate(180 512 512) rotate(8 436 512)"><g class="b1">${BANG_PIECE}</g></g></g></svg>`;
+const groundInk = face => face === 'paper' ? '#141414' : '#fff';
+
+// The word card is the app's card, kept and revamped (CARDS.md): dealt face down, it lands and turns
+// over. The face carries the brief's New-Word Card: the timer along its top, the clip's picture, the
+// word as it is said in the clip with its translation under it, the dictionary form and meaning. The
+// word spills; the translation is set in SF's narrow width. The first clip waits blurred behind it.
+function b4Card(){
+  const w = WORDS[NEW_WORD], tok = firstTok(), d = D.b4, c0 = CLIPS[ROUND_CLIPS[0]];
+  const said = tok ? base(tok.text) : wordText(), tr = (tok && (tok.meaningHere || tok.gloss)) || w.gloss;
+  const at = tok ? tok.start + .05 : .05;
+  return `<div class="card4 ${d.cardFace}" id="card4"><div class="c4turn" id="c4turn" onclick="this.classList.toggle('up')">
+      <div class="c4face"><div class="c4timer"><i id="cdB" style="transform:scaleX(${1 - (S.cardP || 0)})"></i></div>
+        <div class="c4top"><span>No. ${S.seen + 1}</span><span class="pos">${w.pos}</span></div>
+        <div class="c4pic"><video muted playsinline preload="auto" src="${ROOT}Clips/${c0.video}#t=${at.toFixed(2)}"></video><button class="audio" id="hear4" aria-label="Hear the word again" onclick="event.stopPropagation();b4Hear()"><span class="ic" style="--i:${ICON('hear')}"></span></button></div>
+        <div class="romaji">${(tok && tok.romaji) || w.romaji}</div>
+        <canvas id="spillCard" role="img" aria-label="${said}" style="height:${58 + d.spillLen}px"></canvas>
+        <div class="tr" id="tr4" style="margin-top:-${Math.round(d.spillLen * .55)}px">${tr}</div>
+        <dl class="meta"><dt>Dictionary form</dt><dd>${base(w.lemma)} ${reading(w.lemma)}</dd><dt>Means</dt><dd>${w.meanings.join(', ')}</dd>${w.band ? `<dt>How common</dt><dd>${BAND[w.band]}</dd>` : ''}</dl>
+        <div class="c4foot"><span class="pips4"><i class="on"></i><i></i><i></i><i></i></span><span>Level 1 of 4</span><span class="sticker">New word!</span></div></div>
+      <div class="c4back">${bangSvg()}</div></div></div>
+    <button class="primary-btn play4" onclick="next()">Play the clip</button>`;
+}
+// still: redraw at full length with no entrance, for a dial being dragged.
+function b4CardFx(still){
+  const cv = $('spillCard'); if (!cv) return;
+  const d = D.b4, text = cv.getAttribute('aria-label');
+  const font = s => `800 ${s}px ${JP_FACE}`;
+  cv.style.height = (58 + d.spillLen) + 'px'; $('tr4').style.marginTop = `-${Math.round(d.spillLen * .55)}px`;
+  const turn = $('c4turn');
+  if (still) turn.classList.add('up');
+  document.fonts.load(font(54), text).finally(() => {
+    // Measured here, not before: the layer only shows after the card is built.
+    const W = cv.parentElement.clientWidth; if (!cv.isConnected || !W) return;
+    const size = fitSize(text, font, 54, W - 20);
+    B4.card = makeSpill(cv, text, font(size), { ...spillOpts(d.cardFace), w:W, h:58 + d.spillLen, x:W / 2, y:size * .98 + (54 - size) * .5, seed:1.3 });
+    if (still) return B4.card.draw(d.spillLen);
+  });
+  if (still) return;
+  // Dealt face down; it lands, turns over, then speaks and spills.
+  later(() => { turn.classList.add('up'); buzz(12); if (d.shimmer){ const f = turn.querySelector('.c4face'); f.classList.remove('sweep'); void f.offsetWidth; f.classList.add('sweep'); } }, 560);
+  later(() => { B4.card && B4.card.grow(d.spillLen, d.spillMs); sayWord(); const b = $('hear4'); if (b){ b.classList.remove('talk'); void b.offsetWidth; b.classList.add('talk'); } buzz(14); }, 1080);
+}
+function b4Hear(){
+  if (B4.card){ B4.card.draw(0); B4.card.grow(D.b4.spillLen, D.b4.spillMs); }
+  const b = $('hear4'); if (b){ b.classList.remove('talk'); void b.offsetWidth; b.classList.add('talk'); }
+  sayWord(); buzz(10);
+}
+// The card says the word, then its translation, when sound is on (the brief's auto audio).
+function speak(parts){
+  if (!$('sound').checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  parts.forEach(([t, lang]) => { const u = new SpeechSynthesisUtterance(t); u.lang = lang; u.rate = .9; speechSynthesis.speak(u); });
+}
+function sayWord(){ const w = WORDS[NEW_WORD], tok = firstTok(); speak([[reading(tok ? tok.text : w.lemma), 'ja-JP'], [(tok && (tok.meaningHere || tok.gloss)) || w.gloss, 'en-US']]); }
+
+// Streaks run down from text already on screen: the subtitle word when it is said, the word on your
+// card when the dot lands, the level you pick in onboarding. The canvas lays over the element and fades.
+function dripFrom(el, len = 72, face = 'black'){
+  if (!el || !el.isConnected || STILL.matches) return;
+  const pr = phone.getBoundingClientRect(), s = scale(), r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  // Canvas fonts take width as a keyword, and never see text-transform, so both are carried over by hand.
+  const pct = parseFloat(cs.fontStretch) || 100, kw = [[50,'ultra-condensed'],[62.5,'extra-condensed'],[75,'condensed'],[87.5,'semi-condensed'],[100,'normal'],[112.5,'semi-expanded'],[125,'expanded'],[150,'extra-expanded']].reduce((a, b) => Math.abs(b[0] - pct) < Math.abs(a[0] - pct) ? b : a)[1];
+  const font = `${cs.fontWeight} ${kw} ${cs.fontSize} ${cs.fontFamily}`, raw = el.textContent.trim(), text = cs.textTransform === 'uppercase' ? raw.toUpperCase() : raw;
+  const bw = r.width / s, bh = r.height / s, W = Math.ceil(bw + 40), H = Math.ceil(bh + len + 8);
+  const t = document.createElement('canvas').getContext('2d'); t.font = font; const m = t.measureText(text);
+  const cv = document.createElement('canvas'); cv.className = 'drip';
+  cv.style.left = ((r.left - pr.left) / s - 20) + 'px'; cv.style.top = ((r.top - pr.top) / s) + 'px';
+  phone.appendChild(cv);
+  const sp = makeSpill(cv, text, font, { ...spillOpts(face), glow:Math.min(face === 'paper' ? 4 : 8, D.b4.glow), w:W, h:H, x:W / 2, y:bh / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, glyph:false, from:'below', seed:Math.random() * 6 });
+  sp.grow(len, 320);
+  cv.animate([{ opacity:1 }, { opacity:1, offset:.45 }, { opacity:0 }], { duration:1100, easing:'ease-out' }).onfinish = () => cv.remove();
+}
+
+// The cut: the element smears straight down with its red and blue pulled apart, from v=from to v=to.
+function spillCut(el, from, to, ms, done){
+  const k = D.b4.cutPx, blur = $('spBlur'), r = $('spR'), b = $('spB');
+  if (STILL.matches || !k){ el.style.filter = ''; done && done(); return; }
+  el.style.filter = 'url(#lbSpill)';
+  const t0 = performance.now();
+  const f = now => {
+    const p = Math.min(1, (now - t0) / ms), v = from + (to - from) * (1 - Math.pow(1 - p, 2));
+    blur.setAttribute('stdDeviation', `0 ${(v * k * .5).toFixed(2)}`); r.setAttribute('dy', (v * k * .6).toFixed(2)); b.setAttribute('dy', (-v * k * .4).toFixed(2));
+    if (p < 1) return requestAnimationFrame(f);
+    if (to === 0) el.style.filter = '';
+    done && done();
+  };
+  requestAnimationFrame(f);
+}
+
+function b4EndFx(){
+  const cv = $('spillEnd'); if (!cv) return;
+  const text = cv.getAttribute('aria-label'), font = s => `800 ${s}px ${JP_FACE}`;
+  document.fonts.load(font(34), text).finally(() => {
+    if (!cv.isConnected) return;
+    const size = fitSize(text, font, 34, 126);
+    const sp = makeSpill(cv, text, font(size), { ...spillOpts(D.b4.cardFace), glow:6, w:150, h:size * 1.3 + 64, x:75, y:size * 1.05, seed:2.1 });
+    later(() => sp.grow(64, 900), 1150);
+  });
+}
+
+// A dial was moved: redraw whatever spill is on screen at its full length.
+function b4Refresh(){
+  if (!isB4()) return;
+  if ($('card4') && !$('card4').classList.contains(D.b4.cardFace)){ $('layer').dataset.key = ''; render(); return; }
+  if ($('spillCard') && B4.card) b4CardFx(true);
+  if ($('onb') && B4.onb >= 0) onbPaint(true);
+}
+
+/* ---------------------------------------------------------------- B v4 onboarding: the app's own, restyled */
+// Three of the app's thirteen steps, with its copy word for word (OnboardingCopy.swift) and its layout:
+// Hello, Level and How it works. What changes is the type (SF narrow, capitals), the headline that
+// spills as it lands, and a smear that runs across the button. The ground stays the paper they liked;
+// the dials can flip it to black.
+const OB = {
+  pills:[['大好き','love it'],['hola','hi'],['사랑해','love you'],['merci','thanks'],['lecker','tasty'],['你好','hello'],['ciao','hi'],['beijo','kiss'],['gezellig','cosy'],['aşkım','my love'],['大丈夫','fine'],['guapo','cute'],['진짜','really'],['bisou','kiss'],['Schatz','darling'],['加油','go for it'],['bello','pretty'],['saudade','longing'],['lekker','nice'],['tamam','okay'],['ちょっと','a bit'],['vale','okay'],['맛있어','tasty'],['génial','great'],['genau','exactly'],['好吃','tasty'],['dai','come on'],['obrigado','thanks'],['doei','bye'],['merhaba','hello'],['美味しい','tasty'],['fiesta','party'],['안녕','hi'],['oui','yes'],['tschüss','bye']],
+  levels:[['We just met','Fresh. I like fresh.','lv1'],['A few words in','So you’ve flirted.','lv2'],['We can hold a conversation','Look at you two.','lv3'],['It’s getting serious','Should I leave you two alone?','lv4']],
+  how:[['Meet one new word','It lands on a card, and the card is yours to keep.'],['Watch it in action','Short clips called bangs, each with your word in it. They play one after another, no tapping.'],['Prove it stuck','Five quick checks. Get one right and that word moves up a level.']],
+};
+function onbOpen(){
+  clearTimers(); closeDict(); vid.pause();
+  B4.onb = 0; $('onb').hidden = false; $('onb').style.filter = ''; onbPaint(); markSteps();
+}
+function onbHide(){ if (B4.onb < 0) return; B4.onb = -1; $('onb').hidden = true; $('onb').style.filter = ''; }
+const words = (t, from = 0) => t.split(' ').map((x, k) => `<span class="w4" style="--d:${(from + k) * 70}ms">${x}</span>`).join(' ');
+const obTop = (p, back) => `<div class="ob-top"><button class="ob-back" aria-label="Back" onclick="onbGo(${back})"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="ob-bar"><i style="transform:scaleX(${p})"></i></span>${bangSvg('tiny')}</div>`;
+const obSay = t => `<div class="ob-say">${bangSvg('host')}<span class="ob-bubble" id="obSay">${t}</span></div>`;
+const btn4 = (label, act, off) => `<button class="btn4${off ? ' off' : ''}${D.b4.shimmer && !off ? ' sweep' : ''}" id="obBtn" onclick="${act}"><span>${label}</span></button>`;
+// still: no entrance and no spill animation, for a dial being moved.
+function onbPaint(still){
+  const el = $('onb'), i = B4.onb, d = D.b4;
+  el.className = `onb ${d.onbGround}${still ? ' still' : ''}`;
+  if (i === 0){
+    const rows = Array.from({ length:7 }, (_, r) => { const row = Array.from({ length:8 }, (_, k) => OB.pills[(r * 5 + k * 3) % OB.pills.length]); const pills = row.map(([a, b], k) => `<span class="pill${(r * 8 + k) % 7 === 3 ? ' red' : ''}"><b>${a}</b>${b}</span>`).join(''); return `<div class="prow${r % 2 ? ' rev' : ''}" style="--t:${46 + r * 5}s"><div>${pills}${pills}</div></div>`; }).join('');
+    el.innerHTML = `<div class="obS hello"><div class="pills">${rows}<span class="glow"></span><button class="bangC" aria-label="Bang" onclick="onbPoke(this)">${bangSvg('big')}</button></div>
+      <div class="ob-hello"><div class="wm">${bangSvg('tiny')}<b>LangBang</b></div><h1 id="obH">${words('Language learning with benefits')}</h1><p class="w4" style="--d:420ms">Real people, real sentences, one new word at a time. No drills. No strings.</p></div>
+      <div class="ob-foot">${btn4('Let’s bang', 'onbGo(1)')}</div></div>`;
+  }
+  if (i === 1){
+    el.innerHTML = `<div class="obS">${obTop(.19, 0)}<div class="ob-head"><h1 id="obH">${words('How far have you two gone?')}</h1>${obSay(B4.level >= 0 ? OB.levels[B4.level][1] : 'No judgement. I’ll check anyway.')}</div>
+      <div class="ob-opts">${OB.levels.map(([t, , ic], k) => `<button class="${k === B4.level ? 'on' : ''}" onclick="onbLevel(${k})"><span class="ic" style="--i:${ICON(ic)}"></span>${t}${k === B4.level ? '<span class="tick">✓</span>' : ''}</button>`).join('')}</div>
+      <div class="ob-foot">${btn4('Continue', 'onbGo(2)', B4.level < 0)}</div></div>`;
+  }
+  if (i === 2){
+    const pics = [`<span class="mini card">${bangSvg()}</span>`, `<span class="mini clip"><small>saikō ni</small><b>最高に</b><small>supremely</small></span>`, `<span class="mini check"><i></i><i class="ok"></i><i></i><i></i></span>`];
+    el.innerHTML = `<div class="obS">${obTop(.49, 1)}<div class="ob-head"><h1 id="obH">${words('Here’s how it goes down')}</h1>${obSay('That’s one round. Two minutes, tops.')}</div>
+      <div class="ob-rows">${OB.how.map(([t, b], k) => `<div class="w4" style="--d:${300 + k * 90}ms">${pics[k]}<div><b><em>${k + 1}</em>${t}</b><span>${b}</span></div></div>`).join('')}</div>
+      <div class="ob-foot">${btn4('Got it', 'onbDone()')}</div></div>`;
+  }
+  // The headline lands word by word, then each word runs down in red and blue.
+  if (still) return;
+  $('onb').querySelectorAll('#obH .w4').forEach((w, k) => later(() => dripFrom(w, 54, d.onbGround), 520 + k * 70));
+}
+function onbGo(i){
+  if (i < 0) return;
+  const el = $('onb');
+  spillCut(el, 0, 1, 180, () => { B4.onb = i; onbPaint(); spillCut(el, 1, 0, 340); });
+}
+function onbNext(){ B4.onb < 2 ? (B4.onb !== 1 || B4.level >= 0) && onbGo(B4.onb + 1) : onbDone(); }
+function onbLevel(k){
+  B4.level = k; buzz(10);
+  $('onb').querySelectorAll('.ob-opts button').forEach((b, j) => { b.classList.toggle('on', j === k); b.querySelector('.tick')?.remove(); if (j === k) b.insertAdjacentHTML('beforeend', '<span class="tick">✓</span>'); });
+  const say = $('obSay'); say.textContent = OB.levels[k][1]; say.animate([{ transform:'scale(.92)', opacity:.4 }, { transform:'none', opacity:1 }], { duration:260, easing:'cubic-bezier(.34,1.56,.64,1)' });
+  document.querySelector('.ob-say .host')?.animate([{ transform:'translateY(0)' }, { transform:'translateY(-8px)' }, { transform:'none' }], { duration:320, easing:'cubic-bezier(.22,1,.36,1)' });
+  const b = $('obBtn'); if (b.classList.contains('off')){ b.classList.remove('off'); b.classList.remove('sweep'); void b.offsetWidth; b.classList.add('sweep'); }
+}
+// A tap on Bang: his two bangs part for a moment and a few small bangs fly.
+function onbPoke(btn){
+  btn.classList.remove('clap'); void btn.offsetWidth; btn.classList.add('clap'); buzz(8);
+  const r = btn.getBoundingClientRect(), pr = phone.getBoundingClientRect(), s = scale();
+  dotBurst(phone, (r.left + r.width / 2 - pr.left) / s, (r.top + r.height / 2 - pr.top) / s);
+}
+function onbDone(){ spillCut($('onb'), 0, 1, 200, () => { onbHide(); go(0); }); }
+
+/* ---------------------------------------------------------------- B v4 dictionary, as the brief lays it out */
+// Top: every subtitle line in the clip, scrolled to the line you tapped in. Tabs under it. The English tab
+// carries kana with pitch accent, type and how common the word is; Grammar shows the whole sentence in
+// parts you tap, the line's summary under it, then the part you picked.
+function pitchHtml(p){
+  const hi = i => p.drop === 0 ? i > 0 : p.drop === 1 ? i === 0 : i > 0 && i < p.drop;
+  return `<span class="pitch" aria-label="Pitch accent">${p.morae.map((m, i) => `<span class="${hi(i) ? 'hi' : 'lo'}${p.drop > 0 && i === p.drop - 1 ? ' dn' : ''}">${m}</span>`).join('')}</span>`;
+}
+function openDict4(wordId, k){
+  const st = STEPS[S.step]; vid.pause();
+  const c = CLIPS[st.id || ROUND_CLIPS[0]], w = WORDS[wordId] || WORDS[NEW_WORD];
+  if (k === undefined || k < 0) k = c.tokens.findIndex(t => t.word === w.id);
+  const lines = c.lines && c.lines.length ? c.lines : [{ english:c.english, from:0, to:c.tokens.length }];
+  const li = Math.max(0, lines.findIndex(l => k >= l.from && k < l.to)), ln = lines[li], tok = c.tokens[k];
+  const linesHtml = lines.map((l, j) => `<div class="dline${j === li ? ' cur' : ''}"><div class="jl">${c.tokens.slice(l.from, l.to).map((t, q) => { const kk = l.from + q; return t.word ? `<button class="${kk === k ? 'on' : ''}" onclick="S.gPart=undefined;openDict('${t.word}',${kk})">${base(t.text)}</button>` : `<span>${base(t.text)}</span>`; }).join('')}</div><div class="el">${l.english}</div></div>`).join('');
+  const hear = `<button class="audio" aria-label="Hear the word" onclick="speak([['${reading(w.lemma)}','ja-JP']])"><span class="ic" style="--i:${ICON('hear')}"></span></button>`;
+  let body = '';
+  if (dictTab === 0) body = `<div class="dhead"><span class="w">${base(w.lemma)}</span>${hear}</div>
+    <div class="pitchrow">${w.pitch ? pitchHtml(w.pitch) : `<span class="pitch">${reading(w.lemma)}</span>`}<span class="romaji">${w.romaji}</span></div>
+    <dl class="meta"><dt>Type</dt><dd>${w.pos}</dd>${w.band ? `<dt>How common</dt><dd>${BAND[w.band]}</dd>` : ''}</dl>
+    <p>${w.meanings.join('; ')}</p>${tok && tok.meaningHere ? `<p class="here">Here: ${tok.meaningHere}</p>` : ''}${w.example ? `<p class="jpdef">${base(w.example.jp)}</p><p class="here">${w.example.en}</p>` : ''}`;
+  if (dictTab === 1) body = `<div class="dhead"><span class="w">${base(w.lemma)}</span>${hear}</div><p class="romaji">${reading(w.lemma)}</p><p class="jpdef">${w.definitionJa || '辞書の説明はまだありません。'}</p>${w.example ? `<p class="jpdef">${base(w.example.jp)}</p>` : ''}`;
+  if (dictTab === 2) body = (w.kanji && w.kanji.length) ? w.kanji.map(kj => `<div class="kanji"><svg viewBox="0 0 109 109">${(kj.strokePaths || []).map(p => `<path d="${p}" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg><div><b>${kj.char}  ${kj.meaning}</b><span>${kj.strokes} strokes, radical ${kj.radical?.char || ''} ${kj.radical?.meaning || ''}</span><span>On ${(kj.on || []).join(', ')}  Kun ${(kj.kun || []).join(', ')}</span>${kj.frequency ? `<span>Frequency rank ${kj.frequency}</span>` : ''}</div></div>`).join('') : `<p>No kanji in this word. It is written in kana.</p>`;
+  if (dictTab === 3){
+    const g = ln.grammar;
+    if (!g) body = `<p class="jpdef">${c.tokens.slice(ln.from, ln.to).map(t => base(t.text)).join('')}</p><p class="here">${ln.english}</p>`;
+    else {
+      const pi = S.gPart ?? Math.max(0, g.parts.findIndex(p => k >= p.from && k < p.to));
+      let sent = '', q = ln.from;
+      while (q < ln.to){
+        const j = g.parts.findIndex(p => q >= p.from && q < p.to);
+        if (j < 0){ sent += `<span>${base(c.tokens[q].text)}</span>`; q++; continue; }
+        sent += `<button class="${j === pi ? 'on' : ''}" onclick="S.gPart=${j};openDict('${w.id}',${k})">${c.tokens.slice(g.parts[j].from, g.parts[j].to).map(t => base(t.text)).join('')}</button>`;
+        q = g.parts[j].to;
+      }
+      body = `<div class="gsent">${sent}</div><p class="here">${g.summary}</p><div class="gpart"><b>${g.parts[pi].label}</b><p>${g.parts[pi].note}</p></div>`;
+    }
+  }
+  $('dict').innerHTML = `<div class="grab"></div><div class="dlines" id="dlines">${linesHtml}</div><div class="dtabs">${['English', 'Japanese', 'Kanji', 'Grammar'].map((t, j) => `<button class="${j === dictTab ? 'on' : ''}" onclick="dictTab=${j};openDict('${w.id}',${k})">${t}</button>`).join('')}</div><div class="dbody">${body}</div>`;
+  $('dict').classList.add('show', 'd4'); $('scrim').classList.add('show');
+  const cur = $('dlines').querySelector('.cur'); if (cur) $('dlines').scrollTop = cur.offsetTop;
 }
 
 requestAnimationFrame(b2DotFrame);
