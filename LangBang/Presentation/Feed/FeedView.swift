@@ -184,22 +184,31 @@ private struct BehindCard: View {
     }
 }
 
-/// The cut between two clips, as one place for the smear to plug into. `progress` runs 1 to 0 as the
-/// next card arrives and 0 to 1 as the front one leaves. Today it moves the card off the top or up
-/// from behind and cross-fades; `Spill.metal` (DesignSystem/Effects) replaces the cross-fade with its
-/// reeded-glass smear driven by the same `progress`, so wiring it is a `layerEffect` in `body`.
-struct CutSmear: ViewModifier {
-    let progress: Double
+/// The cut between two clips. `progress` runs 1 to 0 as the next card arrives and 0 to 1 as the front
+/// one leaves. It moves the card off the top or up from behind and hands `progress` down as
+/// `cutProgress`, where `ClipPage` lays the glass smear (`Spill.metal`) over a still of the clip.
+struct CutSmear: ViewModifier, Animatable {
+    var progress: Double
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
     /// The card is leaving (thrown off the top) rather than arriving from behind.
     let leaving: Bool
 
     func body(content: Content) -> some View {
         content
+            .environment(\.cutProgress, progress)
             .scaleEffect(leaving ? 1 : 1 - LBFeed.behindShrink * progress)
             .offset(y: leaving ? -900 * progress : LBFeed.behindDrop * progress)
             .rotationEffect(.degrees(leaving ? -8 * progress : 0))
             .opacity(1 - progress)
     }
+}
+
+extension EnvironmentValues {
+    /// How far into a cut the clip card is, 0 when it isn't in one. Set by `CutSmear`.
+    @Entry var cutProgress: Double = 0
 }
 
 extension AnyTransition {

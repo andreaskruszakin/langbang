@@ -144,7 +144,7 @@ struct WordCardFace: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .padding(.leading, -2)
-                .wordSpill()
+                .wordSpill(face == .dark)
                 .accessibilityIdentifier("card-word")
             Group {
                 if face == .dark {
@@ -465,9 +465,11 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// The word's spill: the bottom of the glyphs stretched down in red and blue streaks. A no-op
-    /// until `Spill.metal` (DesignSystem/Effects) lands; it then runs here as a `layerEffect`.
-    func wordSpill() -> some View { self }
+    /// The word's spill on the dark card: the bottom of the glyphs stretched down in soft red and
+    /// blue streaks (`Spill.metal`). The paper card keeps its plain word.
+    @ViewBuilder func wordSpill(_ on: Bool) -> some View {
+        if on { spill(length: LBCard.spill) } else { self }
+    }
 }
 
 /// The paper's shader finish, on paper cards only: the dark card has no paper grain.

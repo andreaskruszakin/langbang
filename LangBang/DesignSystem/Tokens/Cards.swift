@@ -20,6 +20,8 @@ enum LBCard {
     static let padding: CGFloat = 18
     static let small: CGFloat = 13.5
     static let word: CGFloat = 58
+    /// How far the word's red and blue streaks run below it on the dark card, under the meaning.
+    static let spill: CGFloat = 56
     static let meaning: CGFloat = 24
     static let topRow: CGFloat = 24
     static let drawingRow: CGFloat = 136

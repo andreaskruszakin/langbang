@@ -17,6 +17,7 @@ struct ClipPage: View {
     var onSaid: ((CGRect) -> Void)?
     /// Bang marks popping where a double tap landed.
     @State private var pops: [BangPop] = []
+    @Environment(\.cutProgress) private var cut
 
     var body: some View {
         let player = model.player(for: page)
@@ -38,6 +39,18 @@ struct ClipPage: View {
                             .accessibilityHidden(true)
                     }
                     ClipScrim().allowsHitTesting(false)
+                }
+                // The cut: the clip's frame, frozen, seen through the reeded glass.
+                if let still = player?.stillForCut(cut > 0.001) {
+                    Image(uiImage: still)
+                        .resizable()
+                        .aspectRatio(contentMode: clip.isLandscape ? .fit : .fill)
+                        .frame(width: proxy.size.width, height: clip.isLandscape ? landscapeHeight : proxy.size.height)
+                        .clipped()
+                        .glassSmear(progress: cut)
+                        .offset(y: clip.isLandscape ? landscapeTop : 0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
 
                 Color.clear
