@@ -44,15 +44,19 @@ brand agency's system doesn't exist yet.
    like watching and a daily goal. Every tap answers back, and the plan is read back at the end.
 2. **A round.** One new word, eleven clips, five checks. In the app a clip is called a bang, as the
    brand brief names it, and the bangs play hands-free: each plays once and the next comes by
-   itself, so you can watch without touching the phone. More on a bang turns that off, and then a
-   bang repeats until you swipe.
+   itself, so you can watch without touching the phone. The round is a deck: the bang in front is a
+   card, swipe it up and it flies off and the next comes forward. More, in the tools under the
+   dots, turns hands-free off, and then a bang repeats until you throw it. A double tap on a bang
+   makes it a Banger. Everything in the feed is dark.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
      was said in its clip, then its meaning. A line along the card's top counts five seconds, and
-     then the card flies into the words counter and its clip plays.
+     then the card flies into the words counter and its clip plays. In the feed the card is the
+     dark one, its drawing stamped in light ink.
    - **The clips.** The first clip has the one new word in it. The ten after it are made of words
      you already know, and they keep saying the new one: in round 1, 美味しい is in all ten.
-     Subtitles light each word as it is said, with the reading above it and its meaning under it,
-     and the English sentence below.
+     Subtitles are chips: the word being said turns white, with the reading above it and its
+     meaning under it, and the English sentence below. Each time the new word is said a red dot
+     flies from it into your card in hand, under the clip, and fills one of its ten pips.
    - **The checks.** Five clips you have just watched come back. Each plays once with nothing over
      it, and when it ends four meanings come up. A right answer moves the word's card up one
      status and gives 20 EXP.

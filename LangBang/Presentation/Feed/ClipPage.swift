@@ -1,27 +1,30 @@
 import SwiftUI
 
-/// One clip page. A portrait clip fills the screen; a landscape clip sits at 16:9 in the upper
-/// middle on black, with the subtitle line centred under it. The right rail stands at the right
-/// edge, and the progress line floats a little above the tab bar under the speaker's row, as wide
-/// as the row, either way. A finger on the line scrubs the clip.
+/// One clip, as the card in front of the deck. A portrait clip fills the card; a landscape clip sits
+/// at 16:9 near the card's top on black, with the subtitles under it so they never cover the picture.
+/// The progress line runs along the card's bottom edge, and a finger on it scrubs the clip.
+///
+/// One tap pauses or plays at once. A second tap within 0.35s makes a double tap: its two taps paused
+/// and played again, so the clip keeps going, and with Banger on a double tap (`LBFeed.bangerPlacement`)
+/// it makes the clip a Banger, the Bang mark popping white under the finger.
 struct ClipPage: View {
-    @Environment(\.feedBottomInset) private var bottomInset
-    @Environment(\.feedTopInset) private var topInset
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let clip: Clip
     let isActive: Bool
-    let onMore: (Clip) -> Void
+    /// The new word started being said, at this frame in `DotFlights.space`.
+    var onSaid: ((CGRect) -> Void)?
     /// When the last tap on the clip landed, to tell a double tap from two taps.
     @State private var lastTap: Date?
+    /// Bang marks popping where a double tap landed.
+    @State private var pops: [BangPop] = []
 
     var body: some View {
         let player = model.player(for: page)
         GeometryReader { proxy in
             let landscapeHeight = proxy.size.width * 9 / 16
-            // High enough that the right rail starts under the video, not over it, and low enough
-            // to clear the words counter by 8pt.
-            let landscapeTop = max(proxy.size.height * 0.135, topInset + LBLayout.feedTopBar + 8)
+            let landscapeTop = proxy.size.height * 0.12
             ZStack(alignment: .top) {
                 ClipBackdrop(clip: clip)
                 if clip.isLandscape {
@@ -39,21 +42,9 @@ struct ClipPage: View {
                     ClipScrim().allowsHitTesting(false)
                 }
 
-                // A tap pauses or plays at once. A second tap within 0.35 s makes a double tap,
-                // which turns hands-free over: its two taps paused and played again, so the clip
-                // keeps going.
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture {
-                        player?.togglePlay()
-                        let now = Date.now
-                        if let lastTap, now.timeIntervalSince(lastTap) < 0.35 {
-                            self.lastTap = nil
-                            model.toggleHandsFree()
-                        } else {
-                            lastTap = now
-                        }
-                    }
+                    .onTapGesture { location in tapped(at: location, player: player) }
                     .accessibilityHidden(true)
 
                 if let player, player.userPaused, isActive, model.card == nil {
@@ -67,35 +58,33 @@ struct ClipPage: View {
 
                 if model.card == nil || !isActive {
                     PlayerClock(player: isActive ? player : nil) { time in
-                        SubtitleLine(model: model, page: page, clip: clip, time: time)
+                        SubtitleLine(model: model, page: page, clip: clip, time: time, onSaid: onSaid)
                     }
-                        .padding(.leading, 18)
-                        .padding(.trailing, Self.railWidth)
+                        .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, maxHeight: .infinity,
                                alignment: clip.isLandscape ? .top : .bottom)
-                        .padding(.top, clip.isLandscape ? landscapeTop + landscapeHeight + 30 : 0)
-                        .padding(.bottom, clip.isLandscape ? 0 : bottomInset + Self.lineRoom + 40)
-                    BottomRow(clip: clip)
-                        .padding(.trailing, Self.railWidth)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, bottomInset + Self.lineRoom + 14)
-                    RightRail(model: model, page: page, clip: clip, isSlow: player?.isSlow ?? false,
-                              onMore: { onMore(clip) })
-                        .padding(.trailing, 10)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .padding(.bottom, bottomInset + 12)
+                        .padding(.top, clip.isLandscape ? landscapeTop + landscapeHeight + 24 : 0)
+                        .padding(.bottom, clip.isLandscape ? 0 : 30)
                 }
                 PlayerClock(player: isActive ? player : nil) { time in
                     ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
                 }
-                    .padding(.leading, 20)
-                    .padding(.trailing, Self.railWidth)
+                    .padding(.horizontal, 18)
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, bottomInset)
+
+                ForEach(pops) { pop in
+                    BangPopView(still: reduceMotion) { pops.removeAll { $0.id == pop.id } }
+                        .position(pop.at)
+                }
             }
         }
-        .ignoresSafeArea()
-        .clipped()
+        .background(LBColor.ink)
+        .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
+                .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                .allowsHitTesting(false)
+        }
         // For UI tests: which page is in front, and whether it has counted yet.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(isActive ? "active-clip" : "clip-page")
@@ -103,19 +92,58 @@ struct ClipPage: View {
         .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
     }
 
-    /// The room the right rail takes at the right edge.
-    static let railWidth: CGFloat = 72
-    /// The room the progress line takes above the tab bar under the speaker's row and subtitles:
-    /// its 28pt strip, less the 8pt the row already kept clear. The rail stands beside the line.
-    static let lineRoom: CGFloat = 20
+    private func tapped(at location: CGPoint, player: ClipPlayer?) {
+        player?.togglePlay()
+        let now = Date.now
+        guard let lastTap, now.timeIntervalSince(lastTap) < 0.35 else {
+            lastTap = now
+            return
+        }
+        self.lastTap = nil
+        guard LBFeed.bangerPlacement == .doubleTap else { return }
+        pops.append(BangPop(at: location))
+        model.bang(clip)
+    }
 }
 
-/// Darkens the top for the bar and the lower half for the subtitles, so white text reads on any frame.
+/// Darkens the lower part of a portrait clip, so white subtitles read on any frame.
 private struct ClipScrim: View {
     var body: some View {
-        LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .clear, location: 0.2),
-                               .init(color: .clear, location: 0.42), .init(color: .black.opacity(0.82), location: 0.78)],
+        LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: .black.opacity(0.7), location: 0.85)],
                        startPoint: .top, endPoint: .bottom)
+    }
+}
+
+/// One Bang mark popping where a double tap landed.
+private struct BangPop: Identifiable {
+    let id = UUID()
+    let at: CGPoint
+}
+
+/// The Bang mark, white with a faint red and blue split, popping up under the finger and fading.
+private struct BangPopView: View {
+    let still: Bool
+    let onDone: () -> Void
+    @State private var phase = 0
+
+    var body: some View {
+        BangMark(height: 96, color: .white)
+            .spillSplit(2)
+            .shadow(color: .black.opacity(0.45), radius: 9, y: 8)
+            .scaleEffect(still ? 1 : [0.4, 1.15, 1, 0.9][phase])
+            .rotationEffect(.degrees(still ? 0 : [-14, 6, 0, 0][phase]))
+            .opacity([0, 1, 1, 0][phase])
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task {
+                withAnimation(.spring(duration: 0.32, bounce: 0.5)) { phase = 1 }
+                try? await Task.sleep(for: .milliseconds(240))
+                withAnimation(.easeOut(duration: 0.2)) { phase = 2 }
+                try? await Task.sleep(for: .milliseconds(420))
+                withAnimation(.easeIn(duration: 0.2)) { phase = 3 }
+                try? await Task.sleep(for: .milliseconds(220))
+                onDone()
+            }
     }
 }
 
@@ -134,7 +162,7 @@ struct ClipBackdrop: View {
     }
 }
 
-/// How far the clip has played, as a line 14pt above the tab bar, beside the right rail.
+/// How far the clip has played, as a line along the bottom of the clip's card.
 /// The 28pt strip around it takes a drag: the line thickens and the clip follows the finger, then
 /// plays on when it lifts. VoiceOver moves it in tenths.
 private struct ScrubLine: View {
@@ -147,10 +175,10 @@ private struct ScrubLine: View {
         let progress = duration > 0 ? min(1, max(0, time / duration)) : 0
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.22))
+                Capsule().fill(Color.white.opacity(0.18))
                 Capsule().fill(LBColor.text).frame(width: proxy.size.width * progress)
             }
-            .frame(height: scrubbing ? 6 : 3)
+            .frame(height: scrubbing ? 6 : 2)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
@@ -170,28 +198,6 @@ private struct ScrubLine: View {
             player.scrub(to: progress + step)
             player.endScrub()
         }
-    }
-}
-
-/// Who is speaking and the topic, under the subtitles.
-private struct BottomRow: View {
-    @Environment(AppModel.self) private var app
-    let clip: Clip
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(clip.speaker)
-                .lineLimit(1)
-            Text(app.library.topic(clip.topic)?.name ?? "")
-                .opacity(0.62)
-                .lineLimit(1)
-        }
-        .font(.system(size: 13, weight: .medium))
-        .foregroundStyle(LBColor.text.opacity(0.85))
-        .shadow(color: .black.opacity(0.6), radius: 8)
-        .accessibilityElement(children: .combine)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 20)
     }
 }
 

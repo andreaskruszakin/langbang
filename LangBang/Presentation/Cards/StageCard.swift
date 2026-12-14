@@ -29,6 +29,7 @@ struct StageCard: View {
     var fresh = false
 
     @Environment(\.cardsStill) private var still
+    @Environment(\.cardFace) private var face
     @State private var faceUp = false
     @State private var turned = 0
     @State private var settled = false
@@ -170,7 +171,7 @@ struct StageCard: View {
         let side = abs(sin(radians))
         if side > 0.6, !still {
             Rectangle()
-                .fill(LBColor.cardEdge)
+                .fill(face == .dark ? Color(white: 0.2) : LBColor.cardEdge)
                 .frame(width: LBCard.thickness * side * scale, height: (size.height - 40) * scale)
                 .offset(x: size.width / 2 * cos(radians) * scale * (sin(radians) > 0 ? -1 : 1))
                 .allowsHitTesting(false)

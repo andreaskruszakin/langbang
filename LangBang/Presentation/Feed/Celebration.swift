@@ -74,7 +74,7 @@ struct CelebrationStamp: View {
                 }
                 .foregroundStyle(LBColor.text)
                 .shadow(color: .black.opacity(0.6), radius: 8, y: 1)
-                .padding(.horizontal, ClipPage.railWidth)
+                .padding(.horizontal, 40)
                 .opacity(landed ? 1 : 0)
                 .offset(y: landed || reduceMotion ? 0 : 8)
             }

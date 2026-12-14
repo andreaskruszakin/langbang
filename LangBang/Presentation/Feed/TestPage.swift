@@ -58,7 +58,7 @@ struct TestPage: View {
     }
 }
 
-/// The paper sheet of one test: its number, a button that plays the clip again, the question and
+/// The dark sheet of one test: its number, a button that plays the clip again, the question and
 /// four answers.
 private struct TestSheet: View {
     @Environment(AppModel.self) private var app
@@ -75,7 +75,7 @@ private struct TestSheet: View {
             HStack {
                 Text("Check \((round?.testIndex ?? 0) + 1) of \(round?.tests.count ?? 0)")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(LBColor.paperMuted)
+                    .foregroundStyle(.white.opacity(0.55))
                 Spacer(minLength: 8)
                 Button {
                     presses += 1
@@ -89,14 +89,13 @@ private struct TestSheet: View {
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 32)
-                    .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .contentShape(Rectangle())
+                    .spillGlass(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityIdentifier("test-replay")
             }
-            Text("What does \(Text(token.plain).font(LBFont.japanese(22, weight: .bold))) mean?")
-                .font(.system(size: 22, weight: .semibold))
+            Text("WHAT DOES \(Text(token.plain).font(LBFont.japanese(22, weight: .heavy))) MEAN?")
+                .font(.expanded(20))
                 .lineSpacing(2)
                 .accessibilityIdentifier("test-question")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
@@ -109,11 +108,15 @@ private struct TestSheet: View {
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(.white)
         .padding(.horizontal, 20)
         .padding(.top, 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(LBColor.paper, in: UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34, style: .continuous))
+        .background(LBColor.cardDark, in: UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34, style: .continuous))
+        .overlay {
+            UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34, style: .continuous)
+                .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+        }
         .animation(LBMotion.arrive, value: picked)
         .onChange(of: picked) { _, new in
             if let new, new == test.answer { CardHaptic.yes.play() }
@@ -131,7 +134,9 @@ private struct TestSheet: View {
     }
 }
 
-/// One of the four answers. 72pt tall so a forty-character meaning wraps to two lines.
+/// One of the four answers, on the feed's glass, 72pt tall so a forty-character meaning wraps to two
+/// lines. Picked, the right answer's edges widen and it gets a tick; a wrong pick gets a cross and
+/// steps back with the rest. No fill turns red or green.
 private struct AnswerButton: View {
     enum State { case open, right, wrong, faded }
 
@@ -140,29 +145,28 @@ private struct AnswerButton: View {
     let action: () -> Void
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         Button(action: action) {
-            Text(text)
-                .font(.system(size: 16, weight: state == .open || state == .faded ? .medium : .semibold))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .foregroundStyle(state == .right || state == .wrong ? Color.white : LBColor.paperInk)
-                .padding(.horizontal, 14)
-                .frame(maxWidth: .infinity)
-                .frame(height: 72)
-                .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .opacity(state == .faded ? 0.5 : 1)
+            HStack(spacing: 6) {
+                if state == .right || state == .wrong {
+                    Image(systemName: state == .right ? "checkmark" : "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                }
+                Text(text)
+                    .font(.system(size: 16, weight: state == .right ? .semibold : .medium))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+            .spillSplit(state == .right ? 0.75 : 0)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity)
+            .frame(height: 72)
+            .spillGlass(shape, on: state == .right)
+            .opacity(state == .faded ? 0.4 : state == .wrong ? 0.6 : 1)
         }
         .buttonStyle(PressStyle())
         .accessibilityValue(state == .right ? "Right" : state == .wrong ? "Wrong" : "")
-    }
-
-    private var fill: Color {
-        switch state {
-        case .open, .faded: LBColor.paperFill
-        case .right: LBColor.right
-        case .wrong: LBColor.accent
-        }
     }
 }
 
@@ -231,16 +235,15 @@ struct RightAnswerPop: View {
             if moment.right {
                 Text(moment.change.toStatus.earned)
                     .font(.system(size: 14))
-                    .foregroundStyle(LBColor.cardMuted)
+                    .foregroundStyle(.white.opacity(0.55))
             }
         }
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(.white)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.horizontal, 14)
         .frame(height: 34)
-        .background(LBColor.cardPaper, in: Capsule())
-        .shadow(color: LBColor.cardShadow.opacity(0.5), radius: 10, y: 6)
+        .spillGlass(Capsule())
         .padding(.horizontal, 32)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("status-pill")

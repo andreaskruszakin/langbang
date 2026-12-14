@@ -1,5 +1,51 @@
 # Changelog
 
+## 14-12-2026, the study feed goes dark and becomes a deck (Swift, part 1 of the B v5 plan)
+
+The Swift build of `Docs/langbang/feed-v2/swift-plan.md`, part 1 (the feed's structure) and item 7
+(glass). The glass smear and the word's spill are part 2, in `DesignSystem/Effects/`; this change leaves
+a hook for each.
+
+- The round is a deck (`FeedView.swift`: `Deck`, `BehindCard`). The clip is a card 10pt in from the
+  sides, corner 28, with up to two cards behind it. Swipe it up past 80pt and it flies off the top;
+  short of that it springs back; pulled down it brings back the clip before (`FeedViewModel.retreat`).
+  The paging `ScrollView` is gone; a throw calls the same `advance()`. The next clip's player loads
+  while the current one plays, so the cut is quick.
+- `CutSmear` is the cut between clips, a transition driven by `progress`. Today it moves and
+  cross-fades; `Spill.metal` replaces the cross-fade there. `wordSpill()` on the word card is the same
+  kind of hook for the word's spill, a no-op until part 2 lands.
+- Under the deck: "14 left in this round", your word's card in hand (`HandCard`) with ten pips, the
+  tools button and Banger. The right rail is gone (`RightRail.swift` deleted); replay, slower,
+  subtitles, share, topics and More moved into the tools menu (`ToolsMenu`). The topic chip left the
+  top bar and is a row there.
+- Banger is a double tap on the clip (`BangerPlacement.doubleTap`, `LBFeed.bangerPlacement`): it turns
+  Banger on, never off, the Bang mark pops white under the finger with a red and blue split, and a
+  44pt icon shows the state. One tap still pauses. `.button` keeps the 64pt glass button. The double
+  tap no longer toggles hands-free; More does, and the first notice says so.
+- The red dot (`DotFlight.swift`): each time the new word is said, a dot flies on an arc into the next
+  empty pip on your card in 680ms, trailing red on one side and blue on the other for 420ms, drawn in
+  one `Canvas` over the feed. A pip lights when its dot lands.
+- Subtitles are chips (`SubtitleLine.swift`): dark glass per word, the word being said a white chip
+  6% bigger, the new word on the feed's glass. The level mark under each word is gone.
+- The top bar is one row: "Lv 4", a flat level bar, "128 words seen" at its end. EXP lands as a glass
+  chip under the row (`LevelPill`, restyled; `LevelRing` removed).
+- Glass (`DesignSystem/Components/SpillGlass.swift`): `.spillGlass(shape, on:)` is material, ribs, a
+  top highlight and a 1.5pt inner edge red on the left and blue on the right, 3pt when pressed or on;
+  `.spillSplit()` gives white type its red and blue split; `SpillGlassButtonStyle` is the feed's main
+  button. Play the clip, Next word, Keep going, the check's answers and Play again, the tools button,
+  the EXP chip and the status pill use it. No red or green fill is left in the feed.
+- Every red and blue reads `LBFeed.tint` (0.5). The feed's measures and colours are in
+  `DesignSystem/Tokens/Feed.swift` (`LBFeed`, `LBColor.spillRed`, `spillBlue`, `cardDark`).
+- The word card keeps its drawing and how it moves, with a dark face for the feed (`CardFace.dark`
+  through the `cardFace` environment, `CardInk`): #141415, a hairline edge, the drawing stamped in
+  light ink, the meaning in SF Expanded capitals, a red timer along the top. Paper stays everywhere
+  else.
+- The check's sheet, its question (SF Expanded capitals) and the round end's score are dark. A right
+  answer widens its glass edges and gets a tick; a wrong pick gets a cross and steps back.
+- Tests: `testADoubleTapIsABangerAndOneTapPauses` is new. Tests that opened More from the rail now
+  open it from the tools; the words-seen and EXP tests check the new row.
+- Stills, before and after: `Docs/langbang/feed-v2/swift/`.
+
 ## 14-12-2026, the glass smear and the word's spill in Metal
 
 Part 2 of `Docs/langbang/feed-v2/swift-plan.md`: B v5's glass and spill as SwiftUI effects the feed
