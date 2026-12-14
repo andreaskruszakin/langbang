@@ -13,6 +13,7 @@ struct LangBangApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if SpillLab.isOn { SpillLab() } else {
             RootView()
                 .overlay { DayStartBanner() }
                 .overlay {
@@ -26,6 +27,7 @@ struct LangBangApp: App {
                     await TalkBang.warmUp()
                     await CardFinish.warmUp()
                 }
+            }
         }
     }
 }

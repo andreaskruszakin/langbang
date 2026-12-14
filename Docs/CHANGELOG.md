@@ -1,5 +1,32 @@
 # Changelog
 
+## 14-12-2026, the glass smear and the word's spill in Metal
+
+Part 2 of `Docs/langbang/feed-v2/swift-plan.md`: B v5's glass and spill as SwiftUI effects the feed
+can call. Nothing in the feed uses them yet.
+
+- `LangBang/DesignSystem/Effects/Spill.metal`: `glassSmear` is the web prototype's `Glass` shader as
+  a layer effect. It has 22 vertical ribs that each bend the picture, a 24-tap triangle blur along y,
+  red read further down the blur and blue further up, and a faint light on the rib edges. Samples stay
+  inside the picture, as the web's clamp did. `wordSpill` is `makeSpill`: under the row 78% down the
+  word, each column runs red and blue streaks down from that row, fading, with uneven drips, five soft
+  taps, and a thin red and blue edge on the word.
+- `Spill.swift`: `SpillStyle` (`.feed` holds B v5's values), `View.glassSmear(progress:style:)` and
+  `View.spill(length:run:style:)`. `tint` (0.5) scales every red and blue in both effects, so the
+  smear's red and blue split is half the web's. At progress 0 the smear runs no shader. Under Reduce
+  Motion (the system setting or `-reduceMotion`) there is no smear, only a cross-fade, and the streaks
+  show at full length with no animation. The streaks draw below the view without taking layout room.
+  `Spill.warmUp()` compiles both shaders ahead of time.
+- `FrameGrab.swift`: takes a still of an `AVPlayer`'s current frame through `AVPlayerItemVideoOutput`,
+  because a shader can't read an `AVPlayerLayer`. The cut smears that still while the next clip comes
+  in.
+- `SpillLab.swift` and `-spillLab [progress]`: a lab screen that opens in place of the app. It shows
+  the smear on a frame of `real-13` at 0, 0.5 and 1, a large preview with sliders, and the spill on
+  美味しい. `-spillLabWord` opens the lab on the word. `-spillLabPlay` plays the cut three times and logs
+  the frame rate. `LangBangApp.swift` gains one `if` around `RootView`.
+- Stills are in `Docs/langbang/feed-v2/swift/`. The lab cut ran at 57 to 58 fps, with no frame longer
+  than 16.7ms, on the simulator's 60Hz display. It has not been measured on an iPhone.
+
 ## 14-12-2026, B v5: the cut through reeded glass, glass buttons, the app's card back
 
 B v5 in `Docs/langbang/feed-v2/picker.html` (`?v=b5`) starts from the B v4 values Andreas tuned by hand
