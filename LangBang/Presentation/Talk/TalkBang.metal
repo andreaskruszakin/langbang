@@ -174,21 +174,21 @@ using namespace talkbang;
     float2 bend = n.xy * bendStrength * (1 - n.z) / max(n.z, 0.2);
     half4 refracted = layer.sample(position - bend);
 
-    // A reflection crosses once on arrival. During a conversation the same highlight
-    // follows the voice through the rounded surface, including the mouth as it opens.
+    // Project one band across both bangs. Bend it around each bevel so it catches
+    // the dots and the tapered ends at different times.
     float y = (hit.local.y - 512.0) * (hit.which == 0 ? 1.0 : -1.0);
-    float along = side + y * 0.09 + 24.0 * n.x;
-    // At rest the highlight rocks with the existing tilt. No separate animation clock.
-    float sway = 33.0 * pose.tilt + 8.0 * breath;
-    float arrival = mix(-135.0, sway, smoothstep(0.2, 1.35, time));
-    float voice = 82.0 * saturate(level) - 41.0 + 8.0 * breath;
-    float centreLine = motion * mix(arrival, voice, saturate(listen + speak));
-    float shine = motion * (1.0 - smoothstep(0.0, 32.0, abs(along - centreLine)));
+    float along = p.x + 0.22 * p.y + 22.0 * n.x + 6.0 * n.y;
+    float voice = saturate(level) * saturate(listen + speak);
+    float centreLine = -238.0 * cos(time * 0.8) + 18.0 * voice;
+    float band = (along - centreLine) / 48.0;
+    float shine = motion * (1.0 - smoothstep(0.25, 1.0, abs(band)));
+    half3 tint = band < 0.0 ? cool : warm;
+    half3 reflection = mix(half3(1.0), tint, half(smoothstep(0.0, 0.5, abs(band))));
     float rib = cos(side * 0.115 + 0.9 * sin(y * 0.013) + 2.0 * n.x);
     half3 ice = half3(0.84, 0.89, 1.0) * half(0.69 + heat * 0.31 + rib * 0.055);
     half3 body = mix(ice, fringe, half(0.85 * (1.0 - inside) + 0.08));
     half3 glass = mix(body, refracted.rgb, half(through * 0.65));
-    glass += half3(0.30, 0.33, 0.38) * half(shine * (0.6 + 0.4 * inside));
+    glass = mix(glass, reflection, half(shine * (0.68 + 0.25 * voice) * (0.5 + 0.5 * inside)));
 
     // Light from up and to the left, like the icon's gloss.
     float3 light = normalize(float3(-0.55, -0.7, 0.9));

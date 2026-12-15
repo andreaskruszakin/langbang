@@ -93,6 +93,7 @@ struct BangMark: View {
 /// pushes the two bangs apart and turns them out, the way he talks; 0 is the mark at rest.
 struct BangFigure: View {
     var clap: Double = 0
+    var shine: CGFloat = 1
 
     var body: some View {
         Canvas { context, size in
@@ -112,6 +113,14 @@ struct BangFigure: View {
                         layer.fill(Path(CGRect(x: 0, y: 0, width: 1, height: 1)),
                                    with: .linearGradient(BangArt.frost, startPoint: CGPoint(x: CGFloat(index), y: 0.5),
                                                          endPoint: CGPoint(x: CGFloat(1 - index), y: 0.5)))
+                    }
+                    if shine > 0 && shine < 1 {
+                        let x = size.width * shine
+                        let radius = size.width * 0.1
+                        context.fill(piece.applying(toView), with: .linearGradient(
+                            Gradient(colors: FrostSweep.colors),
+                            startPoint: CGPoint(x: x - radius, y: size.height * 0.48),
+                            endPoint: CGPoint(x: x + radius, y: size.height * 0.52)))
                     }
                 }
             }

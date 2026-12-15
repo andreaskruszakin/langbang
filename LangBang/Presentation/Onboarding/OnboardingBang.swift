@@ -11,7 +11,7 @@ import SwiftUI
 struct OnboardingHost: View {
     let flow: OnboardingFlow
     let width: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var bubbleText: CGFloat = 15.5
 
     private struct Spot: Equatable {
@@ -134,7 +134,8 @@ private struct BangCharacter: View {
         TimelineView(.animation(minimumInterval: playing ? nil : 1.0 / 30, paused: still)) { context in
             let now = context.date
             let k = size / 64
-            let pose = still ? BangPose() : BangPose.at(cue.move, since: started.map { now.timeIntervalSince($0) })
+            let elapsed = still ? nil : started.map { now.timeIntervalSince($0) }
+            let pose = BangPose.at(cue.move, since: elapsed)
             let rest = bobbing && !still ? BangPose.bob(now.timeIntervalSinceReferenceDate) : 0
             let turn = spinning && !still ? BangPose.spin(now.timeIntervalSinceReferenceDate) : 0
             ZStack {
@@ -145,7 +146,7 @@ private struct BangCharacter: View {
                     .scaleEffect(1 - 0.2 * rest)
                     .opacity(1 - 0.35 * rest)
                     .offset(y: 30.5 * k)
-                BangFigure(clap: pose.clap)
+                BangFigure(clap: pose.clap, shine: (elapsed ?? 0.6) / 0.6)
                     .scaleEffect(x: pose.sx, y: pose.sy)
                     .rotationEffect(.degrees(pose.turn + turn))
                     .offset(x: pose.x * k, y: pose.y * k)

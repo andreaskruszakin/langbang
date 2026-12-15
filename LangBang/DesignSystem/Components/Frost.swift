@@ -23,7 +23,7 @@ struct FrostSweep: View {
     }
 }
 
-/// The white fill and its reflection share a mask, so the unearned track always stays grey.
+/// The white fill records progress. One reflection crosses the whole track per gain.
 struct FrostTrack<Trigger: Equatable>: View {
     let progress: CGFloat
     let trigger: Trigger
@@ -35,29 +35,23 @@ struct FrostTrack<Trigger: Equatable>: View {
             .fill(.white.opacity(0.18))
             .overlay {
                 GeometryReader { proxy in
-                    let filled = proxy.size.width * fraction
+                    let width = proxy.size.width
                     ZStack(alignment: .leading) {
-                        LBColor.primary
+                        Capsule()
+                            .fill(LBColor.primary)
+                            .offset(x: width * (fraction - 1))
+                            .animation(still ? nil : LBMotion.tintFill, value: fraction)
                         if !still {
-                            // Leave a small split of colour on the leading edge between gains.
-                            LinearGradient(colors: [.clear, LBColor.spillBlue.opacity(0.6), .white, LBColor.spillRed],
-                                           startPoint: .leading, endPoint: .trailing)
-                                .frame(width: 14)
-                                .offset(x: filled - 14)
-                                .animation(LBMotion.tintFill, value: fraction)
+                            let band = min(58, width * 0.32)
                             LinearGradient(colors: FrostSweep.colors, startPoint: .leading, endPoint: .trailing)
-                                .frame(width: 36)
-                                .keyframeAnimator(initialValue: CGFloat(-36), trigger: trigger) { light, x in
-                                    light.offset(x: x)
+                                .frame(width: band)
+                                .keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { light, phase in
+                                    light.offset(x: (width + band) * phase - band)
                                 } keyframes: { _ in
-                                    MoveKeyframe(-36)
-                                    LinearKeyframe(filled, duration: 0.68)
+                                    MoveKeyframe(0)
+                                    LinearKeyframe(1, duration: 0.8)
                                 }
                         }
-                    }
-                    .mask {
-                        Capsule().offset(x: filled - proxy.size.width)
-                            .animation(still ? nil : LBMotion.tintFill, value: fraction)
                     }
                 }
             }

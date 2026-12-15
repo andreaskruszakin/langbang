@@ -18,7 +18,7 @@ Onboarding, Watch, Your words, the dictionary and More SHALL use dark surfaces. 
 - **THEN** the earned shape has a frosted rim that also appears on the shelf, while locked slots show a dashed outline
 
 ### Requirement: Light the speaking character
-Hello and Talk SHALL share Bang's frosted glass. In Talk the reflection SHALL follow the existing pose and voice level without changing mouth timing.
+Hello and Talk SHALL share Bang's frosted glass. A blue, white and orange reflection SHALL bend around both strokes and dots as Bang sways. Voice level SHALL brighten the reflection without changing mouth timing.
 
 #### Scenario: Open Talk with Reduce Motion
 - **WHEN** the idle character is on screen with Reduce Motion enabled
@@ -95,11 +95,15 @@ The card under the clip SHALL show round details on tap, with the word, meaning,
 - **THEN** playback stays paused until both sheets close, and a deliberate pause survives dismissal
 
 ### Requirement: Show EXP in the level row
-The level row SHALL show the full award in place with one light sweep and keep the words counter still. The sweep MUST stay inside the earned portion of the track.
+The level row SHALL show the full award in place with one light sweep and keep the words counter still. The white fill MUST show the earned amount. EXP, onboarding and daily progress SHALL share a blue, white and orange reflection that crosses the entire track once and disappears. Reduce Motion SHALL skip the sweep.
 
 #### Scenario: Finish a clip
 - **WHEN** a clip earns 10 EXP
-- **THEN** the level label briefly reads "+10 EXP" without covering the picture
+- **THEN** the level label briefly reads "+10 EXP" without covering the picture and the reflection travels past the white fill
+
+#### Scenario: Read the first gain after the reflection passes
+- **WHEN** the first 10 EXP have landed
+- **THEN** the first tenth of the track stays white and the rest stays grey
 
 ### Requirement: Read while watching
 The feed SHALL highlight words in time with speech, skip punctuation and keep the sentence translation above the playback control in full subtitle mode.
