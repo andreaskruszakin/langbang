@@ -75,15 +75,20 @@ final class FeedViewModel {
         didSet { syncPlayback() }
     }
     var preview: DictionarySelection? {
-        if case .preview(let selection) = lookup { return selection }
-        return nil
-    }
-    var dictionary: DictionarySelection? {
-        get {
-            if case .entry(let selection) = lookup { return selection }
-            return nil
+        switch lookup {
+        case .preview(let selection), .entry(let selection): selection
+        case nil: nil
         }
-        set { lookup = newValue.map(Lookup.entry) }
+    }
+    var dictionaryExpanded: Bool {
+        get {
+            if case .entry = lookup { return true }
+            return false
+        }
+        set {
+            guard let preview else { return }
+            lookup = newValue ? .entry(preview) : .preview(preview)
+        }
     }
     /// Holding the frosted picture must also hold the audio, credit and hands-free advance.
     var holdingDeck = false {
@@ -91,6 +96,9 @@ final class FeedViewModel {
     }
     /// The front page stays mounted until its last frame has cleared the deck.
     private(set) var leavingID: String?
+    private(set) var returningID: String?
+    /// Keep the scheduled place in the round while the learner revisits earlier clips.
+    private var resumeID: String?
     /// A short line over the feed ("Too fast. That one didn't count."), cleared by the view once it
     /// shows.
     var notice: Notice?
@@ -144,6 +152,15 @@ final class FeedViewModel {
 
     var activeIndex: Int? { pages.firstIndex { $0.id == activeID } }
     var activePage: Page? { activeIndex.map { pages[$0] } }
+    var previousClip: Page? {
+        guard let index = activeIndex, index > 0, pages[index - 1].clip != nil else { return nil }
+        return pages[index - 1]
+    }
+
+    private var studyIndex: Int? {
+        guard let resumeID else { return activeIndex }
+        return pages.firstIndex { $0.id == resumeID }
+    }
 
     /// Use the live queue, including requeued clips. A check never previews its answer.
     var deck: ArraySlice<Page> {
@@ -172,7 +189,7 @@ final class FeedViewModel {
 
     /// Cards, tests and the round end hold the feed still until they are done.
     var locksScroll: Bool {
-        toolsOpen || lookup != nil || leavingID != nil || card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
+        toolsOpen || lookup != nil || leavingID != nil || returningID != nil || card != nil || activePage?.clip == nil
     }
 
     /// Starts the feed over for the current topics. The first time, nothing is on screen yet to
@@ -180,6 +197,8 @@ final class FeedViewModel {
     func restart() {
         let first = pages.isEmpty
         leavingID = nil
+        returningID = nil
+        resumeID = nil
         players.values.forEach { $0.pause() }
         players = [:]
         pages = []
@@ -237,8 +256,9 @@ final class FeedViewModel {
         guard oldID != newID else { return }
         if let oldID, let old = pages.first(where: { $0.id == oldID }) {
             players[oldID]?.pause()
-            if let clip = old.clip { leave(clip, pageID: oldID) }
+            if resumeID == nil, let clip = old.clip { leave(clip, pageID: oldID) }
         }
+        if let resumeID, newID == resumeID { self.resumeID = nil }
         activate(newID)
     }
 
@@ -252,14 +272,21 @@ final class FeedViewModel {
 
     /// A card pulled down brings back the clip before it, while there is one this round.
     func retreat() {
-        guard let index = activeIndex, index > 0, pages[index - 1].clip != nil, !locksScroll else { return }
-        activeID = pages[index - 1].id
+        guard let previousClip, let activeID, !locksScroll else { return }
+        players[activeID]?.pause()
+        returningID = previousClip.id
     }
 
-    /// Clips still to come in this round after the one in front, for the hand and the
-    /// cards stacked behind the clip.
+    func completeRetreat(_ id: String) {
+        guard returningID == id else { return }
+        returningID = nil
+        if resumeID == nil { resumeID = activeID }
+        activeID = id
+    }
+
+    /// The count stays put while browsing clips behind the learner's place in the round.
     var clipsLeft: Int {
-        guard let index = activeIndex else { return 0 }
+        guard let index = studyIndex else { return 0 }
         return pages[(index + 1)...].prefix { $0.clip != nil }.count
     }
 
@@ -280,7 +307,7 @@ final class FeedViewModel {
     /// Estimate the quiz with the same rules, including short decks and missed clips.
     /// A copy of the generator keeps opening the sheet from changing the answer order.
     var questionsAhead: Int {
-        guard let round, let index = activeIndex else { return 0 }
+        guard let round, let index = studyIndex else { return 0 }
         let remaining = pages[index...].prefix { $0.clip != nil }.compactMap(\.clip)
         let planner = RoundPlanner(clips: app.library.clips, words: app.library.words, levels: app.levelOf)
         var preview = generator
@@ -302,6 +329,9 @@ final class FeedViewModel {
         }
         if let next = deck.dropFirst().first {
             self.player(for: next)?.cueForPreview()
+        }
+        if page.clip != nil, let previousClip {
+            players[previousClip.id]?.cueForPreview()
         }
         if !didApplyLaunchOptions {
             didApplyLaunchOptions = true
@@ -346,13 +376,13 @@ final class FeedViewModel {
     /// Logs the page in front as viewed, once per visit and only while the feed shows: that is
     /// what counts today's clips and marks a new day.
     private func reportViewed() {
-        guard isVisible, let page = activePage, let clip = page.clip, lastViewed != page.id else { return }
+        guard resumeID == nil, isVisible, let page = activePage, let clip = page.clip, lastViewed != page.id else { return }
         lastViewed = page.id
         app.events.log(.clipView(clip: clip.id))
     }
 
     private func syncPlayback() {
-        guard !holdingFrame, leavingID == nil, let activeID, let player = players[activeID], card == nil else { return }
+        guard !holdingFrame, leavingID == nil, returningID == nil, let activeID, let player = players[activeID], card == nil else { return }
         if isVisible, app.tab == .watch, lookup == nil, !holdingDeck, !toolsOpen {
             if !player.isPlaying && !player.isWaiting && !player.userPaused { player.play() }
         } else {
@@ -380,6 +410,10 @@ final class FeedViewModel {
     /// repeats after that: it joins the round's counted clips and gives its EXP.
     private func count(_ clip: Clip, pageID: String) {
         guard pageID == activeID, card == nil, isVisible, lookup == nil else { return }
+        guard resumeID == nil else {
+            CardHapticTrace.shared.mark("historyReachedThreshold")
+            return
+        }
         if isCounted(clip) { CardHapticTrace.shared.mark("replayReachedThreshold") }
         credit(clip)
     }
@@ -532,7 +566,8 @@ final class FeedViewModel {
     }
 
     func openDictionary(tokenIndex: Int, in page: Page) {
-        guard page.id == activeID, let clip = page.clip, let word = clip.tokens[tokenIndex].word else { return }
+        guard page.id == activeID, let clip = page.clip, clip.tokens.indices.contains(tokenIndex),
+              let word = clip.tokens[tokenIndex].word else { return }
         Haptics.tap()
         app.events.log(.tokenTap(clip: clip.id, word: word))
         lookup = .preview(DictionarySelection(pageID: page.id, clip: clip, tokenIndex: tokenIndex))

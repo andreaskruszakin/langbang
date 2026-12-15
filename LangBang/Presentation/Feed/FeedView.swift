@@ -52,7 +52,7 @@ struct FeedView: View {
                 HandRow(model: model, flights: flights, clip: clip, showRound: $showRound)
                     .padding(.bottom, model.card == nil ? 0 : LBFeed.barHeight)
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .disabled(model.card != nil || model.preview != nil || model.leavingID != nil)
+                    .disabled(model.card != nil || model.preview != nil || model.leavingID != nil || model.returningID != nil)
                     .accessibilityHidden(model.card != nil || model.preview != nil)
                     .transition(.opacity)
             }
@@ -84,9 +84,6 @@ struct FeedView: View {
         }
         // Changing topics in Settings restarts the round.
         .onChange(of: app.topics) { _, topics in if !topics.isEmpty { model.restart() } }
-        .sheet(item: $model.dictionary) { selection in
-            DictionarySheet(selection: selection)
-        }
         .task(id: model.card) {
             guard app.options.openMore, !openedMore, model.card == nil, model.activePage?.clip != nil else { return }
             openedMore = true
@@ -133,6 +130,7 @@ private struct Deck: View {
     let flights: DotFlights
     @State private var drag: CGSize = .zero
     @State private var dragStart: ContinuousClock.Instant?
+    @State private var drawingBack = false
     @GestureState private var dragging = false
 
     var body: some View {
@@ -149,40 +147,64 @@ private struct Deck: View {
                         model.completeThrow(page)
                     }
                 }
+                .onChange(of: model.returningID) { _, page in
+                    guard let page else { return }
+                    let remaining = 1 - min(1, drag.height / max(1, proxy.size.height))
+                    withAnimation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.18 + remaining * 0.2)) {
+                        drag = CGSize(width: 0, height: proxy.size.height)
+                    } completion: {
+                        drawingBack = false
+                        drag = .zero
+                        model.completeRetreat(page)
+                    }
+                }
+                .task(id: model.previousClip?.id) {
+                    guard let clip = model.previousClip?.clip, let url = app.library.videoURL(for: clip) else { return }
+                    _ = await FrameCache.shared.frame(url: url, seconds: 0)
+                }
         }
     }
 
     private func stack(height: CGFloat) -> some View {
         let pull = reduceMotion ? 0 : min(1, max(0, -drag.height / LBFeed.throwDistance))
         let cover = max(0, min(1, 1 + drag.height / max(1, height - 2 * LBFeed.behindDrop)))
+        let previous = drawingBack && !reduceMotion ? model.previousClip : nil
+        let back = previous == nil ? 0 : min(1, max(0, drag.height / max(1, height)))
+        let pages = (previous.map { [$0] } ?? []) + model.deck
         return ZStack {
             // The first two pages share one identity path. Moving to the front must not
             // tear down the AVPlayerLayer that just decoded the next speaker.
-            ForEach(Array(model.deck.enumerated().reversed()), id: \.element.id) { index, page in
+            ForEach(Array(pages.enumerated().reversed()), id: \.element.id) { slot, page in
                 if let clip = page.clip {
+                    let index = slot - (previous == nil ? 0 : 1)
                     let front = index == 0
-                    let depth = front ? 0 : CGFloat(index) - pull
+                    let arriving = index < 0
+                    let depth = arriving ? 0 : front ? back : CGFloat(index) - pull + back
+                    let lifting = front && drag.height < 0
                     Group {
                         if index < 2 {
                             ClipPage(model: model, page: page, clip: clip, isActive: front,
-                                     cover: front || reduceMotion ? 0 : cover) { frame in
+                                     cover: arriving || reduceMotion ? 0 : front ? back : cover,
+                                     returning: arriving) { frame in
                                 flights.origins[clip.id] = frame
                             }
-                            .modifier(DragFrost(amount: front ? pull : 0))
+                            .modifier(DragFrost(amount: arriving ? 1 - back : front ? pull : 0))
                             .gesture(throwing, including: !front || model.locksScroll ? .subviews : .all)
                             .overlay {
                                 RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
-                                    .fill(.black.opacity(0.55 * depth))
+                                    .fill(.black.opacity(min(0.85, 0.55 * depth)))
                                     .allowsHitTesting(false)
                             }
                         } else {
                             preview(clip, depth: depth)
                         }
                     }
+                    .opacity(index == LBFeed.behindCount ? 1 - back : 1)
                     .scaleEffect(1 - LBFeed.behindShrink * depth, anchor: .bottom)
-                    .offset(x: front ? drag.width * 0.4 : 0, y: front ? drag.height : LBFeed.behindDrop * depth)
-                    .rotationEffect(.degrees(front ? rotation : 0))
-                    .allowsHitTesting(front && model.leavingID == nil)
+                    .offset(x: lifting || arriving ? drag.width * 0.4 : 0,
+                            y: arriving ? (back - 1) * (height + 36) : lifting ? drag.height : LBFeed.behindDrop * depth)
+                    .rotationEffect(.degrees(arriving ? -4 * (1 - back) : lifting ? rotation : 0))
+                    .allowsHitTesting(front && model.leavingID == nil && model.returningID == nil)
                     .accessibilityHidden(!front)
                     .transition(reduceMotion ? .opacity : .identity)
                     .zIndex(-Double(index))
@@ -195,8 +217,16 @@ private struct Deck: View {
             if !held, dragStart != nil {
                 // System interruption: the gesture ended without delivering onEnded.
                 dragStart = nil
-                withAnimation(reduceMotion ? nil : LBMotion.press) { drag = .zero }
+                cancelDrag()
             }
+        }
+    }
+
+    private func cancelDrag() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
+            drag = .zero
+        } completion: {
+            if drag == .zero { drawingBack = false }
         }
     }
 
@@ -229,6 +259,7 @@ private struct Deck: View {
             .onChanged { value in
                 guard !model.locksScroll else { return }
                 if dragStart == nil { dragStart = .now }
+                drawingBack = value.translation.height > 0 && model.previousClip != nil
                 drag = value.translation
             }
             .onEnded { value in
@@ -239,10 +270,9 @@ private struct Deck: View {
                 let flick = quick && value.velocity.height < -450
                 if value.translation.height < -LBFeed.throwDistance || flick {
                     model.throwClip()
-                } else {
-                    if value.translation.height > LBFeed.throwDistance { model.retreat() }
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { drag = .zero }
-                }
+                } else if drawingBack && (value.translation.height > LBFeed.throwDistance || (quick && value.velocity.height > 450)) {
+                    model.retreat()
+                } else { cancelDrag() }
             }
     }
 }
@@ -371,8 +401,13 @@ private struct HandCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(8), spacing: 4), count: 5), spacing: 4) {
                     ForEach(0..<LBFeed.pips, id: \.self) { index in
-                        Circle()
-                            .fill(index < lit ? LBColor.primary : .white.opacity(0.18))
+                        Group {
+                            if index < lit {
+                                RefractedDot(size: 8)
+                            } else {
+                                Circle().fill(.white.opacity(0.18))
+                            }
+                        }
                             .frame(width: 8, height: 8)
                             .scaleEffect(index == lit - 1 ? 1.15 : 1)
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(DotFlights.space)) } action: {

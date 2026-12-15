@@ -7,7 +7,7 @@ Let a learner watch Japanese clips, look up individual words and check what they
 ## Requirements
 
 ### Requirement: Keep the study palette across the app
-Onboarding, Watch, Your words, the dictionary and clip controls SHALL use dark surfaces. The fourteen onboarding steps MUST keep their layout, wording and actions.
+Onboarding, Watch, Your words, dictionary sheets and clip controls SHALL use dark surfaces. Lookups inside a clip SHALL keep the white paper of the subtitle preview. The fourteen onboarding steps MUST keep their layout, wording and actions.
 
 #### Scenario: Choose a level
 - **WHEN** the learner selects a level
@@ -54,6 +54,21 @@ The video, subtitles, translation and scrubber SHALL frost together as the learn
 - **WHEN** a learner pulls a clip up and releases it below the throw threshold
 - **THEN** the frost recedes and the same clip rests in its original position
 
+### Requirement: Revisit an earlier speaker
+A downward swipe SHALL bring the previous clip in the same round back from above. The glass SHALL clear as it lands. A visit to an earlier clip MUST leave the learner's place, queue, dots, words seen and EXP unchanged. Reduce Motion MUST skip the glass and slide.
+
+#### Scenario: Revisit a skipped clip
+- **WHEN** a learner skips a clip, swipes back and watches it past 80 percent
+- **THEN** the replay earns nothing and the scheduled second chance stays in its place
+
+#### Scenario: Release a short pull
+- **WHEN** the learner lets go below the threshold without a flick
+- **THEN** the earlier clip recedes and the current clip keeps its playhead and pause state
+
+#### Scenario: Start of the round
+- **WHEN** the learner pulls down on the first clip
+- **THEN** the deck stays on that clip
+
 ### Requirement: Carry one word through the deck
 The feed SHALL preview the first frames of up to two upcoming clips in playback order. Only the active clip may play or count. The opening card SHALL settle into the hand below the clip and keep its illustration and word there across speaker changes.
 
@@ -94,6 +109,10 @@ The feed SHALL show the number of clips left beside the round's word. A clip MUS
 #### Scenario: Repeat one clip
 - **WHEN** a clip containing the word plays ten times or the speaker repeats it
 - **THEN** it contributes one example and 10 EXP in the round, even if it returns in the deck
+
+#### Scenario: Earn an example
+- **WHEN** a new example counts
+- **THEN** the dot by the word, the flying dot and the filled slot share the Like star's split light. Empty slots stay grey. Reduce Motion fills the slot without the flight.
 
 #### Scenario: Reach the checks with fewer than ten examples
 - **WHEN** the deck ends with fewer than ten distinct clips containing the word
@@ -141,7 +160,15 @@ A subtitle tap SHALL pause the clip and expand the tapped word into a card over 
 
 #### Scenario: Dismiss a lookup
 - **WHEN** the learner swipes the card down, taps Done or taps the picture
-- **THEN** the subtitles return on the same clip and playback resumes only if the clip was playing
+- **THEN** the card shrinks into the selected subtitle before playback resumes, and a deliberate pause survives
+
+#### Scenario: Expand the entry
+- **WHEN** the learner taps Full dictionary
+- **THEN** the same card expands upward inside the clip with its bottom edge fixed and all four dictionary tabs available
+
+#### Scenario: Step back from the entry
+- **WHEN** the learner taps Back or pulls down on the entry header
+- **THEN** the same spoken word returns in the small card and the clip stays paused
 
 ### Requirement: Reach playback controls from one menu
 The dots below a clip SHALL pause it and show Hands-free, Replay, Slower, Subtitles, Share and Report once each. Topics SHALL stay in Settings. Dismissing the menu MUST respect a deliberate pause.

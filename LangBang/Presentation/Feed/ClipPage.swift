@@ -16,20 +16,24 @@ struct ClipPage: View {
     let isActive: Bool
     /// How much of the next speaker is still under the front card.
     var cover: CGFloat = 0
+    var returning = false
     /// The new word started being said, at this frame in `DotFlights.space`.
     var onSaid: ((CGRect) -> Void)?
     @State private var tapPoint: CGPoint?
     @State private var pop: BangPop?
+    @State private var showingWord = false
     @Environment(\.cutProgress) private var cut
     private var preview: DictionarySelection? { isActive ? model.preview : nil }
 
     var body: some View {
         let player = model.player(for: page)
-        let still = player?.stillForCut(cut > 0.001)
+        let still = returning
+            ? app.library.videoURL(for: clip).flatMap { FrameCache.shared.preview(url: $0) }
+            : player?.stillForCut(cut > 0.001)
         GeometryReader { proxy in
             // A wide clip shares the available height with its translation. On short screens or
             // long lines the movie scales down, keeping all the words above the scrubber.
-            let reading = preview != nil
+            let reading = showingWord
             let layout = clip.isLandscape
                 ? AnyLayout(VStackLayout(spacing: 16))
                 : AnyLayout(ZStackLayout(alignment: .bottom))
@@ -49,16 +53,15 @@ struct ClipPage: View {
                         .opacity(reading ? 0 : max(0, 1 - cover * 3))
                         .accessibilityElement(children: reading ? .ignore : .contain)
                         .accessibilityHidden(reading)
-                        .animation(reduceMotion ? nil : LBMotion.press, value: reading)
                     }
                 }
                 .padding(.top, clip.isLandscape ? 12 : 0)
                 .padding(.bottom, clip.isLandscape ? 32 : 0)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .coordinateSpace(name: "clip")
-                if isActive && !reading {
-                    PlayerClock(player: isActive ? player : nil) { time in
-                        ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
+                if (isActive || returning) && !reading {
+                    PlayerClock(player: player) { time in
+                        ScrubLine(player: player, duration: clip.duration, time: time)
                     }
                     .padding(.horizontal, 18)
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -118,25 +121,24 @@ struct ClipPage: View {
         .accessibilityHidden(!isActive || preview != nil)
         .overlayPreferenceValue(SubtitleBounds.self) { bounds in
             GeometryReader { proxy in
-                if preview != nil {
-                    Button(action: model.closePreview) {
-                        Color.black.opacity(0.08).contentShape(Rectangle())
+                if let selection = preview {
+                    Button(action: closeWord) {
+                        Color.black.opacity(showingWord ? 0.08 : 0).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Back to clip")
+                    WordPanel(model: model, page: page, selection: selection,
+                              origin: bounds[selection.tokenIndex].map { proxy[$0] },
+                              visible: showingWord, close: closeWord)
+                        .allowsHitTesting(showingWord)
+                        .transition(.identity)
                 }
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    if let selection = preview {
-                        let origin = bounds[selection.tokenIndex].map { proxy[$0] }
-                        SpokenWordPreview(model: model, page: page, selection: selection)
-                            .transition(WordExpansion(origin: reduceMotion ? nil : origin, size: proxy.size))
-                    }
-                }
-                .padding(LBFeed.panelInset)
             }
-            .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: preview == nil ? 0.15 : 0.28),
-                       value: preview != nil)
+            .onChange(of: preview != nil, initial: true) { _, present in
+                withAnimation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.28)) {
+                    showingWord = present
+                }
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
         .overlay {
@@ -151,6 +153,16 @@ struct ClipPage: View {
         .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
     }
 
+    // Hold the speaker and subtitle anchors until the paper is back on the chip.
+    private func closeWord() {
+        guard showingWord, let preview else { return }
+        withAnimation(reduceMotion ? nil : .timingCurve(0.32, 0, 0.2, 1, duration: 0.26)) {
+            showingWord = false
+        } completion: {
+            if !showingWord, model.preview == preview { model.closePreview() }
+        }
+    }
+
     private func movie(_ player: ClipPlayer?, still: UIImage?) -> some View {
         ZStack {
             Color.clear
@@ -162,13 +174,13 @@ struct ClipPage: View {
                             .aspectRatio(contentMode: clip.isLandscape ? .fit : .fill)
                             .frame(width: proxy.size.width, height: proxy.size.height)
                             .clipped()
-                            .onAppear { CardHapticTrace.shared.mark("frost") }
+                            .onAppear { CardHapticTrace.shared.mark(returning ? "reverseFrost" : "frost") }
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
                 if !clip.isLandscape {
-                    ClipScrim().opacity(preview == nil ? 1 : 0.25).allowsHitTesting(false)
+                    ClipScrim().opacity(showingWord ? 0.25 : 1).allowsHitTesting(false)
                 }
                 if isActive && preview == nil {
                     Color.clear

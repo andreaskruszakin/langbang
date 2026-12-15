@@ -316,7 +316,7 @@ final class CoreLoopUITests: XCTestCase {
 
     func testAnEarlySwipePutsTheClipBackWithoutGivingCredit() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-freezeAt", "0.1"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-freezeAt", "0.1", "-traceHaptics"]
         app.launch()
         let clip = app.descendants(matching: .any)["active-clip"].firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: 5))
@@ -330,11 +330,36 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 4))
         XCTAssertTrue(hand.label.contains("10 clips left"), "The skipped clip should still be in the deck")
         XCTAssertTrue(app.buttons["level-pill"].label.hasSuffix(", 0 EXP"))
+        let second = next.label
+        let picture = next.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        picture.tap()
+        let paused = app.descendants(matching: .any)["clip-paused"].firstMatch
+        XCTAssertTrue(paused.waitForExistence(timeout: 3))
+        let dots = hand.value as? String
+        let seen = app.buttons["words-seen"].label
+        let level = app.buttons["level-pill"].label
+        picture.press(forDuration: 0.1, thenDragTo: picture.withOffset(CGVector(dx: 0, dy: 65)),
+                      withVelocity: .slow, thenHoldForDuration: 0.4)
+        XCTAssertTrue(paused.exists)
+        XCTAssertEqual(clip.label, second)
         next.swipeDown()
         let previous = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == 'active-clip' AND label == %@", first)
         ).firstMatch
         XCTAssertTrue(previous.waitForExistence(timeout: 4))
+        let trace = app.staticTexts["haptic-trace"]
+        expectation(for: NSPredicate(format: "label CONTAINS 'historyReachedThreshold'"), evaluatedWith: trace)
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(trace.label.contains("reverseFrost"), trace.label)
+        XCTAssertEqual(previous.value as? String, "not counted")
+        XCTAssertEqual(hand.value as? String, dots)
+        XCTAssertEqual(app.buttons["words-seen"].label, seen)
+        XCTAssertEqual(app.buttons["level-pill"].label, level)
+        XCTAssertTrue(hand.label.contains("10 clips left"), hand.label)
+        previous.swipeUp()
+        XCTAssertTrue(next.waitForExistence(timeout: 4))
+        XCTAssertEqual(next.label, second)
+        XCTAssertTrue(hand.label.contains("10 clips left"), "Revisiting a clip changed the queue")
     }
 
     func testLongLandscapeTranslationClearsScrubber() {
@@ -424,6 +449,9 @@ final class CoreLoopUITests: XCTestCase {
                     evaluatedWith: app.staticTexts["haptic-trace"])
         waitForExpectations(timeout: 10)
         XCTAssertEqual(hand.value as? String, "1 clip with this word")
+        let events = app.staticTexts["haptic-trace"].label.split(separator: " ")
+        XCTAssertEqual(events.filter { $0.hasPrefix("dotLaunch@") }.count, 1)
+        XCTAssertEqual(events.filter { $0.hasPrefix("dotLanded@") }.count, 1)
         XCTAssertTrue(app.buttons["level-pill"].label.hasSuffix(", 10 EXP"))
     }
 
@@ -557,19 +585,37 @@ final class CoreLoopUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "2.05"]
         app.launch()
+        let front = app.descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(front.waitForExistence(timeout: 5))
+        let frame = front.frame
         let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
         XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 5))
         let token = tokens.allElementsBoundByIndex.first { $0.isHittable } ?? tokens.firstMatch
         token.tap()
         let details = app.buttons["full-dictionary"]
         XCTAssertTrue(details.waitForExistence(timeout: 3))
+        let spoken = app.staticTexts["spoken-word"].label
+        let done = app.buttons["close-preview"].frame
         details.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["dictionary"].firstMatch.waitForExistence(timeout: 3))
+        let dictionary = app.descendants(matching: .any)["dictionary"].firstMatch
+        XCTAssertTrue(dictionary.waitForExistence(timeout: 3))
+        let entry = dictionary.scrollViews.firstMatch
+        XCTAssertEqual(entry.frame.maxY, frame.maxY - 10, accuracy: 2)
+        // The clip's accessibility frame includes the uncropped sides of the movie.
+        XCTAssertEqual(entry.frame.minX, app.frame.minX + 20, accuracy: 2)
+        XCTAssertEqual(entry.frame.maxX, app.frame.maxX - 20, accuracy: 2)
+        XCTAssertTrue(frame.contains(app.buttons["Back to word"].frame))
         app.buttons["Kanji"].tap()
         app.buttons["Meaning"].tap()
         let know = app.buttons["know-word"]
         if know.isEnabled { know.tap() }
         XCTAssertEqual(know.label, "You know this one")
+        app.buttons["Back to word"].tap()
+        XCTAssertTrue(details.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.staticTexts["spoken-word"].label, spoken)
+        XCTAssertEqual(app.buttons["close-preview"].frame, done)
+        app.buttons["close-preview"].tap()
+        XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 3))
     }
 
     /// The words seen pill opens the Words tab: Your words filters by status, a card deals up large

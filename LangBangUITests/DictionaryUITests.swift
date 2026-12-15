@@ -48,22 +48,25 @@ final class DictionaryUITests: XCTestCase {
     }
 
     func testLineStripHoldsEveryLineOfTheClip() {
-        // あー 食べちゃった, the last of real-40's three lines: all three are in the strip, and ぞ,
-        // said only in the first, moves Grammar to that line when tapped. The strip's words go by
-        // their text, since the sheet's identifier covers theirs.
+        // Tap both ends without letting XCTest scroll a covered word into view.
         let app = open(at: "real-40:11", tab: "grammar")
-        XCTAssertNotNil(onScreen(app.buttons["食べちゃった"]), "The current line isn't in view")
-        let first = onScreen(app.buttons["ぞ"])
-        XCTAssertNotNil(first, "The first line isn't in view")
+        let first = app.buttons["ぞ"]
+        let last = app.buttons["食べちゃった"]
+        let top = app.buttons["Back to word"].frame.maxY
+        let bottom = app.buttons["Grammar"].frame.minY
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        func tapVisibleWord(_ word: XCUIElement) {
+            let frame = word.frame
+            XCTAssertGreaterThanOrEqual(frame.minY, top)
+            XCTAssertLessThanOrEqual(frame.maxY, bottom)
+            origin.withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+            XCTAssertTrue(word.isSelected)
+        }
         let note = any(app, "grammar-note")
         let before = note.label
-        first?.tap()
+        tapVisibleWord(first)
         XCTAssertNotEqual(note.label, before, "Picking a word in the first line didn't move Grammar to that line")
-    }
-
-    /// The element once it is on screen, within three seconds.
-    private func onScreen(_ element: XCUIElement) -> XCUIElement? {
-        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND isHittable == true"), object: element)
-        return XCTWaiter().wait(for: [hittable], timeout: 3) == .completed ? element : nil
+        tapVisibleWord(last)
+        XCTAssertEqual(note.label, before)
     }
 }

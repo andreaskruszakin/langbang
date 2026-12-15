@@ -142,7 +142,7 @@ private struct WordColumn: View {
         .background(lit ? LBColor.primary : LBColor.chip, in: chip)
         .overlay(alignment: .topTrailing) {
             if isNew && !lit && timing != .off {
-                Circle().fill(LBColor.accentText).frame(width: 5, height: 5).padding(5)
+                RefractedDot(size: RefractedDot.markerSize).padding(RefractedDot.markerPadding)
             }
         }
         // Cross-fading both inks through gray briefly hides the spoken word.

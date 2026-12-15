@@ -57,7 +57,9 @@ final class AppModel {
     @ObservationIgnored weak var feed: FeedViewModel?
     /// True while something else has the feed: a card, a check or the round end, or the learner is
     /// on another tab. The day banner and stickers wait for it to clear.
-    var stageTaken: Bool { tab != .watch || feed?.hidesTabBar == true || feed?.toolsOpen == true }
+    var stageTaken: Bool {
+        tab != .watch || feed?.hidesTabBar == true || feed?.toolsOpen == true || feed?.preview != nil
+    }
     /// True while the day banner is on screen. EXP waits for it, because it covers the top bar.
     var bannerUp = false
     /// True while the day banner waits for the stage. Stickers wait for this too, so the banner

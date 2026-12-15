@@ -397,7 +397,7 @@ struct DayStartBanner: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            if let shown {
+            if let shown, app.feed?.dictionaryExpanded != true {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         // Lights as today's stamp turns red and burns while the banner is up.
