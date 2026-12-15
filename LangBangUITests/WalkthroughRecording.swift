@@ -1,11 +1,7 @@
 import XCTest
 
-/// Drives the app at a watchable pace while the simulator records, for hand-backs and demos. Four
-/// takes: the fourteen onboarding screens, one whole round with the dictionary, More, Words and
-/// Talk, a live call with Bang, and the full run, which is all three in one go. It is a script,
-/// not a test: it skips unless LANGBANG_RECORD=1 is set for the test runner
-/// (`TEST_RUNNER_LANGBANG_RECORD=1 xcodebuild test ... -only-testing:LangBangUITests/WalkthroughRecording/testRound`).
-/// `scripts/langbang-walkthrough.sh` records it.
+/// `scripts/langbang-walkthrough.sh` sets LANGBANG_RECORD for these paced simulator takes.
+/// Keep them out of regular test runs, especially the two that call Bang.
 final class WalkthroughRecording: XCTestCase {
     private let app = XCUIApplication()
 
@@ -21,21 +17,30 @@ final class WalkthroughRecording: XCTestCase {
         hold(3)
     }
 
-    /// The whole app in one take: onboarding from its first screen with Food picked, the round it
-    /// leads into, then a call with Bang. The call is live, so this take needs the network and a
-    /// microphone, and the simulator must already be allowed the microphone
-    /// (`scripts/langbang-walkthrough.sh` grants it).
+    /// Follow です from the first card through its return in 美味しいです and the next quiz.
+    /// The live call needs network access and the microphone permission the script grants.
     func testFullRun() {
         app.launchArguments = ["-reset", "-muted", "-markRight", "-seed", "7"]
         app.launch()
         walkOnboarding(topics: ["food"])
         walkRound()
+        walkRound(showTools: true)
+        walkProgress()
         walkTalk()
-        app.buttons["tab-watch"].tap()
+        app.buttons["tab-settings"].tap()
+        hold(2.5)
+        app.swipeUp()
         hold(2)
+        app.buttons["settings-reset"].tap()
+        let reset = app.alerts.buttons["Reset"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 3))
+        hold(1.5)
+        reset.tap()
+        XCTAssertTrue(app.buttons["get-started"].waitForExistence(timeout: 5))
+        hold(3)
     }
 
-    /// The call with Bang alone, from a learner with a few words: the last part of the full run.
+    /// The call alone, with a few words already collected.
     func testTalk() {
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords"]
         app.launch()
@@ -51,7 +56,7 @@ final class WalkthroughRecording: XCTestCase {
         hold(3.5)
         app.buttons["get-started"].tap()
 
-        // Language (Bang poked once), level, Check (one word right, then a miss), why, good news,
+        // Language (Bang poked once), level, Check, why, good news,
         // how it works, topics, daily, building, the number, reviews, the reminder offer, and
         // Ready's last button held, then the card turning.
         hold(2)
@@ -64,14 +69,10 @@ final class WalkthroughRecording: XCTestCase {
         app.buttons["continue"].tap()
         XCTAssertTrue(app.staticTexts["placement-question"].waitForExistence(timeout: 3))
         hold(2)
-        // The first word, ご飯, answered right, then a miss on 唐揚げ, which ends the check by itself.
-        app.buttons["rice"].tap()
-        XCTAssertTrue(app.buttons["fried chicken"].waitForExistence(timeout: 4))
-        hold(2)
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'placement-answer-' AND label != 'fried chicken'"))
+        // Missing the first question places us at the beginning, with です still to learn.
+        XCTAssertTrue(app.buttons["rice"].exists)
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'placement-answer-' AND label != 'rice'"))
             .firstMatch.tap()
-        // Should the check ask on, skip from there.
-        if !app.buttons["reason-anime"].waitForExistence(timeout: 2.5) { app.buttons["skip-placement"].tap() }
         XCTAssertTrue(app.buttons["reason-anime"].waitForExistence(timeout: 8))
         hold(1)
         app.buttons["reason-anime"].tap()
@@ -119,55 +120,59 @@ final class WalkthroughRecording: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
     }
 
-    /// One whole round as the app starts: the cards on their countdown, each bang playing once and
-    /// the next coming by itself, the dictionary and More on the way, five tests answered right so
-    /// each card pops up a status, the round end's hand and its countdown, then a card dealt up from
-    /// Words and the Talk tab.
+    /// One round, the dictionary, the collection and the Talk tab.
     func testRound() {
         app.launchArguments = ["-reset", "-muted", "-markRight", "-topics", "food", "-seed", "7"]
         app.launch()
-        walkRound()
+        walkRound(showTools: true)
+        walkProgress()
         app.buttons["tab-talk"].tap()
         hold(3)
         app.buttons["tab-watch"].tap()
         hold(2)
     }
 
-    /// One round from its new-word card to the next round's, then a card and the dictionary from Words.
-    private func walkRound() {
+    private func walkRound(showTools: Bool = false) {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
-        // The cards move on by themselves; the first clip then plays.
-        // The tests page loads below the last clip before it is in front, so go by the clip in front.
-        let tests = app.descendants(matching: .any)["test-page"].firstMatch
         let front = app.descendants(matching: .any)["active-clip"].firstMatch
-        let counted = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'active-clip' AND value == 'counted'")).firstMatch
-        var clips = 0
-        while front.exists, clips < 20 {
-            XCTAssertTrue(counted.waitForExistence(timeout: 60))
-            if clips == 1 {
-                // A word in the dictionary.
-                let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'")).allElementsBoundByIndex
-                (tokens.first { $0.isHittable } ?? tokens[0]).tap()
-                hold(2.5)
-                app.buttons["full-dictionary"].tap()
-                app.buttons["Kanji"].tap()
-                hold(2)
-                app.buttons["Done"].tap()
-                hold(1)
-            }
-            if clips == 2 {
-                // One menu holds the hands-free switch and the other playback controls.
-                onScreen("clip-tools").tap()
-                hold(3)
-                onScreen("clip-tools").tap()
-                hold(1)
-            }
-            // Hands-free: the bang moves on when it ends.
-            clips += 1
-            _ = counted.waitForNonExistence(timeout: 8)
+        XCTAssertTrue(front.waitForExistence(timeout: 15))
+        if showTools {
+            // Let the opening clip and the two-word line play before pausing the deck.
+            hold(12)
+            onScreen("clip-tools").tap()
+            let handsFree = app.switches["more-hands-free"]
+            XCTAssertTrue(handsFree.waitForExistence(timeout: 4))
+            hold(2)
+            handsFree.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            XCTAssertTrue(handsFree.waitForNonExistence(timeout: 3))
+            hold(1)
+            let finger = front.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            finger.doubleTap()
+            hold(1.5)
+            finger.press(forDuration: 0.2, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -175)),
+                         withVelocity: .slow, thenHoldForDuration: 0.6)
+            hold(2)
+            front.swipeDown(velocity: .slow)
+            hold(2)
+            let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
+            XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 4))
+            (tokens.allElementsBoundByIndex.first { $0.isHittable } ?? tokens.firstMatch).tap()
+            hold(2)
+            app.buttons["full-dictionary"].tap()
+            hold(2)
+            app.buttons["Grammar"].tap()
+            hold(2)
+            app.buttons["Back to word"].tap()
+            hold(1)
+            app.buttons["close-preview"].tap()
+            hold(1)
+            front.swipeUp()
+            hold(1)
+            onScreen("clip-tools").tap()
+            XCTAssertTrue(handsFree.waitForExistence(timeout: 4))
+            handsFree.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         }
-        XCTAssertTrue(tests.waitForExistence(timeout: 5))
+        XCTAssertTrue(front.waitForNonExistence(timeout: 180))
         let roundEnd = app.descendants(matching: .any)["round-end"].firstMatch
         let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
         var answered = 0
@@ -181,19 +186,28 @@ final class WalkthroughRecording: XCTestCase {
         XCTAssertTrue(roundEnd.waitForExistence(timeout: 5))
         // The round end counts down into the next round by itself.
         XCTAssertTrue(roundEnd.waitForNonExistence(timeout: 20))
+    }
+
+    private func walkProgress() {
         // The next round opens on its new-word card, which hides the tab bar until its countdown runs out.
         XCTAssertTrue(app.buttons["tab-watch"].waitForExistence(timeout: 20))
         hold(2)
 
-        app.buttons["words-seen"].tap()
+        app.buttons["streak-progress"].tap()
+        hold(3)
+        app.buttons["progress-cards"].tap()
         hold(2.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'word-'")).firstMatch.tap()
         hold(2.5)
         app.buttons["open-dictionary"].tap()
         hold(2.5)
-        app.swipeDown(velocity: .fast)
+        let handle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38))
+        handle.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         hold(1.5)
-        app.buttons["close-words"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        hold(1)
+        app.buttons["close-progress"].tap()
+        hold(1)
     }
 
     /// A live call from the Talk tab: Bang calls and asks his first question, and the call ends.

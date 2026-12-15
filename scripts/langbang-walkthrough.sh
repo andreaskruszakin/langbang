@@ -4,12 +4,12 @@
 # Builds, opens the simulator window, runs one WalkthroughRecording take while simctl records, and
 # writes an H.264 master at CRF 16 to exports/ (the raw capture stays next to it in /tmp).
 # LANGBANG_TAKE picks the take: Round (default, one whole round), Onboarding (the fourteen screens),
-# Talk (a live call with Bang) or FullRun (onboarding, the round it leads into, then the call).
+# Talk (a live call with Bang) or FullRun (onboarding, two rounds, progress, Talk and reset).
 # Talk and FullRun call the real voice agent, so they need the network, and Bang talks out of the
 # Mac's speakers. Answer him out loud at the Mac and the take stays for his reply. The Mac cannot
 # answer for you: the call cancels echo, which removes sound the Mac itself plays. The recording
 # has no sound.
-# LANGBANG_DEVICE names the simulator (default "LangBang iPhone 17 Pro").
+# LANGBANG_UDID pins a simulator. Otherwise LANGBANG_DEVICE names it (default "LangBang iPhone 17 Pro").
 # LANGBANG_NO_WINDOW=1 records without opening the simulator window.
 set -euo pipefail
 # ffmpeg comes from Homebrew, which a non-login shell over ssh leaves off the path.
@@ -18,7 +18,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TAKE="${LANGBANG_TAKE:-Round}"
 OUT="${1:-$ROOT/exports/langbang-$(echo "$TAKE" | tr '[:upper:]' '[:lower:]').mp4}"
 NAME="${LANGBANG_DEVICE:-LangBang iPhone 17 Pro}"
-UDID=$(xcrun simctl list devices available | grep "$NAME (" | grep -oE "[0-9A-F-]{36}" | head -1)
+UDID=${LANGBANG_UDID:-$(xcrun simctl list devices available | grep "$NAME (" | grep -oE "[0-9A-F-]{36}" | head -1)}
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 # Shows the window: Xcode 27 shows simulators in DeviceHub, older Xcodes ship Simulator.app.
@@ -48,12 +48,23 @@ fi
 RAW="/tmp/langbang-$TAKE-raw.mp4"
 xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RAW" >/dev/null 2>&1 &
 REC=$!
+stop_recording() {
+  kill -INT "$REC" 2>/dev/null || true
+  wait "$REC" 2>/dev/null || true
+}
+trap stop_recording EXIT
 sleep 1
+LOG="/tmp/langbang-$TAKE-test.log"
 TEST_RUNNER_LANGBANG_RECORD=1 xcodebuild test-without-building -project "$ROOT/LangBang.xcodeproj" -scheme LangBang \
   -destination "id=$UDID" -derivedDataPath "$ROOT/.derived" CODE_SIGNING_ALLOWED=NO \
-  -only-testing:"LangBangUITests/WalkthroughRecording/test$TAKE" 2>&1 | grep -E "Test Case .*(passed|failed|skipped)|error:" || true
-kill -INT "$REC"; wait "$REC" 2>/dev/null || true
+  -only-testing:"LangBangUITests/WalkthroughRecording/test$TAKE" 2>&1 | tee "$LOG"
+trap - EXIT
+stop_recording
+grep -qE "Test Case .*test$TAKE.* passed" "$LOG" || { echo "Incomplete take: $LOG" >&2; exit 1; }
 
 mkdir -p "$(dirname "$OUT")"
-ffmpeg -loglevel error -y -i "$RAW" -c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -movflags +faststart "$OUT"
+# The simulator can leave seconds between decode and presentation times after boot.
+# Keep the presentation clock, including the first frames of Welcome.
+ffmpeg -loglevel error -y -fflags +igndts -i "$RAW" -fps_mode vfr \
+  -c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -movflags +faststart "$OUT"
 echo "$OUT"
