@@ -41,7 +41,7 @@ The app SHALL start "We just met" with です regardless of topic. Reset progres
 
 #### Scenario: Start over
 - **WHEN** the learner confirms Reset progress in Settings
-- **THEN** the previous deck and progress are cleared, playback preferences stay and the level choices appear
+- **THEN** the previous deck and progress are cleared and playback preferences stay. The welcome screen appears first. “Let’s bang” opens language selection, then Continue opens the level choices.
 
 ### Requirement: Follow a swipe with frosted glass
 The video, subtitles, translation and scrubber SHALL frost together as the learner drags up. The card MUST stay below the level and words-seen row. Reduce Motion MUST skip the refraction and the travelling light on the EXP bar.

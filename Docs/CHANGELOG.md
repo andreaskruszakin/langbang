@@ -2,6 +2,9 @@
 
 ## 15-12-2026
 
+- [Reset progress starts at Welcome](langbang/feed-v2/recall/README.md#reset-progress).
+  `AppModel` and `OnboardingView` drop the shortcut to the level picker.
+  `ProgressSettingsUITests` now checks Settings → Reset → Welcome → language → level.
 - [The comeback](langbang/feed-v2/comeback/README.md). `RoundPlanner` mixes five examples with five
   reviews when possible. `SubtitleLine` brings two cards together as the speaker says both
   words. `TestPage` waits until the answer to acknowledge a familiar word.
