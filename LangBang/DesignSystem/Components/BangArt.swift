@@ -119,8 +119,7 @@ struct BangFigure: View {
     }
 }
 
-/// The real app icon, as the phone shows it: oxblood ground, two glossy bangs, the icon's corner.
-/// Made from `Docs/langbang/icon/AppIcon-1024.png`.
+/// The reminder thumbnail uses the same frosted Bangs as the App Store artwork.
 struct AppIconArt: View {
     let size: CGFloat
 

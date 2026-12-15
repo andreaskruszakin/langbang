@@ -1,6 +1,6 @@
 {
   "fill" : {
-    "solid" : "srgb:0.16471,0.01961,0.02745,1.00000"
+    "solid" : "srgb:0.01961,0.01961,0.02353,1.00000"
   },
   "groups" : [
     {
@@ -20,8 +20,8 @@
       ],
       "name" : "Bangs",
       "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.6
+        "kind" : "none",
+        "opacity" : 0
       },
       "specular" : true,
       "translucency" : {
@@ -34,7 +34,7 @@
         {
           "glass" : false,
           "image-name" : "ground.png",
-          "name" : "Oxblood",
+          "name" : "Frost",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [
@@ -44,7 +44,7 @@
           }
         }
       ],
-      "name" : "Oxblood",
+      "name" : "Frost",
       "shadow" : {
         "kind" : "none",
         "opacity" : 0

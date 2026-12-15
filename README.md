@@ -55,7 +55,8 @@ brand agency's system doesn't exist yet.
      dark one, its drawing stamped in light ink.
    - **The clips.** "We just met" starts with です in eleven short introductions and everyday
      phrases. The next round teaches 美味しい. Learners at placement 1 or 2 start there directly.
-     As you pull a clip up, a band of frosted glass passes over it. Let go early and it clears.
+     Pull a clip up and the picture, subtitles and scrubber frost together. The card slides
+     out below the level and words-seen row. Let go early and it clears.
      Subtitles are chips: the word being said turns white, with the reading above it and its
      meaning under it, and the English sentence below. Watch 80% of a clip containing the word
      and one dot lights on the card. Replays and repeated mentions count once per clip per round.
@@ -169,6 +170,9 @@ clip before it asks, and check that settings and the plan survive a relaunch.
   screen) and `DesignSystem`.
 - `LangBangUITests/`: the UI tests and the scripted walkthrough recording.
 - `content/` and `scripts/content/`: the sentence and word sources and the clip builders.
+- `bash scripts/render-icon.sh` draws the frosted Bangs from the original SVG. It rebuilds
+  the Icon Composer layers, [1024px preview](Docs/langbang/icon/AppIcon-1024.png), launch
+  mark and reminder thumbnail together.
 - `Docs/langbang/`: the deeper guide, the brand brainstorm, the icon source and the screenshots.
 - `exports/`: recorded walkthroughs and clips, stored in Git LFS.
 - `Docs/CHANGELOG.md`: what changed, newest first.

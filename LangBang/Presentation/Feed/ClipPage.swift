@@ -21,6 +21,7 @@ struct ClipPage: View {
 
     var body: some View {
         let player = model.player(for: page)
+        let still = player?.stillForCut(cut > 0.001)
         GeometryReader { proxy in
             // A wide clip shares the available height with its translation. On short screens or
             // long lines the movie scales down, keeping all the words above the scrubber.
@@ -29,8 +30,9 @@ struct ClipPage: View {
                 : AnyLayout(ZStackLayout(alignment: .bottom))
             ZStack {
                 layout {
-                    movie(player)
+                    movie(player, still: still)
                         .frame(maxHeight: clip.isLandscape ? proxy.size.width * 9 / 16 : .infinity)
+                        .anchorPreference(key: MovieBounds.self, value: .bounds) { $0 }
                     if model.card == nil || !isActive {
                         PlayerClock(player: isActive ? player : nil) { time in
                             SubtitleLine(model: model, page: page, clip: clip, time: time, onSaid: onSaid)
@@ -56,6 +58,30 @@ struct ClipPage: View {
                 }
             }
         }
+        // The paused frame, captions and controls share one Metal pass. Keep the live
+        // AVPlayerLayer mounted outside it so a cancelled drag restores video immediately.
+        .background(still == nil ? Color.clear : LBColor.ink)
+        // Soften thin strokes before the shader samples them at wider intervals.
+        .blur(radius: still == nil ? 0 : cut * 3)
+        .glassSmear(progress: still == nil ? 0 : cut, style: .swipe)
+        .backgroundPreferenceValue(MovieBounds.self) { anchor in
+            GeometryReader { proxy in
+                if let anchor {
+                    let rect = proxy[anchor]
+                    ZStack {
+                        ClipBackdrop(clip: clip)
+                        if let player {
+                            PlayerLayerView(player: player.player, fill: !clip.isLandscape)
+                        }
+                    }
+                    .frame(width: rect.width, height: rect.height)
+                    .clipped()
+                    .position(x: rect.midX, y: rect.midY)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .background(LBColor.ink)
         .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
         .overlay {
@@ -70,20 +96,17 @@ struct ClipPage: View {
         .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
     }
 
-    private func movie(_ player: ClipPlayer?) -> some View {
+    private func movie(_ player: ClipPlayer?, still: UIImage?) -> some View {
         ZStack {
-            ClipBackdrop(clip: clip)
+            Color.clear
             if let player {
-                PlayerLayerView(player: player.player, fill: !clip.isLandscape)
-                    .accessibilityHidden(true)
-                if let still = player.stillForCut(cut > 0.001) {
+                if let still {
                     GeometryReader { proxy in
                         Image(uiImage: still)
                             .resizable()
                             .aspectRatio(contentMode: clip.isLandscape ? .fit : .fill)
                             .frame(width: proxy.size.width, height: proxy.size.height)
                             .clipped()
-                            .glassSmear(progress: cut, style: .swipe)
                             .onAppear { CardHapticTrace.shared.mark("frost") }
                     }
                     .allowsHitTesting(false)
@@ -119,6 +142,14 @@ struct ClipPage: View {
         guard LBFeed.bangerPlacement == .doubleTap else { return }
         pops.append(BangPop(at: location))
         model.bang(clip)
+    }
+}
+
+/// Wide clips share height with their captions. Use the actual movie rectangle for both layers.
+private struct MovieBounds: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }
 

@@ -15,19 +15,36 @@ final class CoreLoopUITests: XCTestCase {
     }
 
     func testFrostFollowsTheFingerAndClearsOnCancel() {
+        checkCancelledSwipe(["-jump", "clip", "-freezeAt", "0.48"])
+    }
+
+    func testWideCardFrostRestoresTheLongCaption() {
+        checkCancelledSwipe(["-jump", "landscape", "-clipID", "real-15", "-freezeAt", "2.05"])
+    }
+
+    private func checkCancelledSwipe(_ arguments: [String]) {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-freezeAt", "0.48", "-traceHaptics"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-manual", "-traceHaptics"] + arguments
         app.launch()
         let clip = app.descendants(matching: .any)["active-clip"].firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: 5))
         let first = clip.label
         XCTAssertTrue(app.descendants(matching: .any)["day-banner"].firstMatch.waitForNonExistence(timeout: 8))
-        let finger = clip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        let caption = app.staticTexts["english-line"].firstMatch
+        let original = caption.frame
+        let level = app.buttons["level-pill"]
+        let seen = app.buttons["words-seen"]
+        let header = level.frame.union(seen.frame)
+        let finger = clip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         let top = clip.frame.minY
+        capture("Before swipe")
         finger.press(forDuration: 0.1, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -68)),
                      withVelocity: .slow, thenHoldForDuration: 1.8)
         XCTAssertEqual(clip.label, first)
         XCTAssertEqual(clip.frame.minY, top, accuracy: 2)
+        XCTAssertEqual(caption.frame, original)
+        XCTAssertEqual(level.frame.union(seen.frame), header)
+        XCTAssertTrue(level.isHittable && seen.isHittable)
         capture("After cancel")
         XCTAssertTrue(app.staticTexts["haptic-trace"].label.contains("frost"))
     }
