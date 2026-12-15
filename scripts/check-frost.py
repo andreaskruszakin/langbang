@@ -6,6 +6,10 @@ with -reduceMotion. Capture the first gain with -reset -topics food -jump clip -
 at native scale as normal-*.jpg and reduced-*.jpg, the latter with -reduceMotion.
 Optionally pass a sixth folder of 12 fps frames for -jump clip -freezeAt 1.2 -manual
 -sticker fiveInARow -count 5 as burst-*.jpg and with -reduceMotion as quiet-*.jpg.
+
+python3 scripts/check-frost.py trail streak.png
+On the first food clip, crop the streak between the English line and the dot
+just as the dot crosses below the scrubber. Keep the dot itself out of the crop.
 """
 
 import sys
@@ -95,6 +99,21 @@ def check_burst(folder):
         print(f"{name}: {lit} frames with split light over {landed} sticker frames")
 
 
+def check_trail(path):
+    with Image.open(path) as image:
+        strip = image.convert("RGB")
+    lit = 0
+    for y in range(strip.height):
+        row = [strip.getpixel((x, y)) for x in range(strip.width)]
+        warm = next((x for x, (r, _, b) in enumerate(row) if r - b > 80), strip.width)
+        cool = next((x for x in reversed(range(strip.width)) if row[x][2] - row[x][0] > 80), 0)
+        if any(min(pixel) > 155 for pixel in row[warm + 1:cool]):
+            lit += 1
+    if lit < strip.height / 2:
+        raise SystemExit(f"Only {lit}/{strip.height} rows have a white trail between warm and cool edges.")
+    print(f"Split light in {lit}/{strip.height} trail rows.")
+
+
 def check(before, after, talk, exp, hello):
     old, new = rows(before), rows(after)
     if len(old) != 5 or len(new) != 5 or any(abs(a - b) > 2 for x, y in zip(old, new) for a, b in zip(x, y)):
@@ -132,6 +151,9 @@ def check(before, after, talk, exp, hello):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "trail":
+        check_trail(sys.argv[2])
+        sys.exit(0)
     if len(sys.argv) not in (6, 7):
         raise SystemExit(__doc__)
     check(screen(sys.argv[1]), screen(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), screen(sys.argv[5]))

@@ -75,10 +75,9 @@ struct DotFlightLayer: View {
                         let path = Arc(from: flight.from, to: flight.to)
                         let t = progress(elapsed)
                         let lift = sin(.pi * t)
-                        Canvas { canvas, _ in
-                            trail(path, elapsed: elapsed, in: &canvas)
-                        }
-                        RefractedDot(size: 8, phase: 0.52 - 0.36 * lift)
+                        let phase = 0.52 - 0.36 * lift
+                        trail(path, tail: progress(elapsed - LBFeed.dotTrail), head: t, phase: phase)
+                        RefractedDot(size: 8, phase: phase)
                             .scaleEffect(0.75 + 0.25 * t + 0.8 * lift)
                             .position(path.point(t))
                     }
@@ -89,27 +88,18 @@ struct DotFlightLayer: View {
         }
     }
 
-    private func trail(_ path: Arc, elapsed: Double, in canvas: inout GraphicsContext) {
-        // Two trails, each a run of short segments that fade over `dotTrail`, set off the path to
-        // either side: red on the left of the direction of travel, blue on the right.
-        let steps = 14
-        for side in [-1.0, 1.0] {
-            let colour = side < 0 ? LBColor.spillRed : LBColor.spillBlue
-            for step in 0..<steps {
-                let a = elapsed - LBFeed.dotTrail * Double(step + 1) / Double(steps)
-                let b = elapsed - LBFeed.dotTrail * Double(step) / Double(steps)
-                guard b > 0, a < LBFeed.dotFlight else { continue }
-                let p = path.point(progress(max(0, a))), q = path.point(progress(min(LBFeed.dotFlight, b)))
-                let normal = path.normal(progress(max(0, b)))
-                let shift = CGSize(width: normal.dx * 2.5 * side, height: normal.dy * 2.5 * side)
-                var segment = Path()
-                segment.move(to: CGPoint(x: p.x + shift.width, y: p.y + shift.height))
-                segment.addLine(to: CGPoint(x: q.x + shift.width, y: q.y + shift.height))
-                let fade = 1 - Double(step) / Double(steps)
-                canvas.stroke(segment, with: .color(colour.opacity(LBFeed.tint * 0.55 * fade)),
-                              style: StrokeStyle(lineWidth: 3 * fade + 1, lineCap: .round))
-            }
+    private func trail(_ arc: Arc, tail: Double, head: Double, phase: CGFloat) -> some View {
+        let bounds = arc.bounds
+        return Canvas { canvas, _ in
+            guard head > tail else { return }
+            canvas.translateBy(x: -bounds.minX, y: -bounds.minY)
+            canvas.fill(arc.ribbon(tail: tail, head: head),
+                        with: .linearGradient(Gradient(colors: [.clear, .white]),
+                                              startPoint: arc.point(tail), endPoint: arc.point(head)))
         }
+        .frame(width: bounds.width, height: bounds.height)
+        .refractedMark(phase: phase, scale: 0.55)
+        .position(x: bounds.midX, y: bounds.midY)
     }
 
     /// The flight's ease, `cubic-bezier(.45, 0, .2, 1)`.
@@ -128,6 +118,31 @@ private struct Arc {
         CGPoint(x: (from.x + to.x) / 2 - 30, y: min(from.y, to.y) - 70)
     }
 
+    /// Keep the glass fixed to the arc instead of shading the entire screen.
+    var bounds: CGRect {
+        CGRect(origin: from, size: .zero)
+            .union(CGRect(origin: control, size: .zero))
+            .union(CGRect(origin: to, size: .zero))
+            .insetBy(dx: -8, dy: -8).integral
+    }
+
+    /// A single silhouette avoids bright beads where the old round-ended strokes overlapped.
+    func ribbon(tail: Double, head: Double) -> Path {
+        var ribbon = Path()
+        ribbon.move(to: point(tail))
+        let steps = 14
+        for i in 1...(2 * steps) {
+            let fraction = Double(min(i, 2 * steps + 1 - i)) / Double(steps)
+            let t = tail + (head - tail) * fraction
+            let p = point(t)
+            let n = normal(t)
+            let radius = (i <= steps ? 2.6 : -2.6) * fraction
+            ribbon.addLine(to: CGPoint(x: p.x + n.dx * radius, y: p.y + n.dy * radius))
+        }
+        ribbon.closeSubpath()
+        return ribbon
+    }
+
     func point(_ t: Double) -> CGPoint {
         let u = 1 - t
         return CGPoint(x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
@@ -135,7 +150,7 @@ private struct Arc {
     }
 
     /// The unit normal at `t`, pointing left of the direction of travel.
-    func normal(_ t: Double) -> CGVector {
+    private func normal(_ t: Double) -> CGVector {
         let dx = 2 * (1 - t) * (control.x - from.x) + 2 * t * (to.x - control.x)
         let dy = 2 * (1 - t) * (control.y - from.y) + 2 * t * (to.y - control.y)
         let length = max(0.001, hypot(dx, dy))

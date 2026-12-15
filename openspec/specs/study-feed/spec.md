@@ -112,7 +112,7 @@ The feed SHALL show the number of clips left beside the round's word. A clip MUS
 
 #### Scenario: Earn an example
 - **WHEN** a new example counts
-- **THEN** the dot by the word, the flying dot and the filled slot share the Like star's split light. Empty slots stay grey. Reduce Motion fills the slot without the flight.
+- **THEN** the subtitle dot, flying dot and filled slot share the Like star's split light. The trail tapers from a white centre with warm and cool edges into the picture. Empty slots stay grey. Reduce Motion fills the slot without the flight or trail.
 
 #### Scenario: Reach the checks with fewer than ten examples
 - **WHEN** the deck ends with fewer than ten distinct clips containing the word

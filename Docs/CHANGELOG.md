@@ -2,6 +2,10 @@
 
 ## 15-12-2026
 
+- `DotFlightLayer` in `DotFlight.swift` sends one tapered trail through the flying dot's
+  `refractedMark` shader. The light fades along the arc without the bright joins between
+  the old red and blue strokes. `scripts/check-frost.py trail` checks the
+  [white centre and both edges](langbang/feed-v2/spoken-words/README.md#the-dot-leaves-a-trail-of-light).
 - `WordPanel` in `SpokenWordPreview.swift` expands `DictionaryEntry` inside the paused
   clip. `ClipPage` waits for the paper to reach the subtitle before resuming playback.
   `scripts/check-word-return.py` catches the [blank white chip](langbang/feed-v2/spoken-words/README.md#b-v2-the-dictionary-stays-inside-the-clip) in the old close.
