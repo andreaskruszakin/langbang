@@ -2,6 +2,15 @@
 
 ## 15-12-2026
 
+- `Deck` in `FeedView.swift` keeps the next `ClipPage` and `PlayerLayerView` mounted.
+  `ClipPlayer` and `FeedViewModel` skip the fresh player's redundant seek. `SubtitleLine`
+  tracks only the active word's position. `CoreLoopUITests` caught the old 127 ms wait
+  after a swipe and checks three consecutive handoffs.
+- `Refraction.h` and `Refraction.metal` bring the swipe's split light to `FrostTrack`,
+  `BangFigure`, `TalkBang` and `Sticker`. `FrostBurst` scatters the mark's strokes and
+  dots at impact. `render-icon.mjs` freezes that light in the icon and launch art.
+  `check-frost.py` follows the crest through the model. The [button audit and comparisons](langbang/feed-v2/refracted-light/README.md)
+  cover the four actions repeated inside More.
 - `SubtitleLine` gives `ClipPage` the position of each word. `SpokenWordPreview` opens
   there so the picture stays still. Swipe sideways to read nearby words or down to
   return. `FeedView` keeps flying dots off the open card.

@@ -21,8 +21,12 @@ Onboarding, Watch, Your words, the dictionary and More SHALL use dark surfaces. 
 - **WHEN** a sticker lands over the clip
 - **THEN** the earned shape has a frosted rim that also appears on the shelf, while locked slots show a dashed outline
 
+#### Scenario: A sticker lands
+- **WHEN** the sticker hits the screen
+- **THEN** pieces of Bang's strokes and dots scatter behind it with split colours, clear of the caption. Reduce Motion skips the burst.
+
 ### Requirement: Light the speaking character
-Hello and Talk SHALL share Bang's frosted glass. A blue, white and orange reflection SHALL bend around both strokes and dots as Bang sways. Voice level SHALL brighten the reflection without changing mouth timing.
+Hello and Talk SHALL share Bang's frosted glass. A curved band of white light SHALL split into warm and cool streaks across the strokes and dots. Voice level SHALL brighten the reflection without changing mouth timing. The app icon SHALL keep the same silhouette and show the light at rest.
 
 #### Scenario: Open Talk with Reduce Motion
 - **WHEN** the idle character is on screen with Reduce Motion enabled
@@ -55,7 +59,11 @@ The feed SHALL preview the first frames of up to two upcoming clips in playback 
 
 #### Scenario: Move to the next speaker
 - **WHEN** a swipe or hands-free playback advances the deck
-- **THEN** the nearest preview becomes the playing clip and the word stays in place with its collected examples
+- **THEN** the next video keeps its prepared display layer and crop, and the word stays in place with its collected examples
+
+#### Scenario: Prepare a clip while watching
+- **WHEN** a second clip waits behind the current one
+- **THEN** it prepares its first frame while paused, earns no credit and accepts no gestures until it reaches the front
 
 #### Scenario: Reach the last clip
 - **WHEN** the next page is a check

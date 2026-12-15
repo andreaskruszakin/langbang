@@ -95,8 +95,13 @@ struct CelebrationStamp: View {
                               anchor: .topLeading, perspective: 0.6)
             .offset(y: reduceMotion || landed ? 0 : style.fromY)
             .opacity(landed ? 1 : 0)
-            .bangBurst(trigger: burst, pieces: shown.award.isBig ? 30 : 18, reach: shown.award.isBig ? 220 : 160,
-                       colours: (LBColor.spillRed, LBColor.spillBlue))
+            .background {
+                if burst > 0 && !reduceMotion {
+                    FrostBurst(seed: burst, pieces: shown.award.isBig ? 30 : 20,
+                               reach: shown.award.isBig ? 210 : 170, protectsCaption: true)
+                        .id(burst)
+                }
+            }
     }
 
     /// Nothing else has the feed: no card, check or round end, no day banner, on the Watch tab.
@@ -120,6 +125,7 @@ struct CelebrationStamp: View {
         landed = false
         squash = false
         shine = 0
+        burst = 0
         shown = celebration
         try? await Task.sleep(for: .milliseconds(30))
         let style = Arrival(celebration.award)
@@ -128,7 +134,7 @@ struct CelebrationStamp: View {
         try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 110))
         haptic(celebration.award)
         if !reduceMotion {
-            burst += 1
+            burst = celebration.id
             if celebration.award.isBig { flash += 1 }
         }
         if style.stamps, !reduceMotion {

@@ -1,0 +1,94 @@
+# Light from the swipe
+
+Iteration. In the phone capture, a white band bends around the speaker. Look either side
+of it and the same detail splits into warm and blue streaks. The old progress bar had
+the colours, but every point along the gradient looked the same from top to bottom.
+
+## What carries over
+
+The 16 lenses in `glassSmear` read a frame of real video. They take 24 samples for
+each of the three colour channels. A three-point EXP bar has no scene behind it to
+sample. `Refraction.h` puts a curved strip of light behind the lenses instead. Its
+centre, bend and colour separation follow the swipe. The swipe code itself stays put.
+
+- Each bar shows the full range on the part already earned. The reflection can run
+  ahead for 800 ms, then the rest of the track goes grey. Reduce Motion skips the pass.
+- On Hello and Talk the reflection follows the bevel around both dots. A louder syllable
+  brightens it without resetting the clock that drives the mouth. The small onboarding
+  host catches the same light when tapped.
+- An icon can't run a shader. The renderer freezes the crest in the original SVG outline
+  and puts the tails on the ground layer. Icon Composer can still light the hard edges.
+- The strokes and dots fly apart at impact, 110 ms into the sticker's entrance.
+  One canvas draws the pieces. One pass bends them, stretches the light and separates
+  the colours. The title stays in front. Reduce Motion keeps the award and its haptic.
+
+## Why the next speaker appeared late
+
+All the clips are local. The old deck created a player ahead of time but waited to
+mount its display layer until the card reached the front. It also sought back to zero
+on a fresh player. A landscape poster filled the card, then the video shrank to fit.
+
+Now the next video waits paused in the same layer that plays it. The strip at the
+bottom shows a slice of that picture. A third card still uses a poster. Only the
+front clip plays, accepts taps and earns credit. A replay or a return to a used clip
+still seeks to the start.
+
+`testNextVideoIsReadyBeforeTheSwipeFinishes` compares `AVPlayerLayer.isReadyForDisplay`
+with the deck's change of page. It also checks that the same page doesn't create
+another ready layer on promotion. The first food swipe on an iPhone 17 Pro simulator
+went from 127 ms late to ready in advance. Three consecutive handoffs had zero
+remaining wait for the first frame. This measures readiness, not device frame rate.
+
+![First frame wait before and after](handoff.png)
+
+The food deck used the same device and launch flags for both runs. In the first
+trace the deck switched at 6,815 ms and the layer reported ready at 6,942 ms.
+In the updated deck the first frames of the next three clips were ready 6,230 ms,
+5,072 ms and 5,014 ms before the switch. These leads depend on when the tester
+swipes. An immediate second swipe can still outrun the decoder.
+
+![The clip at rest and during a held swipe, with the next speaker visible](swipe.jpg)
+
+## Button audit
+
+The extra step is inside the dots. The first menu offers six choices. More repeats
+four and hides the switch a new learner needs to stop automatic playback.
+
+| Control | Judgment |
+| --- | --- |
+| Dots, then More | Make the dots open one set of controls. Put Hands-free first and keep the explicit subtitle choices. Keep Replay, Slower and Share once each. Leave Report at the end. |
+| Topics | A change starts the round over. Keep it in Settings unless the feed makes that consequence clear before a learner commits. |
+| Bang button | Keep it. Double tap only likes a clip. The button shows the state and can undo it. Likes stay on this phone. |
+| Word in hand | Keep it. It answers how many clips remain and opens the review plan. Tapping a subtitle answers a different question: what did that person say? |
+| Word arrows and Done | Keep them. They offer a visible alternative to two directions of swipe. The arrows stop at the ends of the sentence. |
+| Level and words seen | Keep the level shortcut for daily progress. Words seen duplicates the Words tab, but it is the landing spot for a correct answer. Keep the count and test removing the shortcut first if space gets tight. |
+| Watch, Words, Talk | Keep all three. Playback remembers a deliberate pause across tabs. Talk needs one start/end action. |
+| Onboarding and stickers | Keep Back and Continue where they are. A sticker clears itself and needs no confirmation. |
+
+No button was removed. Simulator checks covered Like and undo, pause, replay, scrubbing,
+Slower, subtitle modes, Hands-free, the study bar and round details. Share sends the
+sentence and its translation. Report logs a reason locally. Those two actions and
+changing topics mid-round were reviewed in code only. This is a task audit, with
+no usage data about how easily people discover the controls.
+
+## Sources
+
+- [Apple: first frame readiness](https://developer.apple.com/documentation/avfoundation/avplayerlayer/isreadyfordisplay). A player can exist before its layer has a picture.
+- [Apple: SwiftUI layer sampling](https://developer.apple.com/documentation/swiftui/view/layereffect(_:maxsampleoffset:isenabled:)). Each pass declares how far it reads past the current pixel.
+- [Fluted glass](https://shader.gallery/fluted/). A cylindrical lens bends colour channels by slightly different amounts. LangBang uses the swipe's sinusoidal bend and an analytic light source.
+- [Apple: app icons](https://developer.apple.com/design/human-interface-guidelines/app-icons). The system adds highlights, so the two foreground strokes need distinct edges at small sizes.
+
+## Before and after
+
+Previous build on the left, new build on the right. The app captures use the same
+iPhone 17 Pro simulator. The icon pair uses the generated artwork. At 12 frames
+per second the sticker check found the split light in five frames during impact
+and none with Reduce Motion. The first attempt drew the pieces behind the sticker
+until it left. The same check failed on that recording.
+
+![Talk at rest with Reduce Motion](talk.jpg)
+![App icon at the same size](icon.jpg)
+![Welcome screen](welcome.jpg)
+![Level choice and small Bang](host.jpg)
+![Level progress in detail](rail.jpg)
+![Five clips in a row](sticker.jpg)

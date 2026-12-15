@@ -147,7 +147,9 @@ private struct WordColumn: View {
         }
         // Cross-fading both inks through gray briefly hides the spoken word.
         .animation(nil, value: timing)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(DotFlights.space)) } action: { frame = $0 }
+        .onGeometryChange(for: CGRect.self) { [track = isNew && onSaid != nil] proxy in
+            track ? proxy.frame(in: .named(DotFlights.space)) : .zero
+        } action: { frame = $0 }
         .onChange(of: lit) { _, now in
             if now, isNew { onSaid?(frame) }
         }

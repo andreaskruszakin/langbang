@@ -124,15 +124,14 @@ enum Haptics {
     }
 }
 
-/// Red pieces and little bangs flying out from the middle of the view, once per change of `trigger`.
+/// Glass fragments by default. Legendary cards keep their gold confetti.
 struct BangBurst: ViewModifier {
     let trigger: Int
     var pieces = 14
     var reach: CGFloat = 110
-    /// The two colours the pieces alternate: red by default, gold for a card going Legendary.
-    var colours = (LBColor.accentText, LBColor.accent)
+    var colours: (Color, Color)?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     @State private var bursts: [Int] = []
 
     func body(content: Content) -> some View {
@@ -140,7 +139,11 @@ struct BangBurst: ViewModifier {
             .overlay {
                 ZStack {
                     ForEach(bursts, id: \.self) { id in
-                        Burst(seed: id, pieces: pieces, reach: reach, colours: colours)
+                        if let colours {
+                            Burst(seed: id, pieces: pieces, reach: reach, colours: colours)
+                        } else {
+                            FrostBurst(seed: id, pieces: pieces, reach: reach)
+                        }
                     }
                 }
                 .allowsHitTesting(false)
@@ -212,6 +215,56 @@ struct BangBurst: ViewModifier {
     }
 }
 
+/// Break the two strokes into stretched shards on impact. One canvas and one
+/// refraction pass serve the whole burst, including the dots that separate in flight.
+struct FrostBurst: View {
+    let seed: Int
+    let pieces: Int
+    let reach: CGFloat
+    var protectsCaption = false
+    @State private var launched = false
+
+    var body: some View {
+        KeyframeAnimator(initialValue: CGFloat.zero, trigger: launched) { phase in
+            if phase < 1 {
+                Canvas { context, size in
+                    context.translateBy(x: size.width / 2, y: size.height / 2)
+                    var random = SplitMix(seed: UInt64(seed))
+                    for i in 0..<pieces {
+                        var fragment = context
+                        let angle = (CGFloat(i) + .random(in: -0.32...0.32, using: &random)) * 2 * .pi / CGFloat(pieces)
+                        let t = min(1, phase * CGFloat.random(in: 1...1.38, using: &random))
+                        let travel = 1 - pow(1 - t, 4)
+                        let radius = reach * CGFloat.random(in: 0.65...1, using: &random) * travel
+                        let dx = cos(angle) * radius
+                        let dy = sin(angle) * radius + reach * (0.21 * t * t - 0.16 * t)
+                        let spin = CGFloat.random(in: -2...2, using: &random)
+                        let scale = CGFloat.random(in: 0.027...0.056, using: &random)
+                        if protectsCaption && dy > 64 && abs(dx) < 94 { continue }
+                        fragment.opacity = min(1, (1 - t) * 2.6)
+                        fragment.translateBy(x: dx, y: dy)
+                        fragment.rotate(by: .radians(angle + .pi / 2 + spin * t))
+                        fragment.scaleBy(x: scale * (0.95 + 0.6 * t), y: scale * (2.4 - 1.7 * travel + 0.43 * t))
+                        fragment.translateBy(x: -436, y: -512)
+                        if i % 4 != 0 { fragment.fill(BangArt.bar, with: .color(.white)) }
+                        if i % 4 == 0 || i % 3 != 0 {
+                            fragment.translateBy(x: 62 * spin * t, y: 140 * t)
+                            fragment.fill(BangArt.dot, with: .color(.white))
+                        }
+                    }
+                }
+                .layerEffect(ShaderLibrary.frostFragments(.float(phase)), maxSampleOffset: CGSize(width: 5, height: 6))
+            }
+        } keyframes: { _ in
+            LinearKeyframe(1, duration: 0.88)
+        }
+        .frame(width: reach * 2 + 64, height: reach * 2 + 64)
+        .onAppear { launched = true }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A deterministic random source, so a burst looks the same in a screenshot as in the hand.
 private struct SplitMix: RandomNumberGenerator {
     var state: UInt64
@@ -255,7 +308,7 @@ struct HeatFlash: ViewModifier {
 
 extension View {
     func bangBurst(trigger: Int, pieces: Int = 14, reach: CGFloat = 110,
-                   colours: (Color, Color) = (LBColor.accentText, LBColor.accent)) -> some View {
+                   colours: (Color, Color)? = nil) -> some View {
         modifier(BangBurst(trigger: trigger, pieces: pieces, reach: reach, colours: colours))
     }
 

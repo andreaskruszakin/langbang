@@ -41,6 +41,7 @@ final class ClipPlayer {
     @ObservationIgnored private let grab = FrameGrab()
     @ObservationIgnored private var cutStill: UIImage?
     @ObservationIgnored private var lastFrame: UIImage?
+    @ObservationIgnored private var cuedAtStart = true
 
     init(url: URL, muted: Bool) {
         let item = AVPlayerItem(url: url)
@@ -88,6 +89,7 @@ final class ClipPlayer {
     }
 
     func play() {
+        cuedAtStart = false
         userPaused = false
         isWaiting = false
         player.playImmediately(atRate: isSlow ? 0.75 : 1)
@@ -104,6 +106,15 @@ final class ClipPlayer {
         userPaused = !isPlaying
     }
 
+    /// A fresh player's first frame is already on its layer. Seek only when returning
+    /// to a used player, for example after a downward swipe or a replay.
+    func cueForPreview() {
+        guard !cuedAtStart else { return }
+        time = 0
+        player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+        cuedAtStart = true
+    }
+
     /// Starts the sentence again from the top: repeating until a swipe, or once when the feed moves
     /// on by itself.
     func restart(slow: Bool = false, repeats: Bool = true) {
@@ -115,7 +126,7 @@ final class ClipPlayer {
         time = 0
         furthest = 0
         skippedAhead = false
-        player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+        cueForPreview()
         play()
     }
 
@@ -129,6 +140,7 @@ final class ClipPlayer {
     /// while the finger is down and plays on from there when it lifts, if it was playing.
     func scrub(to share: Double) {
         guard let duration = player.currentItem?.duration.seconds, duration.isFinite, duration > 0 else { return }
+        cuedAtStart = false
         if !isScrubbing {
             isScrubbing = true
             playsAfterScrub = isPlaying
@@ -148,6 +160,7 @@ final class ClipPlayer {
 
     /// Seeks and holds a frame, for deterministic stills.
     func freeze(at seconds: Double) {
+        cuedAtStart = false
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         time = seconds
         skippedAhead = seconds > furthest

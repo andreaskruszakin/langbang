@@ -143,7 +143,7 @@ private struct Deck: View {
 
     var body: some View {
         GeometryReader { proxy in
-            stack
+            stack(height: proxy.size.height)
                 .onChange(of: model.leavingID, initial: true) { _, page in
                     guard let page else { return }
                     // Finish the same pull for a flick and for hands-free. Removing the
@@ -158,30 +158,41 @@ private struct Deck: View {
         }
     }
 
-    private var stack: some View {
+    private func stack(height: CGFloat) -> some View {
         let pull = reduceMotion ? 0 : min(1, max(0, -drag.height / LBFeed.throwDistance))
+        let cover = max(0, min(1, 1 + drag.height / max(1, height - 2 * LBFeed.behindDrop)))
         return ZStack {
-            ForEach(Array(model.deck.enumerated().dropFirst().reversed()), id: \.element.id) { index, page in
+            // The first two pages share one identity path. Moving to the front must not
+            // tear down the AVPlayerLayer that just decoded the next speaker.
+            ForEach(Array(model.deck.enumerated().reversed()), id: \.element.id) { index, page in
                 if let clip = page.clip {
-                    let depth = CGFloat(index) - pull
-                    preview(clip, depth: depth)
-                        .scaleEffect(1 - LBFeed.behindShrink * depth, anchor: .bottom)
-                        .offset(y: LBFeed.behindDrop * depth)
-                        .transition(.identity)
+                    let front = index == 0
+                    let depth = front ? 0 : CGFloat(index) - pull
+                    Group {
+                        if index < 2 {
+                            ClipPage(model: model, page: page, clip: clip, isActive: front,
+                                     cover: front || reduceMotion ? 0 : cover) { frame in
+                                flights.origins[clip.id] = frame
+                            }
+                            .modifier(DragFrost(amount: front ? pull : 0))
+                            .gesture(throwing, including: !front || model.locksScroll ? .subviews : .all)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
+                                    .fill(.black.opacity(0.55 * depth))
+                                    .allowsHitTesting(false)
+                            }
+                        } else {
+                            preview(clip, depth: depth)
+                        }
+                    }
+                    .scaleEffect(1 - LBFeed.behindShrink * depth, anchor: .bottom)
+                    .offset(x: front ? drag.width * 0.4 : 0, y: front ? drag.height : LBFeed.behindDrop * depth)
+                    .rotationEffect(.degrees(front ? rotation : 0))
+                    .allowsHitTesting(front && model.leavingID == nil)
+                    .accessibilityHidden(!front)
+                    .transition(reduceMotion ? .opacity : .identity)
+                    .zIndex(-Double(index))
                 }
-            }
-            if let page = model.activePage, let clip = page.clip {
-                ClipPage(model: model, page: page, clip: clip, isActive: true) { frame in
-                    flights.origins[clip.id] = frame
-                }
-                .modifier(DragFrost(amount: pull))
-                .offset(x: drag.width * 0.4, y: drag.height)
-                .rotationEffect(.degrees(Double(drag.width) * 0.05 + (reduceMotion ? 0 : min(0, drag.height + LBFeed.throwDistance) * 0.01)))
-                .gesture(throwing, including: model.locksScroll ? .subviews : .all)
-                .allowsHitTesting(model.leavingID == nil)
-                .id(page.id)
-                .transition(reduceMotion ? .opacity : .identity)
-                .zIndex(1)
             }
         }
         .animation(reduceMotion ? .easeOut(duration: 0.2) : nil, value: model.activeID)
@@ -193,6 +204,10 @@ private struct Deck: View {
                 withAnimation(reduceMotion ? nil : LBMotion.press) { drag = .zero }
             }
         }
+    }
+
+    private var rotation: Double {
+        Double(drag.width) * 0.05 + (reduceMotion ? 0 : min(0, drag.height + LBFeed.throwDistance) * 0.01)
     }
 
     private func preview(_ clip: Clip, depth: CGFloat) -> some View {

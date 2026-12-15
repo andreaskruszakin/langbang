@@ -26,24 +26,15 @@ struct Sticker: View, Animatable {
                             style: StrokeStyle(lineWidth: max(1.5, size * 0.022), lineJoin: .round, dash: [size * 0.05, size * 0.04]))
             } else {
                 shape.stroke(edge, style: StrokeStyle(lineWidth: size * 0.068, lineJoin: .round))
+                    .frostFace(phase: shine)
                 if art.smoked {
                     shape.fill(LBColor.cardDark)
-                    shape.fill(edge).opacity(0.14)
+                    shape.fill(edge).frostFace(phase: shine).opacity(0.18)
                 } else {
-                    shape.fill(edge)
-                    shape.fill(.white.opacity(0.38))
+                    shape.fill(edge).frostFace(phase: shine)
+                    shape.fill(.white.opacity(0.33))
                 }
                 shape.stroke(.white.opacity(0.65), lineWidth: max(1, size * 0.009))
-                Color.clear
-                    .overlay {
-                        Rectangle()
-                            .fill(LinearGradient(colors: FrostSweep.colors, startPoint: .leading, endPoint: .trailing))
-                            .frame(width: size * 0.52, height: size * 2)
-                            .rotationEffect(.degrees(24))
-                            .offset(x: -size + shine * size * 2)
-                            .opacity(shine > 0 && shine < 1 ? 0.42 : 0)
-                    }
-                    .clipShape(shape)
                 glyph(art)
                 if art.eyelet {
                     Circle()

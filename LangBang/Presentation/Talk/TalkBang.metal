@@ -1,5 +1,6 @@
 #include <metal_stdlib>
 #include <SwiftUI/SwiftUI_Metal.h>
+#include "../../DesignSystem/Effects/Refraction.h"
 using namespace metal;
 
 // The talking bang: the icon's two glass bangs (! and ¡ pressed together) drawn from a signed
@@ -145,18 +146,22 @@ using namespace talkbang;
     Hit hit = a.d < b.d ? a : b;
     float d = hit.d;
     float aa = unitsPerPoint * 0.6;
-    float coverage = smoothstep(aa, -aa, d);
+    float coverage = 1.0 - smoothstep(-aa, aa, d);
 
     // The second bang is upside down. Keep red on the viewer's left on both pieces.
     float side = (hit.local.x - 436.0) * (hit.which == 0 ? 1.0 : -1.0);
     half3 fringe = mix(warm, cool, half(smoothstep(-32.0, 32.0, side)));
     half4 behind = layer.sample(position);
-    float glowAmount = exp(-max(d, 0.0) / 12.0) * (0.035 + 0.04 * heat + 0.06 * speak * level);
+    float voice = saturate(level) * saturate(listen + speak);
+    float crest = 0.49 + motion * (0.35 * sin(time * 1.34) - 0.06 * voice);
+    float2 uv = p / float2(420, 600) + 0.5;
+    float focus = exp(-(uv.y - crest) * (uv.y - crest) * 18.0);
+    float glowAmount = exp(-max(d, 0.0) / 22.0) * (0.08 + 0.13 * heat + 0.17 * focus + 0.12 * voice);
     float2 edge = min(position, size - position);
     half glow = half(glowAmount * smoothstep(0.0, 38.0, min(edge.x, edge.y)));
     // Blend the two rim lights in the space between the bars.
     half3 halo = mix(half3(0.75, 0.78, 1.0), fringe, half(smoothstep(0.0, 32.0, abs(a.d - b.d))));
-    half4 outside = half4(behind.rgb + halo * glow, behind.a + glow * (1.0h - behind.a));
+    half4 outside = half4(behind.rgb * (1.0h - glow) + halo * glow, behind.a + glow * (1.0h - behind.a));
 
     if (coverage <= 0.0) return outside;
 
@@ -172,23 +177,17 @@ using namespace talkbang;
 
     // Refraction: the layer behind bends toward the rim.
     float2 bend = n.xy * bendStrength * (1 - n.z) / max(n.z, 0.2);
-    half4 refracted = layer.sample(position - bend);
+    half3 refracted = half3(layer.sample(position - bend * 0.86).r,
+                            layer.sample(position - bend * 0.93).g,
+                            layer.sample(position - bend).b);
 
-    // Project one band across both bangs. Bend it around each bevel so it catches
-    // the dots and the tapered ends at different times.
-    float y = (hit.local.y - 512.0) * (hit.which == 0 ? 1.0 : -1.0);
-    float along = p.x + 0.22 * p.y + 22.0 * n.x + 6.0 * n.y;
-    float voice = saturate(level) * saturate(listen + speak);
-    float centreLine = -238.0 * cos(time * 0.8) + 18.0 * voice;
-    float band = (along - centreLine) / 48.0;
-    float shine = motion * (1.0 - smoothstep(0.25, 1.0, abs(band)));
-    half3 tint = band < 0.0 ? cool : warm;
-    half3 reflection = mix(half3(1.0), tint, half(smoothstep(0.0, 0.5, abs(band))));
-    float rib = cos(side * 0.115 + 0.9 * sin(y * 0.013) + 2.0 * n.x);
-    half3 ice = half3(0.84, 0.89, 1.0) * half(0.69 + heat * 0.31 + rib * 0.055);
-    half3 body = mix(ice, fringe, half(0.62 * (1.0 - inside) + 0.04));
-    half3 glass = mix(body, refracted.rgb, half(through * 0.65));
-    glass = mix(glass, reflection, half(shine * (0.52 + 0.24 * voice) * (0.5 + 0.5 * inside)));
+    // One continuous light field crosses both strokes. Voice adds energy without
+    // advancing the clock, so a syllable never jumps to a different reflection.
+    half3 lightField = half3(frost::light(uv + 0.043 * n.xy, 11.0, crest, 1.12 + 0.4 * heat + 0.4 * voice));
+    half3 ice = half3(0.61, 0.69, 0.84) + half3(0.09 * heat);
+    half3 body = mix(ice, fringe, half(0.68 * (1.0 - inside) + 0.12));
+    half3 glass = mix(body, refracted, half(through * 0.58));
+    glass = mix(glass, lightField, 0.39h) + lightField * half(0.24 + 0.062 * focus + 0.055 * voice);
 
     // Light from up and to the left, like the icon's gloss.
     float3 light = normalize(float3(-0.55, -0.7, 0.9));
@@ -211,7 +210,7 @@ using namespace talkbang;
 
     // Grain, fixed to the screen's pixels like the icon's.
     float grain = hash(floor(position * 3.0)) - 0.5;
-    glass *= half(1 + grain * 0.12);
+    glass *= half(1 + grain * 0.065);
 
     half4 inner = half4(clamp(glass, 0.0h, 1.0h), 1.0h);
     return mix(outside, inner, half(coverage));

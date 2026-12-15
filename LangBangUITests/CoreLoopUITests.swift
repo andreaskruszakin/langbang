@@ -280,6 +280,33 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(paused.waitForNonExistence(timeout: 3))
     }
 
+    func testNextVideoIsReadyBeforeTheSwipeFinishes() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-traceHaptics"]
+        app.launch()
+        let front = app.descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(front.waitForExistence(timeout: 6))
+        let trace = app.staticTexts["haptic-trace"]
+        for _ in 0..<3 {
+            let old = front.label
+            front.swipeUp()
+            let next = app.descendants(matching: .any).matching(
+                NSPredicate(format: "identifier == 'active-clip' AND label != %@", old)
+            ).firstMatch
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            let id = next.label
+            let events = trace.label.split(separator: " ")
+            let ready = try XCTUnwrap(events.firstIndex { $0.hasPrefix("display:\(id)@") }, "\(events)")
+            let promoted = try XCTUnwrap(events.firstIndex { $0.hasPrefix("front:\(id)@") })
+            XCTAssertLessThan(ready, promoted, "\(events)")
+            XCTAssertEqual(events.filter { $0.hasPrefix("display:\(id)@") }.count, 1, "Layer replaced on promotion")
+        }
+        let log = XCTAttachment(string: trace.label)
+        log.name = "Deck readiness"
+        log.lifetime = .keepAlways
+        add(log)
+    }
+
     func testAnEarlySwipePutsTheClipBackWithoutGivingCredit() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-freezeAt", "0.1"]

@@ -55,8 +55,9 @@ brand agency's system doesn't exist yet.
      speakers change.
    - **The clips.** "We just met" starts with です in eleven short introductions and everyday
      phrases. The next round teaches 美味しい. Learners at placement 1 or 2 start there directly.
-     Pull a clip up and the picture, subtitles and scrubber frost together. The next two clips
-     wait behind it as stills. Let go early and the same speaker comes back into focus.
+     Pull a clip up and the picture, subtitles and scrubber frost together. The next video
+     waits on its first frame, already fitted to the card. A still sits one place further back.
+     Let go early and the same speaker comes back into focus.
      Subtitles are chips: the word being said turns white, with the reading above it and its
      meaning under it, and the English sentence below. Watch 80% of a clip containing the word
      and one dot lights on the card. Replays and repeated mentions count once per clip per round.
@@ -90,7 +91,9 @@ brand agency's system doesn't exist yet.
    to the level choice and keeps your playback preferences.
 6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
    words. You answer out loud. Bang uses the [same glass as the welcome screen](Docs/langbang/feed-v2/frost-theme/README.md).
-   A reflection bends around the two strokes and brightens as you speak.
+   A reflection bends around the two strokes and brightens as you speak. The
+   [swipe study](Docs/langbang/feed-v2/refracted-light/README.md) shows how the light
+   carries through to the progress bars, app icon and pieces of glass around a sticker.
 
 Portrait and landscape clips both play: 45 of the 77 clips are landscape.
 
