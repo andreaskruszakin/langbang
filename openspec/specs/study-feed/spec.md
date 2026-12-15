@@ -7,7 +7,7 @@ Let a learner watch Japanese clips, look up individual words and check what they
 ## Requirements
 
 ### Requirement: Keep the study palette across the app
-Onboarding, Watch, Your words, the dictionary and More SHALL use dark surfaces. The fourteen onboarding steps MUST keep their layout, wording and actions.
+Onboarding, Watch, Your words, the dictionary and clip controls SHALL use dark surfaces. The fourteen onboarding steps MUST keep their layout, wording and actions.
 
 #### Scenario: Choose a level
 - **WHEN** the learner selects a level
@@ -143,12 +143,27 @@ A subtitle tap SHALL pause the clip and expand the tapped word into a card over 
 - **WHEN** the learner swipes the card down, taps Done or taps the picture
 - **THEN** the subtitles return on the same clip and playback resumes only if the clip was playing
 
+### Requirement: Reach playback controls from one menu
+The dots below a clip SHALL pause it and show Hands-free, Replay, Slower, Subtitles, Share and Report once each. Topics SHALL stay in Settings. Dismissing the menu MUST respect a deliberate pause.
+
+#### Scenario: Change speed or subtitles
+- **WHEN** the learner chooses a speed or subtitle mode
+- **THEN** the panel closes on the same clip at the same playhead position. Replay alone starts the clip again.
+
+#### Scenario: Report a clip
+- **WHEN** the learner chooses Report
+- **THEN** the reasons replace the controls in place. Back returns to the controls and a submitted report stays on the phone.
+
 ### Requirement: Keep playback and Banger independent
-The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger.
+The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger. A new like through either the button or the picture SHALL show one refracted Bang. Reduce Motion MUST hold it still and fade it.
 
 #### Scenario: Like a playing clip twice
 - **WHEN** a learner double taps a playing clip twice
-- **THEN** it keeps playing and stays marked as a Banger without a notice over the clip
+- **THEN** it keeps playing and stays marked as a Banger without a second pop or a notice over the clip
+
+#### Scenario: Undo a like
+- **WHEN** the learner taps the selected Banger button
+- **THEN** the button returns to its unselected state without another mark or a playback change
 
 ### Requirement: Ask about a clip after it plays
 Each check SHALL play a familiar clip with its card face down before showing exactly four meanings, one correct. The subtitle SHALL omit English during the check. The card MUST hide its illustration until the learner answers.

@@ -48,7 +48,7 @@ struct SettingsView: View {
                     }
                 }
 
-                SettingsGroup("Watching", footer: "Bangs start this way. More on a bang still changes it.") {
+                SettingsGroup("Watching", footer: "These are your defaults. Tap the dots under a clip to change playback.") {
                     SwitchRow(icon: "forward.fill", title: "Hands-free",
                               isOn: Binding(get: { app.handsFree }, set: { app.setHandsFree($0) }),
                               id: "settings-hands-free")

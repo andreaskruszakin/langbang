@@ -10,7 +10,7 @@ final class ClipPlayer {
     let player: AVPlayer
     private(set) var time: Double = 0
     private(set) var isPlaying = false
-    /// Played once with `repeats` off and stopped. Replay in the More sheet starts it again.
+    /// The last pass ended. Replay starts it again.
     private(set) var isWaiting = false
     private(set) var isSlow = false
     /// Paused by a tap on the video, as opposed to by a card or a scroll.
@@ -26,7 +26,9 @@ final class ClipPlayer {
     /// Called when the clip stops at its end with `repeats` off: the feed moves on.
     @ObservationIgnored var onFinish: (() -> Void)?
     /// Starts the clip over at its end instead of stopping. The feed sets it from hands-free.
-    @ObservationIgnored var repeats = true
+    @ObservationIgnored var repeats = true {
+        didSet { if oldValue && !repeats { playsLeft = plays } }
+    }
     /// How many times the clip plays before it stops and tells the feed, when `repeats` is off.
     @ObservationIgnored var plays = 1
     @ObservationIgnored private var playsLeft = 1
@@ -175,12 +177,11 @@ final class ClipPlayer {
     }
 
     private func handleEnd() {
-        isSlow = false
         guard isPlaying, !isScrubbing else { return }
         if !skippedAhead { furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest) }
         checkMark()
         if repeats || playsLeft > 1 {
-            playsLeft -= 1
+            if !repeats { playsLeft -= 1 }
             skippedAhead = false
             player.seek(to: .zero)
             time = 0

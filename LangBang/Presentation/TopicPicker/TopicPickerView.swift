@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The topic rows, shared by onboarding and the feed's "switch topics" sheet.
+/// The topic rows in Settings.
 /// Up to two topics; picking a third drops the oldest pick.
 struct TopicList: View {
     @Environment(AppModel.self) private var app
@@ -39,32 +39,6 @@ struct TopicList: View {
             picked.append(id)
         }
         return picked
-    }
-}
-
-/// The feed's topic switcher, opened from the topic chip in the top bar or from Settings.
-struct TopicPickerView: View {
-    @Environment(AppModel.self) private var app
-    let onDone: ([String]) -> Void
-    @State private var picked: [String] = []
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            StepHeading(title: "Switch topics", subtitle: "Pick one or two. The feed starts over with them.")
-                .padding(.top, 32)
-                .padding(.bottom, 24)
-            TopicList(picked: $picked)
-            Spacer(minLength: 24)
-            Button("Show these") { onDone(picked) }
-                .buttonStyle(PrimaryPillStyle())
-                .disabled(picked.isEmpty)
-                .accessibilityIdentifier("start")
-                .padding(.bottom, 8)
-        }
-        .padding(.horizontal, DSSpacing.screenPadding + 4)
-        .background(LBColor.ink.ignoresSafeArea())
-        .presentationDragIndicator(.visible)
-        .onAppear { picked = app.topics }
     }
 }
 

@@ -46,7 +46,7 @@ struct LaunchOptions {
     /// `-dictionaryAt`: a clip id and a token index in it.
     let dictionaryAt: (clip: String, token: Int)?
     let dictionaryTab: String?
-    /// `-more`: the More sheet opens on the first clip, for the still of the hands-free switch.
+    /// `-more`: open the clip controls for the still of the hands-free switch.
     let openMore: Bool
     let seed: UInt64?
     let freezeAt: Double?

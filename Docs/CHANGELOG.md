@@ -2,6 +2,12 @@
 
 ## 15-12-2026
 
+- `ClipTools` replaces `ToolsMenu` and `MoreSheet` with [one menu under the dots](langbang/feed-v2/clip-controls/README.md).
+  `FeedViewModel` pauses the clip while the controls are open. `ClipPlayer` keeps
+  the playhead when speed changes. Topics stays in Settings.
+- `ClipPage` and `FrostBurst` use `refractedMark` in `Bang.swift`. Liking a clip
+  with the button or a double tap shows the same glass mark once. `CoreLoopUITests`
+  covers both gestures, undo, the new menu and a report on a paused clip.
 - `Deck` in `FeedView.swift` keeps the next `ClipPage` and `PlayerLayerView` mounted.
   `ClipPlayer` and `FeedViewModel` skip the fresh player's redundant seek. `SubtitleLine`
   tracks only the active word's position. `CoreLoopUITests` caught the old 127 ms wait
