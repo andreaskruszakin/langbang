@@ -13,6 +13,10 @@ Onboarding, Watch, Your words, the dictionary and More SHALL use dark surfaces. 
 - **WHEN** the learner selects a level
 - **THEN** the selected row and Continue use dark ink on white and the controls stay in their original positions
 
+#### Scenario: Open the welcome screen
+- **WHEN** the available height cannot fit all seven rows at their usual spacing
+- **THEN** only whole rows appear and a gap separates the last row from the wordmark
+
 #### Scenario: Earn a sticker
 - **WHEN** a sticker lands over the clip
 - **THEN** the earned shape has a frosted rim that also appears on the shelf, while locked slots show a dashed outline
@@ -95,15 +99,15 @@ The card under the clip SHALL show round details on tap, with the word, meaning,
 - **THEN** playback stays paused until both sheets close, and a deliberate pause survives dismissal
 
 ### Requirement: Show EXP in the level row
-The level row SHALL show the full award in place with one light sweep and keep the words counter still. The white fill MUST show the earned amount. EXP, onboarding and daily progress SHALL share a blue, white and orange reflection that crosses the entire track once and disappears. Reduce Motion SHALL skip the sweep.
+The level row SHALL show the full award in place. Its mini deck SHALL open Your words and count each distinct word once. EXP, onboarding and daily progress SHALL spread blue, white and orange across the entire completed portion. A reflection SHALL cross the track once per gain. Reduce Motion SHALL skip the sweep and preserve the gradient.
 
 #### Scenario: Finish a clip
 - **WHEN** a clip earns 10 EXP
-- **THEN** the level label briefly reads "+10 EXP" without covering the picture and the reflection travels past the white fill
+- **THEN** the level label briefly reads "+10 EXP" without covering the picture and the reflection travels past the earned fill
 
 #### Scenario: Read the first gain after the reflection passes
 - **WHEN** the first 10 EXP have landed
-- **THEN** the first tenth of the track stays white and the rest stays grey
+- **THEN** the first tenth runs from blue through white to orange and the rest stays grey
 
 ### Requirement: Read while watching
 The feed SHALL highlight words in time with speech, skip punctuation and keep the sentence translation above the playback control in full subtitle mode.
@@ -116,19 +120,30 @@ The feed SHALL highlight words in time with speech, skip punctuation and keep th
 - **WHEN** the sentence wraps below the video
 - **THEN** the video makes room for the Japanese, readings, word meanings and full English sentence
 
+### Requirement: Preview what the speaker said
+A subtitle tap SHALL pause the clip and put the spoken form, pronunciation, contextual meaning and audio under the video. The learner MUST be able to pick another word from the line or open the full four-tab dictionary. A lookup MUST hold the deck until dismissal.
+
+#### Scenario: Look up a changed form
+- **WHEN** the learner taps 美味しそうな in the rice ball clip
+- **THEN** the preview shows 美味しそうな and “tasty-looking”, and Full dictionary opens 美味しい
+
+#### Scenario: Dismiss a lookup
+- **WHEN** the learner taps Done or the paused picture
+- **THEN** the subtitles return on the same clip and a deliberate pause survives
+
 ### Requirement: Keep playback and Banger independent
 The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger.
 
 #### Scenario: Like a playing clip twice
 - **WHEN** a learner double taps a playing clip twice
-- **THEN** it keeps playing and stays marked as a Banger
+- **THEN** it keeps playing and stays marked as a Banger without a notice over the clip
 
 ### Requirement: Ask about a clip after it plays
 Each check SHALL play a familiar clip with its card face down before showing exactly four meanings, one correct. The subtitle SHALL omit English during the check. The card MUST hide its illustration until the learner answers.
 
 #### Scenario: Listen before choosing
 - **WHEN** the first playback finishes
-- **THEN** the tested word stays highlighted and the learner can replay the clip or choose a meaning
+- **THEN** the picture makes room for four answers below it, the tested word stays highlighted and the learner can replay the clip or choose a meaning
 
 #### Scenario: Listen with Reduce Motion on
 - **WHEN** the replay ends
@@ -137,6 +152,10 @@ Each check SHALL play a familiar clip with its card face down before showing exa
 #### Scenario: Give feedback
 - **WHEN** a learner picks an answer
 - **THEN** the correct choice shows a checkmark, a wrong pick shows a cross and the word card clears before the next clip
+
+#### Scenario: Return a familiar word to the deck
+- **WHEN** the learner answers correctly with motion enabled
+- **THEN** the card returns to the mini deck beside the unique word count, the count stays unchanged and the learner earns 20 EXP
 
 ### Requirement: Give a missed word another turn
 The next round SHALL test its new word first, then prioritise words missed last round that appeared in clips the learner watched.

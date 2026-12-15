@@ -36,6 +36,10 @@ final class CoreLoopUITests: XCTestCase {
                      withVelocity: .slow, thenHoldForDuration: 0.4)
         XCTAssertTrue(paused.exists)
         XCTAssertFalse(app.staticTexts["haptic-trace"].label.contains("frost"))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["close-preview"].waitForExistence(timeout: 3))
+        app.buttons["Back to clip"].tap()
+        XCTAssertTrue(paused.waitForExistence(timeout: 3), "Dismissing a word lost my pause")
         finger.tap()
         XCTAssertTrue(paused.waitForNonExistence(timeout: 3))
     }
@@ -194,8 +198,7 @@ final class CoreLoopUITests: XCTestCase {
         add(shot)
     }
 
-    /// Banger is a double tap on the clip: it turns Banger on, says so and pops the Bang mark, and
-    /// leaves the clip playing. One tap still pauses.
+    /// The mark and the button answer a double tap without covering the clip with a notice.
     func testADoubleTapIsABangerAndOneTapPauses() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual"]
@@ -210,7 +213,7 @@ final class CoreLoopUITests: XCTestCase {
         active.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).doubleTap()
         let said = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'notice' AND label CONTAINS 'Banger'")).firstMatch
-        XCTAssertTrue(said.waitForExistence(timeout: 3), "A double tap didn't say Banger")
+        XCTAssertFalse(said.exists)
         XCTAssertEqual(onScreen(app, "banger").label, "Banger, pressed")
         let paused = app.descendants(matching: .any)["clip-paused"].firstMatch
         XCTAssertFalse(paused.exists, "The double tap left the clip paused")
@@ -220,8 +223,8 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertEqual(onScreen(app, "banger").label, "Banger, pressed")
         XCTAssertFalse(paused.exists)
 
-        // The mark has settled. One tap now pauses the same clip.
-        XCTAssertTrue(said.waitForNonExistence(timeout: 4))
+        banger.tap()
+        XCTAssertEqual(banger.label, "Banger")
         active.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
         XCTAssertTrue(paused.waitForExistence(timeout: 2), "One tap didn't pause the clip")
     }
@@ -406,7 +409,32 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForNonExistence(timeout: 3))
     }
 
-    /// A tap on a word opens the dictionary; "I know this word" moves it to the top level.
+    func testPreviewFollowsTheSpokenFormAndKeepsTheClip() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "landscape",
+                               "-clipID", "real-1", "-freezeAt", "2.05", "-manual"]
+        app.launch()
+        let token = app.buttons["token-oishii"].firstMatch
+        XCTAssertTrue(token.waitForExistence(timeout: 6))
+        let active = app.descendants(matching: .any)["active-clip"].firstMatch
+        let clip = active.label
+        token.tap()
+        let word = app.staticTexts["spoken-word"]
+        XCTAssertTrue(word.waitForExistence(timeout: 4))
+        XCTAssertEqual(word.label, "美味しそうな")
+        XCTAssertEqual(app.staticTexts["spoken-meaning"].label, "tasty-looking")
+        XCTAssertFalse(app.buttons["Kanji"].exists)
+        app.buttons["塩むすび"].tap()
+        XCTAssertEqual(word.label, "塩むすび")
+        XCTAssertEqual(app.staticTexts["spoken-meaning"].label, "salt rice ball")
+        active.swipeUp()
+        XCTAssertEqual(active.label, clip)
+        app.buttons["close-preview"].tap()
+        XCTAssertTrue(token.waitForExistence(timeout: 3))
+        XCTAssertEqual(active.label, clip)
+    }
+
+    /// The preview leads to the full entry and its "I know this word" action.
     func testDictionaryMarksAWordKnown() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "2.05"]
@@ -415,6 +443,9 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 5))
         let token = tokens.allElementsBoundByIndex.first { $0.isHittable } ?? tokens.firstMatch
         token.tap()
+        let details = app.buttons["full-dictionary"]
+        XCTAssertTrue(details.waitForExistence(timeout: 3))
+        details.tap()
         XCTAssertTrue(app.descendants(matching: .any)["dictionary"].firstMatch.waitForExistence(timeout: 3))
         app.buttons["Kanji"].tap()
         app.buttons["Meaning"].tap()

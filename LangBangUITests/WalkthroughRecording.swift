@@ -150,6 +150,7 @@ final class WalkthroughRecording: XCTestCase {
                 let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'")).allElementsBoundByIndex
                 (tokens.first { $0.isHittable } ?? tokens[0]).tap()
                 hold(2.5)
+                app.buttons["full-dictionary"].tap()
                 app.buttons["Kanji"].tap()
                 hold(2)
                 app.swipeDown(velocity: .fast)

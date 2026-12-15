@@ -16,6 +16,7 @@ struct FeedView: View {
     @State private var showTools = false
     @State private var showRound = false
     @State private var flights = DotFlights()
+    @State private var deckTarget: CGPoint?
     @Namespace private var journey
     @Environment(\.cardsStill) private var still
 
@@ -47,8 +48,8 @@ struct FeedView: View {
                 HandRow(model: model, flights: flights, clip: clip, showTools: $showTools, showRound: $showRound)
                     .padding(.bottom, model.card == nil ? 0 : LBFeed.barHeight)
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .allowsHitTesting(model.card == nil)
-                    .accessibilityHidden(model.card != nil)
+                    .disabled(model.card != nil || model.preview != nil)
+                    .accessibilityHidden(model.card != nil || model.preview != nil)
                     .transition(.opacity)
             }
 
@@ -57,7 +58,7 @@ struct FeedView: View {
                     .id(word)
             }
 
-            FeedTopBar(onProgress: { showProgress = true }, onWords: onWords)
+            FeedTopBar(deckTarget: $deckTarget, onProgress: { showProgress = true }, onWords: onWords)
             NoticeView(model: model)
             CelebrationStamp()
             if showTools, let clip = model.activePage?.clip, model.card == nil {
@@ -112,7 +113,7 @@ struct FeedView: View {
     /// The checks and the round end take the whole screen, under the top bar.
     @ViewBuilder private func fullPage(_ page: FeedViewModel.Page) -> some View {
         switch page.kind {
-        case .tests: TestPage(model: model, page: page, isActive: true).id(page.id)
+        case .tests: TestPage(model: model, page: page, isActive: true, deckTarget: deckTarget).id(page.id)
         case .roundEnd: RoundEndPage(model: model).id(page.id)
         case .clip: EmptyView()
         }
@@ -263,7 +264,6 @@ private struct HandRow: View {
     let clip: Clip
     @Binding var showTools: Bool
     @Binding var showRound: Bool
-    @State private var bangs = 0
 
     private var remaining: String {
         switch model.clipsLeft {
@@ -299,13 +299,12 @@ private struct HandRow: View {
         let hot = app.isBanger(clip.id)
         let placement = LBFeed.bangerPlacement
         Button {
-            bangs += 1
             if !hot { Haptics.tap() }
             withAnimation(LBMotion.press) { app.toggleBanger(clip.id) }
         } label: {
             let side = placement == .button ? LBFeed.banger : LBFeed.bangerIcon
             LBIcon.banger.image(placement == .button ? 30 : 26)
-                .iconPress(.banger, trigger: bangs)
+                .iconPress(.banger, trigger: hot ? 1 : 0)
                 .frame(width: side, height: side)
                 .studyControl(Circle(), selected: hot)
         }
@@ -492,6 +491,7 @@ private struct ToolsMenu: View {
 /// count opens Your words and updates when a word is seen for the first time.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
+    @Binding var deckTarget: CGPoint?
     let onProgress: () -> Void
     let onWords: () -> Void
 
@@ -508,6 +508,11 @@ private struct FeedTopBar: View {
         // The number updates during playback. Keep its tap target still through the change.
         Button(action: onWords) {
             HStack(spacing: 4) {
+                MiniDeck(count: app.wordsSeen)
+                    .onGeometryChange(for: CGPoint.self) { proxy in
+                        let frame = proxy.frame(in: .named(DotFlights.space))
+                        return CGPoint(x: frame.midX, y: frame.midY)
+                    } action: { deckTarget = $0 }
                 Text("\(app.wordsSeen)")
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -522,6 +527,36 @@ private struct FeedTopBar: View {
         .fixedSize()
         .accessibilityLabel("\(app.wordsSeen) unique words seen. Your words")
         .accessibilityIdentifier("words-seen")
+    }
+}
+
+/// A fixed footprint keeps the level bar still as a new word joins the collection.
+private struct MiniDeck: View {
+    let count: Int
+    @Environment(\.cardsStill) private var still
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<3) { depth in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(.white.opacity([0.24, 0.5, 1][depth]))
+                    .frame(width: 12, height: 16)
+                    .overlay {
+                        if depth == 2 { BangMark(height: 9, color: LBColor.ink) }
+                    }
+                    .rotationEffect(.degrees(Double(depth - 1) * 12))
+                    .offset(x: CGFloat(depth - 1) * 4)
+                    .opacity(depth >= 3 - max(count, 1) ? (count == 0 ? 0.45 : 1) : 0)
+            }
+        }
+        .frame(width: 24, height: 22)
+        .keyframeAnimator(initialValue: CGFloat(1), trigger: still ? 0 : count) { deck, scale in
+            deck.scaleEffect(scale)
+        } keyframes: { _ in
+            LinearKeyframe(1.14, duration: 0.1)
+            SpringKeyframe(1, duration: 0.24, spring: .snappy)
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -2,6 +2,13 @@
 
 ## 15-12-2026
 
+- `ClipPage` and `FeedViewModel` pause on a tapped subtitle. `SpokenWordPreview` shows
+  the form the speaker used, with pronunciation and meaning. Full dictionary keeps the
+  four tabs. `TestPage` gives answers their own space below the video. `FeedTopBar` adds
+  a mini deck to the unique word count and a double tap likes the clip without a banner.
+- `FrostTrack` now colours the full earned length, including with Reduce Motion.
+  `TalkBang.metal` softens the rim and `HelloStep` fits whole rows above the wordmark.
+  `scripts/check-frost.py` catches a white fill and a clipped bottom row.
 - `FrostTrack` carries the blue, white and orange reflection past the white fill on EXP,
   onboarding and daily goals. `TalkBang.metal` bends the same band around both strokes and
   dots. `BangFigure` catches it when the small host reacts. `scripts/check-frost.py` checks

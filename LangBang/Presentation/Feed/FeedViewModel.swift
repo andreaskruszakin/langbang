@@ -62,8 +62,24 @@ final class FeedViewModel {
     var activeID: String?
     private(set) var round: Round?
     var subtitleMode: SubtitleMode = .japanese
-    var dictionary: DictionarySelection? {
+    // Both lookup depths hold the player. Going deeper never releases the pause.
+    private enum Lookup {
+        case preview(DictionarySelection)
+        case entry(DictionarySelection)
+    }
+    private var lookup: Lookup? {
         didSet { syncPlayback() }
+    }
+    var preview: DictionarySelection? {
+        if case .preview(let selection) = lookup { return selection }
+        return nil
+    }
+    var dictionary: DictionarySelection? {
+        get {
+            if case .entry(let selection) = lookup { return selection }
+            return nil
+        }
+        set { lookup = newValue.map(Lookup.entry) }
     }
     /// Holding the frosted picture must also hold the audio, credit and hands-free advance.
     var holdingDeck = false {
@@ -152,7 +168,7 @@ final class FeedViewModel {
 
     /// Cards, tests and the round end hold the feed still until they are done.
     var locksScroll: Bool {
-        leavingID != nil || card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
+        lookup != nil || leavingID != nil || card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
     }
 
     /// Starts the feed over for the current topics. The first time, nothing is on screen yet to
@@ -163,6 +179,7 @@ final class FeedViewModel {
         players.values.forEach { $0.pause() }
         players = [:]
         pages = []
+        lookup = nil
         round = nil
         startRound()
         activeID = pages.first?.id
@@ -298,7 +315,7 @@ final class FeedViewModel {
             pendingStart = page.id
             return
         }
-        guard dictionary == nil else { return }
+        guard lookup == nil else { return }
         if let word = card, let clip = page.clip {
             showCard(word, in: clip, player)
             return
@@ -329,7 +346,7 @@ final class FeedViewModel {
 
     private func syncPlayback() {
         guard !holdingFrame, leavingID == nil, let activeID, let player = players[activeID], card == nil else { return }
-        if isVisible, dictionary == nil, !holdingDeck {
+        if isVisible, lookup == nil, !holdingDeck {
             if !player.isPlaying && !player.isWaiting && !player.userPaused { player.play() }
         } else {
             player.pause()
@@ -345,7 +362,7 @@ final class FeedViewModel {
             CardHapticTrace.shared.mark("checkClipEnded")
             return ask()
         }
-        guard pageID == activeID, activePage?.clip != nil, app.handsFree, dictionary == nil else { return }
+        guard pageID == activeID, activePage?.clip != nil, app.handsFree, lookup == nil else { return }
         throwClip()
     }
 
@@ -355,7 +372,7 @@ final class FeedViewModel {
     /// A clip counts the first time it reaches 80% of its length, once per round, however often it
     /// repeats after that: it joins the round's counted clips and gives its EXP.
     private func count(_ clip: Clip, pageID: String) {
-        guard pageID == activeID, card == nil, isVisible, dictionary == nil else { return }
+        guard pageID == activeID, card == nil, isVisible, lookup == nil else { return }
         if isCounted(clip) { CardHapticTrace.shared.mark("replayReachedThreshold") }
         credit(clip)
     }
@@ -508,10 +525,15 @@ final class FeedViewModel {
     }
 
     func openDictionary(tokenIndex: Int, in page: Page) {
-        guard let clip = page.clip ?? test?.clip, let word = clip.tokens[tokenIndex].word else { return }
+        guard page.id == activeID, let clip = page.clip, let word = clip.tokens[tokenIndex].word else { return }
         Haptics.tap()
         app.events.log(.tokenTap(clip: clip.id, word: word))
-        dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: tokenIndex)
+        lookup = .preview(DictionarySelection(pageID: page.id, clip: clip, tokenIndex: tokenIndex))
+    }
+
+    func closePreview() {
+        guard preview != nil else { return }
+        lookup = nil
     }
 
     // MARK: More
@@ -558,7 +580,6 @@ final class FeedViewModel {
         guard !app.isBanger(clip.id) else { return }
         Haptics.tap()
         app.toggleBanger(clip.id)
-        notice = Notice(title: "Banger!", seconds: 2.2)
     }
 
     func logShare(_ clip: Clip) { app.events.log(.share(clip: clip.id)) }
@@ -613,12 +634,13 @@ final class FeedViewModel {
     private func openDictionaryOnLaunch() {
         guard let page = activePage else { return }
         if let at = app.options.dictionaryAt, let clip = app.library.clip(at.clip), clip.tokens.indices.contains(at.token) {
-            dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: at.token)
+            let selection = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: at.token)
+            lookup = app.options.openDictionary && page.clip?.id == clip.id ? .preview(selection) : .entry(selection)
             return
         }
         guard app.options.openDictionary, let clip = page.clip,
               let index = clip.tokens.firstIndex(where: { $0.word != nil }) else { return }
-        dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: index)
+        lookup = .preview(DictionarySelection(pageID: page.id, clip: clip, tokenIndex: index))
     }
 
     // MARK: Helpers

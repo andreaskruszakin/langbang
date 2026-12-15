@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Hello: seven rows of words drift across the top, alternate rows in opposite directions, every
+/// Hello: up to seven rows of words drift across the top, alternate rows in opposite directions, every
 /// seventh pill bright, and Bang stands over them as glass. The words come from ten languages.
 /// The pills dim behind Bang and bend through the same glass as Talk.
 /// The wordmark, the headline (word by word) and the line under it
@@ -24,7 +24,7 @@ struct HelloStep: View {
                     let seconds = reduceMotion ? 0 : context.date.timeIntervalSince(start)
                     ZStack {
                         LBColor.ink
-                        WordPills(words: Self.pillWords, seconds: seconds)
+                        WordPills(words: Self.pillWords, seconds: seconds, height: size.height)
                         RadialGradient(stops: [.init(color: LBColor.ink.opacity(0.8), location: 0),
                                                .init(color: LBColor.ink.opacity(0.62), location: 0.45),
                                                .init(color: LBColor.ink.opacity(0), location: 1)],
@@ -36,8 +36,8 @@ struct HelloStep: View {
                             .allowsHitTesting(false)
                     }
                     .modifier(BangGlass(time: seconds.truncatingRemainder(dividingBy: 3600), level: poked ? 0.9 : 0,
-                                        listen: 0, speak: poked ? 1 : 0, heat: 1, motion: reduceMotion ? 0 : 1,
-                                        mouth: [1, 1], bend: 22, through: 0.42, centre: centre,
+                                        listen: 0, speak: poked ? 1 : 0, heat: 0.45, motion: reduceMotion ? 0 : 1,
+                                        mouth: [1, 1], bend: 10, through: 0.28, centre: centre,
                                         box: LBOnboard.Place.helloBangSize * 840 / 684 * scale))
                 }
                 .overlay {
@@ -105,14 +105,19 @@ struct HelloStep: View {
 private struct WordPills: View {
     let words: [(written: String, meaning: String)]
     let seconds: TimeInterval
-    private let rows = 7
+    let height: CGFloat
+    // Reserve space above the wordmark, then fit whole pills in the remaining height.
+    private var rows: Int { min(7, max(0, Int((height - 6) / (LBOnboard.pill + 6)))) }
+    private var gap: CGFloat {
+        min(10, (height - 12 - CGFloat(rows) * LBOnboard.pill) / CGFloat(max(1, rows - 1)))
+    }
     private let perRow = 8
 
     var body: some View {
         // The rows are wider than the screen; they sit in an overlay so they never widen the layout.
         Color.clear
             .overlay(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: gap) {
                     ForEach(0..<rows, id: \.self) { row in
                         PillRow(pills: pills(row), seconds: seconds, speed: speed(row), reversed: row % 2 == 1,
                                 start: CGFloat(40 + row * 34))

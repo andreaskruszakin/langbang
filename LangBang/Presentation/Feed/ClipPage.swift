@@ -9,7 +9,7 @@ import SwiftUI
 /// catching the light under the finger.
 struct ClipPage: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let clip: Clip
@@ -26,15 +26,16 @@ struct ClipPage: View {
         GeometryReader { proxy in
             // A wide clip shares the available height with its translation. On short screens or
             // long lines the movie scales down, keeping all the words above the scrubber.
+            let reading = model.preview != nil
             let layout = clip.isLandscape
                 ? AnyLayout(VStackLayout(spacing: 16))
                 : AnyLayout(ZStackLayout(alignment: .bottom))
             ZStack {
                 layout {
                     movie(player, still: still)
-                        .frame(maxHeight: clip.isLandscape ? proxy.size.width * 9 / 16 : .infinity)
+                        .frame(maxHeight: clip.isLandscape && !reading ? proxy.size.width * 9 / 16 : .infinity)
                         .anchorPreference(key: MovieBounds.self, value: .bounds) { $0 }
-                    if model.card == nil || !isActive {
+                    if !reading && (model.card == nil || !isActive) {
                         PlayerClock(player: isActive ? player : nil) { time in
                             SubtitleLine(model: model, page: page, clip: clip, time: time, onSaid: onSaid)
                         }
@@ -43,18 +44,20 @@ struct ClipPage: View {
                         .padding(.bottom, clip.isLandscape ? 0 : 30)
                     }
                 }
-                .padding(.top, clip.isLandscape ? 12 : 0)
-                .padding(.bottom, clip.isLandscape ? 32 : 0)
+                .padding(.top, clip.isLandscape && !reading ? 12 : 0)
+                .padding(.bottom, reading ? previewHeight(proxy.size) : clip.isLandscape ? 32 : 0)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .coordinateSpace(name: "clip")
-                PlayerClock(player: isActive ? player : nil) { time in
-                    ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
-                }
+                if !reading {
+                    PlayerClock(player: isActive ? player : nil) { time in
+                        ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
+                    }
                     .padding(.horizontal, 18)
                     .frame(maxHeight: .infinity, alignment: .bottom)
+                }
 
                 ForEach(pops) { pop in
-                    BangPopView(still: reduceMotion || LaunchOptions.current.reduceMotion) { pops.removeAll { $0.id == pop.id } }
+                    BangPopView(still: reduceMotion) { pops.removeAll { $0.id == pop.id } }
                         .position(pop.at)
                 }
             }
@@ -70,7 +73,7 @@ struct ClipPage: View {
                 if let anchor {
                     let rect = proxy[anchor]
                     ZStack {
-                        ClipBackdrop(clip: clip)
+                        if !clip.isLandscape || model.preview == nil { ClipBackdrop(clip: clip) }
                         if let url = app.library.videoURL(for: clip), let poster = FrameCache.shared.preview(url: url) {
                             Image(uiImage: poster)
                                 .resizable()
@@ -81,7 +84,9 @@ struct ClipPage: View {
                             PlayerLayerView(player: player.player, fill: !clip.isLandscape)
                         }
                     }
-                    .frame(width: rect.width, height: rect.height)
+                    // Keep the speaker's head in view as the bottom of the movie gives way.
+                    .frame(width: rect.width, height: clip.isLandscape ? rect.height : proxy.size.height)
+                    .frame(width: rect.width, height: rect.height, alignment: .top)
                     .clipped()
                     .position(x: rect.midX, y: rect.midY)
                 }
@@ -90,6 +95,17 @@ struct ClipPage: View {
             .accessibilityHidden(true)
         }
         .background(LBColor.ink)
+        // SwiftUI's Metal layer cannot draw the preview's native scroll views.
+        .overlay {
+            if let selection = model.preview {
+                GeometryReader { proxy in
+                    SpokenWordPreview(model: model, page: page, selection: selection)
+                        .frame(height: previewHeight(proxy.size))
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+                .transition(.opacity.animation(reduceMotion ? nil : LBMotion.arrive))
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
@@ -101,6 +117,10 @@ struct ClipPage: View {
         .accessibilityIdentifier(isActive ? "active-clip" : "clip-page")
         .accessibilityLabel(page.id)
         .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
+    }
+
+    private func previewHeight(_ size: CGSize) -> CGFloat {
+        min(260, size.height * 0.5)
     }
 
     private func movie(_ player: ClipPlayer?, still: UIImage?) -> some View {
@@ -119,19 +139,26 @@ struct ClipPage: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
-                if !clip.isLandscape { ClipScrim().allowsHitTesting(false) }
-                Color.clear
-                    .contentShape(Rectangle())
-                    .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("clip"))
-                        .exclusively(before: SpatialTapGesture())
-                        .onEnded { tap in
-                            switch tap {
-                            case .first(let value): doubleTapped(at: value.location)
-                            case .second: player.togglePlay()
-                            }
-                        })
-                    .accessibilityHidden(true)
-                if player.userPaused, isActive, model.card == nil {
+                if model.preview != nil {
+                    Button(action: model.closePreview) {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Back to clip")
+                } else {
+                    if !clip.isLandscape { ClipScrim().allowsHitTesting(false) }
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("clip"))
+                            .exclusively(before: SpatialTapGesture())
+                            .onEnded { tap in
+                                switch tap {
+                                case .first(let value): doubleTapped(at: value.location)
+                                case .second: player.togglePlay()
+                                }
+                            })
+                        .accessibilityHidden(true)
+                }
+                if player.userPaused, isActive, model.card == nil, model.preview == nil {
                     LBIcon.watch.image(52)
                         .foregroundStyle(.white.opacity(0.85))
                         .allowsHitTesting(false)
@@ -181,9 +208,8 @@ private struct BangPopView: View {
     @State private var phase = 0
 
     var body: some View {
-        BangMark(height: 96, color: .white)
-            .bangLight(height: 96, run: still ? 0 : phase == 1 ? 0.6 : 1)
-            .shadow(color: .black.opacity(0.45), radius: 9, y: 8)
+        BangMark(height: 54, color: .white)
+            .bangLight(height: 54, run: still ? 0 : phase == 1 ? 0.6 : 1)
             .scaleEffect(still ? 1 : [0.4, 1.15, 1, 0.9][phase])
             .rotationEffect(.degrees(still ? 0 : [-14, 6, 0, 0][phase]))
             .opacity([0, 1, 1, 0][phase])

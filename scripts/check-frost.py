@@ -1,6 +1,6 @@
 """Check full Deck iPhone stills. Requires Pillow.
 
-python3 scripts/check-frost.py level-before.jpg level-after.jpg talk-dir exp-dir
+python3 scripts/check-frost.py level-before.jpg level-after.jpg talk-dir exp-dir hello.jpg
 Use -onboardingStep 2. Capture a full sway of -talk -talkBang idle as idle-*.jpg, then still-*.jpg
 with -reduceMotion. Capture the first gain with -reset -topics food -jump clip -manual
 at native scale as normal-*.jpg and reduced-*.jpg, the latter with -reduceMotion.
@@ -33,14 +33,19 @@ def frames(folder, name):
     return paths
 
 
+def gradient(line):
+    blue, white, warm = (line[int(len(line) * position)] for position in (0.12, 0.5, 0.88))
+    return blue[2] - blue[0] > 90 and min(white) > 220 and warm[0] - warm[2] > 90
+
+
 def check_gain(folder):
-    # With two words seen the first 10 EXP fill x=270...328. Look ahead of it.
+    # Two words seen, with the mini deck: the bar runs from x=270 to x=764.
     for mode in ("normal", "reduced"):
         found = False
         for path in frames(folder, mode):
             with Image.open(path) as image:
-                line = list(image.crop((270, 252, 845, 253)).getdata())
-            if min(line[8]) < 210:
+                line = list(image.crop((270, 252, 764, 253)).getdata())
+            if max(line[8]) < 200:
                 continue
             ahead = line[70:]
             blue = [x for x, (r, _, b) in enumerate(ahead) if b - r > 60]
@@ -51,7 +56,8 @@ def check_gain(folder):
                 found |= any(min(pixel) > 210 for pixel in ahead[max(blue):min(warm)])
         if mode == "normal" and not found:
             raise SystemExit("No blue, white and orange reflection ahead of the EXP fill")
-        if abs(sum(min(pixel) > 225 for pixel in line) - 58) > 2 or max(map(max, line[62:])) > 65:
+        filled = round(len(line) / 10)
+        if not gradient(line[:filled]) or abs(sum(max(p) > 180 for p in line) - filled) > 2:
             raise SystemExit(f"EXP did not settle at 10% in {mode}")
 
 
@@ -69,7 +75,7 @@ def reflection(frame):
     return hits > 20
 
 
-def check(before, after, talk, exp):
+def check(before, after, talk, exp, hello):
     old, new = rows(before), rows(after)
     if len(old) != 5 or len(new) != 5 or any(abs(a - b) > 2 for x, y in zip(old, new) for a, b in zip(x, y)):
         raise SystemExit(f"Level rows or Continue moved: {old} to {new}")
@@ -77,10 +83,13 @@ def check(before, after, talk, exp):
         raise SystemExit("Level choice still has a light background")
 
     # The onboarding track is shared with EXP. Step two ends near x=148.
-    edge = after.crop((126, 104, 148, 112))
+    fill = list(after.crop((86, 105, 148, 106)).getdata())
     empty = after.crop((154, 104, 386, 112))
-    if min(ImageStat.Stat(edge).mean) < 175 or max(ImageStat.Stat(empty).mean) > 65:
+    if not gradient(fill) or max(ImageStat.Stat(empty).mean) > 65:
         raise SystemExit("The settled progress bar has the wrong fill")
+    # The last row used to end on a hard cut at y=554, above the wordmark.
+    if max(hello.crop((75, 544, 402, 554)).convert("L").getdata()) > 15:
+        raise SystemExit("The bottom welcome pills reach the clipping edge")
     check_gain(exp)
 
     model = (145, 156, 335, 460)
@@ -100,6 +109,6 @@ def check(before, after, talk, exp):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
+    if len(sys.argv) != 6:
         raise SystemExit(__doc__)
-    check(screen(sys.argv[1]), screen(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    check(screen(sys.argv[1]), screen(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), screen(sys.argv[5]))

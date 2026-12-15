@@ -142,7 +142,11 @@ private struct WordColumn: View {
             if now, isNew { onSaid?(frame) }
         }
 
-        if let word = token.word {
+        if let word = token.word, !showGloss {
+            column.accessibilityElement(children: .ignore)
+                .accessibilityLabel(token.plain)
+                .accessibilityIdentifier("token-\(word)")
+        } else if let word = token.word {
             Button(action: onTap) { column }
                 .buttonStyle(.plain)
                 .accessibilityLabel([token.plain, gloss].compactMap { $0 }.joined(separator: ", "))
