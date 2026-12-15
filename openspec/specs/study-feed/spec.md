@@ -126,7 +126,7 @@ The card under the clip SHALL show round details on tap, with the word, meaning,
 - **THEN** playback stays paused until both sheets close, and a deliberate pause survives dismissal
 
 ### Requirement: Show EXP in the level row
-The level row SHALL show the full award in place. Its mini deck SHALL open Your words and count each distinct word once. EXP, onboarding and daily progress SHALL spread blue, white and orange across the entire completed portion. A reflection SHALL cross the track once per gain. Reduce Motion SHALL skip the sweep and preserve the gradient.
+The level row SHALL show the full award in place. Its mini deck SHALL open Your words and count each distinct word once. EXP, onboarding and daily progress SHALL match the new word's dot, with a warm left edge, white centre and cool right edge. A reflection SHALL cross the track once per gain. Reduce Motion SHALL skip the sweep and preserve the colours.
 
 #### Scenario: Finish a clip
 - **WHEN** a clip earns 10 EXP
@@ -134,11 +134,22 @@ The level row SHALL show the full award in place. Its mini deck SHALL open Your 
 
 #### Scenario: Read the first gain after the reflection passes
 - **WHEN** the first 10 EXP have landed
-- **THEN** the first tenth runs from blue through white to orange and the rest stays grey
+- **THEN** the first tenth runs from gold through white to cyan and blue and the rest stays grey
 
 #### Scenario: Move from onboarding to Watch
 - **WHEN** a learner advances through onboarding, sees the plan being built and starts the feed on the same phone
-- **THEN** the onboarding tracks and level bar share the same length and three-point thickness. The same refracted light crosses the fill when progress changes.
+- **THEN** all three tracks are three points thick. The onboarding header fills the space between Back and the flame with a 12-point gap at each end. The plan uses its original 198-point track.
+
+### Requirement: Find progress from Watch
+Watch SHALL show the current streak beside the word count. The flame and the level bar SHALL open the same progress sheet, with the streak, daily goal, EXP to the next level, learning totals and stickers.
+
+#### Scenario: Check the streak and return
+- **WHEN** a learner taps the flame, opens the calendar and dismisses both sheets
+- **THEN** the clip pauses under the refracted glass and returns at the same position with its previous playback state and no extra credit
+
+#### Scenario: Open progress with Reduce Motion
+- **WHEN** a learner opens progress with Reduce Motion enabled
+- **THEN** the sheet keeps its stationary highlight and the paused clip stays clear
 
 ### Requirement: Read while watching
 The feed SHALL highlight words in time with speech, skip punctuation and keep the sentence translation above the playback control in full subtitle mode.

@@ -91,9 +91,10 @@ brand agency's system doesn't exist yet.
 4. **Your words.** The collection: every word you have met as a card, the ones you have not as
    face-down backs. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
-5. **Level and progress.** Tap the level bar for your streak, daily goal and stickers.
-   The bar matches the one in onboarding. EXP briefly replaces the level label as light crosses it.
-   The blue, white and orange fill shows what you earned (10 for a clip, 20 for a right answer,
+5. **Level and progress.** The flame beside the word count shows your streak. Tap it or the level
+   bar for your calendar, daily goal, EXP to the next level and stickers. The clip pauses behind
+   the glass. EXP briefly replaces the level label as light crosses the bar.
+   The gold, white and blue fill shows what you earned (10 for a clip, 20 for a right answer,
    50 for a round). The mini deck beside the bar counts unique words and opens Your words.
    The app also tracks days in a row, a calendar of every day you
    watched, and a shelf of frosted stickers for milestones. Reset progress in Settings takes you back

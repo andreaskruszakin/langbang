@@ -7,6 +7,46 @@ final class ProgressSettingsUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testStreakOpensProgressAndReturnsToTheSameClip() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "0.48",
+                               "-seedDays", "4", "-seedWords", "-seedAwards"]
+        app.launch()
+        let flame = app.buttons["streak-progress"]
+        XCTAssertTrue(flame.waitForExistence(timeout: 6))
+        let banner = app.descendants(matching: .any)["day-banner"].firstMatch
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 8))
+        XCTAssertEqual(flame.value as? String, "5 days in a row")
+        XCTAssertGreaterThanOrEqual(flame.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(flame.frame.height, 44)
+        let words = app.buttons["words-seen"]
+        XCTAssertGreaterThanOrEqual(flame.frame.minX, words.frame.maxX)
+        XCTAssertEqual(flame.frame.midY, words.frame.midY, accuracy: 2)
+        let playhead = app.descendants(matching: .any)["clip-progress"].firstMatch
+        let position = playhead.value as? String
+        XCTAssertNotNil(position)
+        flame.tap()
+        let all = app.descendants(matching: .any)
+        let card = all["streak-card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 4))
+        XCTAssertTrue(card.label.contains("5 days in a row"), card.label)
+        let level = all["progress-level"].firstMatch
+        XCTAssertTrue(level.label.contains("360 EXP to level 4"), level.label)
+        XCTAssertTrue(all["shelf-threeDays"].firstMatch.label.contains(", earned "))
+        card.tap()
+        let calendar = all["days-sheet"].firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout: 4))
+        let handle = calendar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.01))
+        handle.press(forDuration: 0.1, thenDragTo: calendar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        XCTAssertTrue(calendar.waitForNonExistence(timeout: 4))
+        app.buttons["close-progress"].tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(flame.waitForExistence(timeout: 4))
+        XCTAssertEqual(playhead.value as? String, position)
+        XCTAssertTrue(app.buttons["level-pill"].label.hasSuffix(", 640 EXP"))
+        XCTAssertEqual(flame.value as? String, "5 days in a row")
+    }
+
     func testResetReturnsToPlacement() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords", "-settings"]

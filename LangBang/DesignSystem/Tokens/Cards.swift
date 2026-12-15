@@ -104,11 +104,8 @@ enum LBLayout {
     /// The level bar and word count share this tap height and the card lands at its midpoint.
     static let feedTopBar: CGFloat = 44
     static let headerInset: CGFloat = 22
-    static let levelWidth: CGFloat = 58
-    static let levelGap: CGFloat = 10
-    static let wordsGap: CGFloat = 14
+    static let levelWidth: CGFloat = 50
+    static let headerGap: CGFloat = 8
     static let wordsWidth: CGFloat = 111
     static let trackHeight: CGFloat = 3
-    /// Reserve the same space for the feed labels even before the learner enters Watch.
-    static let trackMargins = 2 * headerInset + levelWidth + levelGap + wordsGap + wordsWidth
 }

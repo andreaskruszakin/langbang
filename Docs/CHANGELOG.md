@@ -2,6 +2,13 @@
 
 ## 15-12-2026
 
+- [B: streak beside the word count](langbang/feed-v2/refracted-light/README.md#b-streak-beside-the-word-count).
+  `FeedTopBar` puts a day count and flame beside Words. `Deck` holds the paused clip in
+  the swipe glass while `ProgressSheet` opens. `KnowStats` shows the EXP left to the next level.
+  `ProgressSettingsUITests` checks the trip through the calendar and back to the clip.
+- `OnboardingTopBar` fills the gap between Back and the flame again. `BuildingStep` returns
+  to 198 points. Both keep the feed's three-point thickness. `frostRail` and `frostFragments`
+  share the dot's warm and cool edges. `scripts/check-frost.py` checks their order and the track sizes.
 - `LangBang.xcodeproj` sets the app and test targets to 0.2.0 for the revised study feed.
 - `OnboardingTopBar`, `BuildingStep` and `FeedTopBar` share `LBLayout` measurements.
   `frostRail` in `Refraction.metal` bends the light across the fill as each step lands.

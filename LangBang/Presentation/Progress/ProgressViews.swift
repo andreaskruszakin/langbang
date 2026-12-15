@@ -13,11 +13,17 @@ struct StreakCard: View {
     var body: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    // Sits on the number's baseline. Gray until today counts, then red and still.
+                HStack(spacing: 12) {
                     Flame(lit: app.streak > 0 && app.today.clips > 0)
-                        .frame(width: 40, height: 52)
-                    StreakHeadline(streak: app.streak, size: 52)
+                        .frame(width: 32, height: 42)
+                    if app.streak > 1 {
+                        Text("\(app.streak) days in a row")
+                            .font(.system(size: 26, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(LBColor.text)
+                    } else {
+                        StreakHeadline(streak: app.streak, size: 44)
+                    }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
@@ -154,7 +160,6 @@ private struct DayDot: View {
     var body: some View {
         let number = Calendar.current.component(.day, from: date)
         let isToday = Calendar.current.isDateInToday(date)
-        let isFuture = !isToday && date > .now
         ZStack {
             if isToday && done {
                 Circle().fill(LBColor.accent)
@@ -167,7 +172,7 @@ private struct DayDot: View {
                 }
                 Text("\(number)")
                     .font(.system(size: size * 0.42, weight: done ? .semibold : .regular))
-                    .foregroundStyle(done || isToday ? LBColor.text : LBColor.text.opacity(isFuture ? 0.3 : 0.45))
+                    .foregroundStyle(done || isToday ? LBColor.text : LBColor.textMuted)
                     .monospacedDigit()
             }
         }
@@ -175,7 +180,7 @@ private struct DayDot: View {
     }
 }
 
-/// Today's finished rounds against the daily goal, as a line and a thin white bar.
+/// Today's finished rounds against the daily goal.
 struct GoalBar: View {
     let done: Int
     let goal: Int
@@ -189,7 +194,7 @@ struct GoalBar: View {
                 .accessibilityIdentifier("goal-line")
             // Rounds finish while the sheet is closed. Catch the light when it opens.
             FrostTrack(progress: CGFloat(done) / CGFloat(max(1, goal)), trigger: appeared && done > 0 ? done : nil)
-                .frame(height: 6)
+                .frame(height: LBLayout.trackHeight)
                 .onAppear { appeared = true }
         }
     }
@@ -203,18 +208,36 @@ struct GoalBar: View {
     }
 }
 
-/// Learning, as numbers: words at the top level, words seen in clips, minutes listened.
+/// Show what the level bar means, alongside the totals earned so far.
 struct KnowStats: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        HStack(spacing: 0) {
-            Stat(value: app.wordsKnown, label: app.wordsKnown == 1 ? "Word you know" : "Words you know", id: "stat-known")
-            Rectangle().fill(LBColor.hairline).frame(width: 1, height: 48)
-            Stat(value: app.wordsSeen, label: app.wordsSeen == 1 ? "Word seen" : "Words seen", id: "stat-seen")
-            Rectangle().fill(LBColor.hairline).frame(width: 1, height: 48)
-            Stat(value: app.minutesListened, label: app.minutesListened == 1 ? "Minute listened" : "Minutes listened",
-                 id: "stat-minutes")
+        let next = app.expLevel + 1
+        VStack(spacing: 16) {
+            VStack(spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Level \(app.expLevel)")
+                        .font(.system(size: 17, weight: .semibold))
+                    Spacer()
+                    Text("\(Exp.threshold(next) - app.exp) EXP to level \(next)")
+                        .font(LBFont.body)
+                        .foregroundStyle(LBColor.textMuted)
+                }
+                .monospacedDigit()
+                FrostTrack(progress: app.expProgress, trigger: app.exp)
+                    .frame(height: LBLayout.trackHeight)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 18)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("progress-level")
+            HStack(spacing: 0) {
+                Stat(value: app.wordsKnown, label: app.wordsKnown == 1 ? "Word you know" : "Words you know", id: "stat-known")
+                Stat(value: app.wordsSeen, label: app.wordsSeen == 1 ? "Word seen" : "Words seen", id: "stat-seen")
+                Stat(value: app.minutesListened, label: app.minutesListened == 1 ? "Minute listened" : "Minutes listened",
+                     id: "stat-minutes")
+            }
         }
         .padding(.vertical, 16)
         .background(LBColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -464,8 +487,7 @@ struct DayStartBanner: View {
     }
 }
 
-/// Your progress: the streak, what the learner knows, and the sticker shelf. Opened from the level
-/// pill over the feed (`ProgressSheet`) and from Settings.
+/// The feed and Settings share one view of the learner's progress.
 struct ProgressPage: View {
     @Environment(AppModel.self) private var app
     @State private var showDays = false
@@ -481,7 +503,7 @@ struct ProgressPage: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background(LBColor.ink.ignoresSafeArea())
+        .background { ProgressGlass().ignoresSafeArea() }
         .navigationTitle("Your progress")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showDays) { DaysSheet() }
@@ -493,11 +515,43 @@ struct ProgressPage: View {
     }
 }
 
-/// Your progress as a sheet over the feed.
-struct ProgressSheet: View {
+/// Keep the refraction behind the title so text and tap targets stay sharp.
+private struct ProgressGlass: View {
+    @Environment(\.cardsStill) private var still
+    @State private var appeared = false
+
     var body: some View {
-        NavigationStack { ProgressPage() }
-            .presentationBackground(LBColor.ink)
-            .presentationDragIndicator(.visible)
+        LBColor.ink.overlay(alignment: .top) {
+            Color.clear.keyframeAnimator(initialValue: CGFloat(0), trigger: appeared) { [still] _, phase in
+                Rectangle().fill(ShaderLibrary.progressGlass(.boundingRect, .float(still ? 1 : phase)))
+            } keyframes: { _ in
+                CubicKeyframe(1, duration: 0.72)
+            }
+            .frame(height: 176)
+            .onAppear { if !still { appeared = true } }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+struct ProgressSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ProgressPage()
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Close progress", systemImage: "xmark") { dismiss() }
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(LBColor.text)
+                            .accessibilityIdentifier("close-progress")
+                    }
+                }
+        }
+        .presentationDetents([.height(650), .large])
+        .presentationBackground(LBColor.ink)
+        .presentationDragIndicator(.visible)
     }
 }

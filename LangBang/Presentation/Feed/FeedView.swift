@@ -35,7 +35,7 @@ struct FeedView: View {
                 fullPage(page)
             }
             // The card exits through the top of the deck, below the level row.
-            Deck(model: model, flights: flights)
+            Deck(model: model, flights: flights, showingProgress: showProgress)
                 .accessibilityHidden(model.toolsOpen)
                 .overlay {
                     if model.toolsOpen, let clip = model.activePage?.clip {
@@ -128,6 +128,7 @@ private struct Deck: View {
     @Environment(\.cardsStill) private var reduceMotion
     let model: FeedViewModel
     let flights: DotFlights
+    let showingProgress: Bool
     @State private var drag: CGSize = .zero
     @State private var dragStart: ContinuousClock.Instant?
     @State private var drawingBack = false
@@ -188,7 +189,8 @@ private struct Deck: View {
                                      returning: arriving) { frame in
                                 flights.origins[clip.id] = frame
                             }
-                            .modifier(DragFrost(amount: arriving ? 1 - back : front ? pull : 0))
+                            .modifier(DragFrost(amount: arriving ? 1 - back : front ? max(pull, progressFrost) : 0))
+                            .animation(.easeOut(duration: showingProgress ? 0.32 : 0.2), value: progressFrost)
                             .gesture(throwing, including: !front || model.locksScroll ? .subviews : .all)
                             .overlay {
                                 RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
@@ -221,6 +223,9 @@ private struct Deck: View {
             }
         }
     }
+
+    // Hold the swipe's crest just above the sheet without moving or counting the card.
+    private var progressFrost: CGFloat { showingProgress && !reduceMotion ? 0.84 : 0 }
 
     private func cancelDrag() {
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
@@ -470,9 +475,7 @@ struct WordStamp: View {
     }
 }
 
-/// One row over the deck: "Lv 4", the level bar, and "128 words seen" at the row's end, where it
-/// never crowds a card's timer. EXP arrives at the level (`LevelPill`), which opens Progress; the
-/// count opens Your words and updates when a word is seen for the first time.
+/// The flame and level open the same progress sheet. The mini deck still opens Your words.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
     @Binding var deckTarget: CGPoint?
@@ -480,12 +483,39 @@ private struct FeedTopBar: View {
     let onWords: () -> Void
 
     var body: some View {
-        HStack(spacing: LBLayout.wordsGap) {
+        HStack(spacing: LBLayout.headerGap) {
             LevelPill(onProgress: onProgress)
             wordsSeen
+            streak
         }
         .padding(.horizontal, LBLayout.headerInset)
         .frame(height: LBLayout.feedTopBar)
+    }
+
+    private var streak: some View {
+        let days = app.streak
+        return Button(action: onProgress) {
+            HStack(spacing: 4) {
+                Flame(lit: app.today.clips > 0)
+                    .frame(width: 18, height: 24)
+                Text("\(days)")
+                    .font(.system(size: 14, weight: .semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(LBColor.textMuted)
+            }
+            .foregroundStyle(LBColor.text)
+            .frame(minWidth: 48, minHeight: LBLayout.feedTopBar, alignment: .trailing)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .fixedSize()
+        .accessibilityLabel("Your progress")
+        .accessibilityValue(days == 0 ? "No days yet" : days == 1 ? "One day" : "\(days) days in a row")
+        .accessibilityHint("Shows your streak, daily goal and stickers")
+        .accessibilityIdentifier("streak-progress")
     }
 
     private var wordsSeen: some View {
@@ -555,7 +585,7 @@ private struct LevelPill: View {
 
     var body: some View {
         Button(action: onProgress) {
-            HStack(spacing: LBLayout.levelGap) {
+            HStack(spacing: LBLayout.headerGap) {
                 Text("Lv \(app.expLevel)")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)

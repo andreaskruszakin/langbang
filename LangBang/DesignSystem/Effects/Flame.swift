@@ -10,7 +10,7 @@ import SwiftUI
 struct Flame: View {
     var lit = true
     var burning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(paused: !burning || !lit || reduceMotion)) { context in
@@ -20,7 +20,7 @@ struct Flame: View {
             }
         }
         // Ignition: the red grows up out of the gray base on a bouncy spring.
-        .animation(.spring(response: 0.6, dampingFraction: 0.6), value: lit)
+        .animation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.6), value: lit)
         .accessibilityHidden(true)
     }
 
@@ -32,7 +32,7 @@ struct Flame: View {
         return ZStack(alignment: .bottom) {
             if !lit {
                 FlameShape(sway: 0)
-                    .fill(Color.white.opacity(0.16))
+                    .fill(LBColor.textMuted)
                     .transition(.opacity)
             }
             if lit {
