@@ -49,9 +49,9 @@ enum LBFeed {
     /// comparison.
     static let bangerPlacement: BangerPlacement = .doubleTap
 
-    /// The red dot's flight from the new word into your card, and how long each trail lasts.
+    /// The dot's flight from the new word into your card, and how long each trail lasts.
     static let dotFlight = 0.68
-    static let dotTrail = 0.42
+    static let dotTrail = 0.22
 
     /// The new-word card's dark face: #141415.
     static let cardFace: CardFace = .dark

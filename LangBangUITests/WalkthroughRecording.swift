@@ -153,7 +153,7 @@ final class WalkthroughRecording: XCTestCase {
                 app.buttons["full-dictionary"].tap()
                 app.buttons["Kanji"].tap()
                 hold(2)
-                app.swipeDown(velocity: .fast)
+                app.buttons["Done"].tap()
                 hold(1)
             }
             if clips == 2 {

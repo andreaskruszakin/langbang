@@ -1,32 +1,112 @@
 import SwiftUI
 
-/// Grow the paper from the tapped chip without resizing the player or reflowing text.
-struct WordExpansion: Transition {
+/// One sheet of paper, clipped to the word, the preview or the inside of the clip.
+struct WordPanel: View {
+    @Environment(\.cardsStill) private var still
+    let model: FeedViewModel
+    let page: FeedViewModel.Page
+    let selection: DictionarySelection
     let origin: CGRect?
-    let size: CGSize
+    let visible: Bool
+    let close: () -> Void
+    @State private var previewHeight: CGFloat = 0
+    @State private var wordCenter: CGFloat = 0
 
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        let chip = phase.isIdentity ? nil : origin
-        return content
-            .opacity(phase.isIdentity ? 1 : 0)
-            .background(LBColor.paperCard, in: LBFeed.panelShape)
-            .visualEffect { [size, inset = LBFeed.panelInset] view, proxy in
-                let card = proxy.size
-                return view
-                    .scaleEffect(x: (chip?.width ?? card.width) / max(1, card.width),
-                                 y: (chip?.height ?? card.height) / max(1, card.height))
-                    .offset(x: chip.map { $0.midX - size.width / 2 } ?? 0,
-                            y: chip.map { $0.midY - (size.height - inset - card.height / 2) } ?? 0)
+    var body: some View {
+        let expanded = model.dictionaryExpanded
+        ZStack(alignment: .bottom) {
+            if expanded {
+                VStack(spacing: 0) {
+                    HStack {
+                        Button(action: back) {
+                            Label("Back", systemImage: "chevron.left")
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .accessibilityLabel("Back to word")
+                        Spacer()
+                        Button(action: close) {
+                            Text("Done").fontWeight(.semibold).frame(minWidth: 44, minHeight: 44)
+                        }
+                    }
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(LBColor.paperInk)
+                    .buttonStyle(PressStyle())
+                    .padding(.horizontal, 16)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture().onEnded { if $0.translation.height > 30 { back() } })
+                    DictionaryEntry(selection: selection)
+                        .environment(\.dictionaryColors, .paper)
+                }
+                .transition(.opacity)
+                .accessibilityAction(.escape, back)
+                .onDisappear { WordVoice.shared.stop() }
+            } else {
+                SpokenWordPreview(model: model, page: page, selection: selection, close: close, wordCenter: $wordCenter)
+                    .coordinateSpace(name: "word-preview")
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { previewHeight = $0 }
+                    .transition(.opacity)
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .modifier(WordExpansion(origin: origin, previewHeight: previewHeight, wordCenter: wordCenter,
+                                open: visible ? 1 : 0, detail: expanded ? 1 : 0))
+        .padding(LBFeed.panelInset)
+        .animation(still ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: expanded ? 0.32 : 0.26), value: expanded)
+    }
+
+    private func back() {
+        model.dictionaryExpanded = false
     }
 }
 
-struct SpokenWordPreview: View {
+/// Reveal the real chip through the last part of the return instead of replacing it in one frame.
+private struct WordExpansion: AnimatableModifier {
+    let origin: CGRect?
+    let previewHeight: CGFloat
+    let wordCenter: CGFloat
+    var open: CGFloat
+    var detail: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { .init(open, detail) }
+        set { open = newValue.first; detail = newValue.second }
+    }
+
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let height = previewHeight + (size.height - previewHeight) * detail
+            let inset = LBFeed.panelInset
+            let chip = origin?.offsetBy(dx: -inset, dy: -inset)
+                ?? CGRect(x: 0, y: size.height - height, width: size.width, height: height)
+            let scale = 1 - open
+            let window = LBFeed.panelShape.path(in: CGRect(
+                x: chip.minX * scale, y: chip.minY * scale + (size.height - height) * open,
+                width: chip.width * scale + size.width * open, height: chip.height * scale + height * open))
+            // Keep the Japanese centred on its destination even when a note makes the card taller.
+            let shrink = 1 - scale * 0.3
+            let distance = (previewHeight - wordCenter) * shrink
+            content
+                .scaleEffect(shrink, anchor: .bottom)
+                .offset(x: scale * (chip.midX - size.width / 2),
+                        y: scale * (chip.midY - size.height + distance))
+                .opacity(detail > 0 ? open : min(1, open * 2))
+                .background(LBColor.paperCard)
+                .clipShape(window)
+                .contentShape(window)
+                .opacity(min(1, open * 3.5))
+        }
+    }
+}
+
+private struct SpokenWordPreview: View {
     @Environment(AppModel.self) private var app
     @Environment(\.cardsStill) private var reduceMotion
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let selection: DictionarySelection
+    let close: () -> Void
+    @Binding var wordCenter: CGFloat
     @State private var hears = 0
 
     private var clip: Clip { selection.clip }
@@ -68,6 +148,9 @@ struct SpokenWordPreview: View {
                         .font(LBFont.japanese(33, weight: .semibold))
                         .lineLimit(2)
                         .minimumScaleFactor(0.65)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("word-preview")).midY } action: {
+                            wordCenter = $0
+                        }
                         .accessibilityIdentifier("spoken-word")
                     Text(meaning)
                         .font(.system(size: 19, weight: .medium))
@@ -97,7 +180,7 @@ struct SpokenWordPreview: View {
             // A fast flick across a single character can be shorter than the word is tall.
             let projected = drag.predictedEndTranslation
             if delta.height > abs(delta.width), max(delta.height, projected.height) > 24 {
-                model.closePreview()
+                close()
             } else if abs(delta.width) > abs(delta.height), max(abs(delta.width), abs(projected.width)) > 32 {
                 move(to: delta.width < 0 ? adjacent.next : adjacent.previous)
             }
@@ -105,7 +188,7 @@ struct SpokenWordPreview: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: selection.id)
         .onChange(of: selection.id) { WordVoice.shared.stop() }
         .onDisappear { WordVoice.shared.stop() }
-        .accessibilityAction(.escape) { model.closePreview() }
+        .accessibilityAction(.escape, close)
     }
 
     private func move(to index: Int?) {
@@ -127,7 +210,7 @@ struct SpokenWordPreview: View {
 
     private var footer: some View {
         HStack(spacing: 4) {
-            Button { model.dictionary = selection } label: {
+            Button { model.dictionaryExpanded = true } label: {
                 HStack(spacing: 4) {
                     Text("Full dictionary")
                     Image(systemName: "chevron.right").font(.system(size: 12))
@@ -148,7 +231,7 @@ struct SpokenWordPreview: View {
             }
             .accessibilityLabel("Hear it")
             .accessibilityIdentifier("dictionary-hear")
-            Button(action: model.closePreview) {
+            Button(action: close) {
                 Text("Done").fontWeight(.semibold)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())

@@ -1,8 +1,25 @@
 import SwiftUI
 
-/// The red dot that leaves the new word when a distinct clip counts and flies into the next empty
-/// pip on your card in hand, trailing red on one side of its path and blue on the other. Frames are in
-/// the feed's `DotFlights.space`. A pip lights when its dot lands, not before.
+/// The subtitle, the flight and the earned pip use the centre of the Like star.
+/// Give the shader transparent sampling room without changing the dot's footprint.
+struct RefractedDot: View {
+    static let markerSize: CGFloat = 6
+    static let markerPadding: CGFloat = 5
+    let size: CGFloat
+    var phase: CGFloat = 0.52
+
+    var body: some View {
+        Circle()
+            .fill(.white)
+            .frame(width: size, height: size)
+            .padding(size * 0.6)
+            .refractedMark(phase: phase, scale: size / 11)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A pip lights when the dot from the subtitle lands. Frames are in `DotFlights.space`.
 @Observable
 final class DotFlights {
     struct Flight: Identifiable {
@@ -24,12 +41,16 @@ final class DotFlights {
 
     func launch(clipID: String, index: Int, still: Bool) {
         guard !still, let from = origins[clipID], !from.isEmpty, let pip = pips[index] else { return }
-        let flight = Flight(from: CGPoint(x: from.midX, y: from.minY), to: CGPoint(x: pip.midX, y: pip.midY), start: .now)
+        let inset = RefractedDot.markerPadding + RefractedDot.markerSize / 2
+        let flight = Flight(from: CGPoint(x: from.maxX - inset, y: from.minY + inset),
+                            to: CGPoint(x: pip.midX, y: pip.midY), start: .now)
         flights.append(flight)
+        CardHapticTrace.shared.mark("dotLaunch")
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(LBFeed.dotFlight))
             guard let self, self.flights.contains(where: { $0.id == flight.id }) else { return }
             self.flights.removeAll { $0.id == flight.id }
+            CardHapticTrace.shared.mark("dotLanded")
             Haptics.tap()
         }
     }
@@ -48,9 +69,18 @@ struct DotFlightLayer: View {
     var body: some View {
         if !flights.flights.isEmpty {
             TimelineView(.animation) { context in
-                Canvas { canvas, _ in
-                    for flight in flights.flights {
-                        draw(flight, at: context.date, in: &canvas)
+                ZStack {
+                    ForEach(flights.flights) { flight in
+                        let elapsed = context.date.timeIntervalSince(flight.start)
+                        let path = Arc(from: flight.from, to: flight.to)
+                        let t = progress(elapsed)
+                        let lift = sin(.pi * t)
+                        Canvas { canvas, _ in
+                            trail(path, elapsed: elapsed, in: &canvas)
+                        }
+                        RefractedDot(size: 8, phase: 0.52 - 0.36 * lift)
+                            .scaleEffect(0.75 + 0.25 * t + 0.8 * lift)
+                            .position(path.point(t))
                     }
                 }
             }
@@ -59,9 +89,7 @@ struct DotFlightLayer: View {
         }
     }
 
-    private func draw(_ flight: DotFlights.Flight, at now: Date, in canvas: inout GraphicsContext) {
-        let elapsed = now.timeIntervalSince(flight.start)
-        let path = Arc(from: flight.from, to: flight.to)
+    private func trail(_ path: Arc, elapsed: Double, in canvas: inout GraphicsContext) {
         // Two trails, each a run of short segments that fade over `dotTrail`, set off the path to
         // either side: red on the left of the direction of travel, blue on the right.
         let steps = 14
@@ -78,17 +106,10 @@ struct DotFlightLayer: View {
                 segment.move(to: CGPoint(x: p.x + shift.width, y: p.y + shift.height))
                 segment.addLine(to: CGPoint(x: q.x + shift.width, y: q.y + shift.height))
                 let fade = 1 - Double(step) / Double(steps)
-                canvas.stroke(segment, with: .color(colour.opacity(LBFeed.tint * fade)),
+                canvas.stroke(segment, with: .color(colour.opacity(LBFeed.tint * 0.55 * fade)),
                               style: StrokeStyle(lineWidth: 3 * fade + 1, lineCap: .round))
             }
         }
-        guard elapsed < LBFeed.dotFlight else { return }
-        let t = progress(elapsed)
-        let point = path.point(t)
-        // Grows as it leaves the word, shrinks into the pip.
-        let size = 8 * (t < 0.5 ? 0.8 + t * 0.8 : 1.2 - (t - 0.5) * 0.8)
-        canvas.fill(Path(ellipseIn: CGRect(x: point.x - size / 2, y: point.y - size / 2, width: size, height: size)),
-                    with: .color(LBColor.accent))
     }
 
     /// The flight's ease, `cubic-bezier(.45, 0, .2, 1)`.

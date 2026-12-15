@@ -2,6 +2,17 @@
 
 ## 15-12-2026
 
+- `WordPanel` in `SpokenWordPreview.swift` expands `DictionaryEntry` inside the paused
+  clip. `ClipPage` waits for the paper to reach the subtitle before resuming playback.
+  `scripts/check-word-return.py` catches the [blank white chip](langbang/feed-v2/spoken-words/README.md#b-v2-the-dictionary-stays-inside-the-clip) in the old close.
+  `DictionarySheet` and `DictionaryFigures` keep the dark palette outside the feed.
+  `AppModel` and `DayStartBanner` keep the header clear. `DictionaryUITests` taps
+  both ends of a three-line entry and `WalkthroughRecording` closes it with Done.
+- `Deck` in `FeedView.swift` brings the previous speaker back through the glass.
+  `FeedViewModel` keeps the learner's place so a replay can't add a dot, EXP or a view,
+  or put another copy of a skipped clip in the queue. `CoreLoopUITests` covers the return.
+- `RefractedDot` in `DotFlight.swift` gives `SubtitleLine`, the flying dot and each earned
+  slot in `HandCard` the Like star's split light. `LBFeed.dotTrail` shortens the streak behind it.
 - `FeedView`, `ClipTools`, `ClipPage` and `WordExpansion` use `LBFeed.panelInset` and
   `panelShape` so the menu, Report and word preview [fit inside the front card](langbang/feed-v2/clip-controls/README.md#panels-inside-the-front-card).
   `scripts/check-clip-panels.py` checks the gaps and curves on simulator stills.

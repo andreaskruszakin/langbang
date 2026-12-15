@@ -16,7 +16,7 @@ to move along the line. Swipe down, tap Done or tap the picture to return. If yo
 paused the clip yourself, it stays paused.
 
 The picker used a 280 ms opening, a 33 pt word, 8% dimming and 21 pt corners.
-The card closes in 150 ms. Reduce Motion skips the flight.
+That version closed in 150 ms. Reduce Motion skips the flight.
 
 ![First preview and B on the same frame of the rice ball clip](card.jpg)
 
@@ -45,3 +45,35 @@ These captures predate the final card landing and the higher contrast quiz subti
 ![The last row of the welcome screen](hello.jpg)
 ![The level step](level.jpg)
 ![Building the first round](bar.jpg)
+
+## B v2: The dictionary stays inside the clip
+
+The old close left a blank white rectangle over the word. The card now carries the Japanese
+back to the selected subtitle in 260 ms. The player holds that frame until the card lands.
+Before above, after below. Each row shows the preview, the return and the subtitle.
+
+![Closing the preview on 美味しい](collapse.jpg)
+
+Full dictionary grows from the bottom edge of the preview to the top inset of the clip.
+Back or a pull on its header returns to the preview. Done goes straight to the subtitle.
+The four tabs use the same entries as Your words. Before left, after right.
+
+![Full dictionary on the same paused clip](entry-in-clip.jpg)
+
+The old downward drag exposed a black gap. Now the previous speaker comes back through
+the glass. The round remembers where you left off. Even if you skipped a clip early,
+going back to watch it earns nothing. Its scheduled second chance still counts.
+
+![Halfway through the same downward drag, before left and after right](return-glass.jpg)
+
+The dot leaves the top corner of the word and lands in the next empty slot. It catches
+the strongest light halfway there. The split narrows as it lands so each dot stays
+distinct from its neighbour. Before above, after below.
+
+![The subtitle marker, the flying dot and the first earned dot](glass-dots.jpg)
+
+### Requests
+
+> Also, the closing animation back to the text button when you just open it, like the word card, should be smoother. Just like it opens smoothly, it should collapse smoothly. Because right now it collapses from white to dark and it's like this weird transition. It should be more smooth. And when you expand the dictionary, it shouldn't pull up from the bottom. It should sort of expand already the card that's open within the feed window. So I think it's a more nicely thought out experience there. So add like backwards animation of the shimmer when I then want to come back to the previous, let's say, reel or something. Because I think that that would be cool, cooler that way. Yeah, I think that would be pretty much better. So, you know, and that doesn't like say recount the word again into that ball or something. You can go back if you want to. But it doesn't add any word scene to it or something. It's just if you want to see the previous video again from the package, you know, I think that would be cool. And then it's like reverse the refractory shimmer animation on the cards.
+
+> I would make this like flying dot the same sort of refracted shimmer like we do the others, and the ball next to the learning word with that same look as well. [Image: 18092.png; ref=image_2406642b-f773-4c99-9a3c-48fd5efce3de]

@@ -60,10 +60,12 @@ brand agency's system doesn't exist yet.
      phrases. The next round teaches 美味しい. Learners at placement 1 or 2 start there directly.
      Pull a clip up and the picture, subtitles and scrubber frost together. The next video
      waits on its first frame, already fitted to the card. A still sits one place further back.
-     Let go early and the same speaker comes back into focus.
+     Let go early and the same speaker comes back into focus. Pull down to bring an earlier
+     speaker back through the glass. These replays leave your score and place in the round alone.
      Subtitles are chips: the word being said turns white, with the reading above it and its
      meaning under it, and the English sentence below. Watch 80% of a clip containing the word
-     and one dot lights on the card. Replays and repeated mentions count once per clip per round.
+     and a dot flies from the subtitle into the card, catching the same light as the Like star.
+     Replays and repeated mentions count once per clip per round.
      The card shows the first ten dots. Tap it for the exact count, the remaining clips, the
      upcoming quiz and the dictionary. Swipe too soon and the clip comes back once if there's
      still room before the checks. The quiz starts when the deck ends, even with empty dots.
@@ -78,7 +80,9 @@ brand agency's system doesn't exist yet.
 3. **The dictionary.** Tap a subtitle to pause the clip. The [word as spoken](Docs/langbang/feed-v2/spoken-words/README.md)
    opens into a card with its pronunciation and meaning in that sentence. Swipe sideways or tap
    an arrow for the next word. Swipe down, tap the picture or tap Done to return to the clip.
-   Full dictionary opens the headword with the clip's lines and four tabs. Meaning has the reading, the
+   Full dictionary expands the card inside the clip. Back returns to the spoken word. Done folds
+   the card into the subtitle before the speaker continues. The entry shows the headword, the
+   clip's lines and four tabs. Meaning has the reading, the
    kind of word, how common it is, where its pitch falls, the senses and a hear button. 日本語 has
    the same rows with a Japanese definition. Kanji has each kanji's strokes in order, its radical,
    how common it is, the kanji it is part of and words written with it. Grammar cuts the line into
