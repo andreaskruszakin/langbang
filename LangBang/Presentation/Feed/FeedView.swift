@@ -36,11 +36,17 @@ struct FeedView: View {
             }
             // The card exits through the top of the deck, below the level row.
             Deck(model: model, flights: flights)
+                .accessibilityHidden(model.toolsOpen)
+                .overlay {
+                    if model.toolsOpen, let clip = model.activePage?.clip {
+                        ClipTools(model: model, clip: clip)
+                            .transition(.opacity)
+                    }
+                }
                 .padding(.bottom, LBFeed.deckBottom + (model.card == nil ? 0 : LBFeed.barHeight))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: LBFeed.corner, topTrailingRadius: LBFeed.corner))
                 .padding(.horizontal, LBFeed.inset)
                 .padding(.top, LBFeed.deckTop)
-                .accessibilityHidden(model.toolsOpen)
 
             if let clip = model.activePage?.clip {
                 HandRow(model: model, flights: flights, clip: clip, showRound: $showRound)
@@ -58,13 +64,10 @@ struct FeedView: View {
 
             FeedTopBar(deckTarget: $deckTarget, onProgress: { showProgress = true }, onWords: onWords)
                 .accessibilityHidden(model.toolsOpen)
+                .allowsHitTesting(!model.toolsOpen)
             NoticeView(model: model)
             CelebrationStamp()
             if model.preview == nil { DotFlightLayer(flights: flights) }
-            if model.toolsOpen, let clip = model.activePage?.clip {
-                ClipTools(model: model, clip: clip)
-                    .transition(.opacity)
-            }
         }
         .coordinateSpace(name: DotFlights.space)
         .animation(LBMotion.press, value: model.card == nil)
@@ -313,7 +316,10 @@ private struct HandRow: View {
             if hot { app.toggleBanger(clip.id) } else { model.bang(clip) }
         } label: {
             let side = placement == .button ? LBFeed.banger : LBFeed.bangerIcon
-            LBIcon.banger.image(placement == .button ? 30 : 26)
+            let size: CGFloat = placement == .button ? 30 : 26
+            LBIcon.banger.image(size)
+                .padding(4)
+                .refractedMark(phase: 0.46, scale: size / 62, inverted: hot)
                 .iconPress(.banger, trigger: hot ? 1 : 0)
                 .frame(width: side, height: side)
                 .studyControl(Circle(), selected: hot)

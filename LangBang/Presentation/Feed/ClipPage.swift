@@ -5,7 +5,7 @@ import SwiftUI
 /// The progress line runs along the card's bottom edge, and a finger on it scrubs the clip.
 ///
 /// A double tap wins over the single tap so it never changes playback. With
-/// Banger on a double tap (`LBFeed.bangerPlacement`) it also makes the clip a Banger, the Bang mark
+/// Banger on a double tap (`LBFeed.bangerPlacement`) it also makes the clip a Banger, the star
 /// catching the light under the finger.
 struct ClipPage: View {
     @Environment(AppModel.self) private var app
@@ -133,7 +133,7 @@ struct ClipPage: View {
                             .transition(WordExpansion(origin: reduceMotion ? nil : origin, size: proxy.size))
                     }
                 }
-                .padding(12)
+                .padding(LBFeed.panelInset)
             }
             .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: preview == nil ? 0.15 : 0.28),
                        value: preview != nil)
@@ -233,7 +233,8 @@ private struct BangPopView: View {
     @State private var phase = 0
 
     var body: some View {
-        BangMark(height: 62, color: .white)
+        LBIcon.banger.image(62)
+            .foregroundStyle(.white)
             .padding(7)
             .keyframeAnimator(initialValue: CGFloat.zero, trigger: phase > 0) { mark, progress in
                 mark.refractedMark(phase: still ? 0.52 : progress)

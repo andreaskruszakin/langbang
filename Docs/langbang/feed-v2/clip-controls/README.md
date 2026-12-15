@@ -25,3 +25,28 @@ the left, A on the right.
 
 ![The first tap on the dots](menu.jpg)
 ![Close-up of the mark during a double tap](like.jpg)
+
+## Panels inside the front card
+
+The menu used to reach past the clip onto the next card. The menu, Report and word
+preview now sit 10 points inside the clip. Subtracting that gap from the clip's
+28-point radius gives each panel an 18-point radius. The bottom curves share a centre.
+
+Before above, after below. The menu and the word preview now end on the same line.
+
+![Menu and word preview on the same paused frame](panels.jpg)
+
+To check the edges on an iPhone 17 Pro simulator, launch with
+`-reset -muted -topics food -jump clip -freezeAt 0.48`. Add `-more` for the first
+capture and `-dictionary` for the second. Run `python3 scripts/check-clip-panels.py tools.png word.png`
+on the original PNGs with Pillow installed.
+
+Like used to flash two exclamation marks. Now the button and the flash use the same
+star. The small star splits the light over a shorter distance so its tips stay separate.
+Before on the left, after on the right.
+
+![Double tap on the same clip, about 90 milliseconds into the flash](like-star.jpg)
+
+### Request
+
+> Here, like, all the menus concentrically fit within the feed card with their corners and padding, as well as the ones from text, like preview, you know, like the dictionary when you click on the text, the same one also does the same, you know. So it looks really good. The like one, I mean it's a star, but it was supposed to be in this, like, exactly this dithered way, right? This is not dithered, but, you know, this, like, refractory way.

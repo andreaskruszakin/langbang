@@ -52,19 +52,22 @@ using namespace metal;
 
 // A single pass over all the flying silhouettes. Their tails and opposite-colour
 // edges are samples of the original bars and dots, not a second set of particles.
-[[ stitchable ]] half4 frostFragments(float2 p, SwiftUI::Layer layer, float phase) {
-    float rib = fract(p.x / 7.0 + 0.25 * sin(p.y * 0.09 + phase * 5.0)) - 0.5;
-    float2 bend = float2(2.0 * sin(rib * 4.2), 2.2 * rib) * (1.0 - phase);
+[[ stitchable ]] half4 frostFragments(float2 p, SwiftUI::Layer layer, float phase, float scale, float inverted) {
+    float2 local = p / scale;
+    float rib = fract(local.x / 7.0 + 0.25 * sin(local.y * 0.09 + phase * 5.0)) - 0.5;
+    float2 bend = float2(2.0 * sin(rib * 4.2), 2.2 * rib) * (1.0 - phase) * scale;
     float2 q = p + bend;
-    float split = 0.85 + 1.2 * (1 - phase);
+    float split = (0.85 + 1.2 * (1 - phase)) * scale;
     float3 rays = float3(0);
     for (int i = -2; i <= 2; ++i) {
-        float2 at = q + float2(0, float(i) * (2.0 - phase));
+        float2 at = q + float2(0, float(i) * (2.0 - phase) * scale);
         float w = i == 0 ? 0.46 : (abs(i) == 1 ? 0.19 : 0.08);
         rays += w * float3(layer.sample(at + float2(split, 0)).a, layer.sample(at).a,
                            layer.sample(at - float2(split, 0)).a);
     }
     float3 rgb = rays + float3(0.06, 0.23, 0.03) * (rays.r + rays.b);
+    rgb = saturate(rgb);
     float alpha = max(max(rgb.r, rgb.g), rgb.b);
-    return half4(saturate(float4(rgb, alpha)));
+    // The selected star sits on white. Invert the ink inside its premultiplied alpha.
+    return half4(float4(mix(rgb, alpha - rgb, inverted), alpha));
 }

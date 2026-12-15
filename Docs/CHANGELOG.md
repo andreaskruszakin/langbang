@@ -2,6 +2,11 @@
 
 ## 15-12-2026
 
+- `FeedView`, `ClipTools`, `ClipPage` and `WordExpansion` use `LBFeed.panelInset` and
+  `panelShape` so the menu, Report and word preview [fit inside the front card](langbang/feed-v2/clip-controls/README.md#panels-inside-the-front-card).
+  `scripts/check-clip-panels.py` checks the gaps and curves on simulator stills.
+- `BangPopView` now shows the Like button's star. `refractedMark` in `Bang.swift` scales
+  the light split in `Refraction.metal` so the small star stays legible on both button colours.
 - `ClipTools` replaces `ToolsMenu` and `MoreSheet` with [one menu under the dots](langbang/feed-v2/clip-controls/README.md).
   `FeedViewModel` pauses the clip while the controls are open. `ClipPlayer` keeps
   the playhead when speed changes. Topics stays in Settings.
