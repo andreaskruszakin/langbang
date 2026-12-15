@@ -368,6 +368,15 @@ struct OnboardingTextButtonStyle: ButtonStyle {
     }
 }
 
+extension FrostTrack {
+    func onboardingRail() -> some View {
+        frame(height: LBLayout.trackHeight)
+            .containerRelativeFrame(.horizontal) { width, _ in
+                max(1, width - LBLayout.trackMargins)
+            }
+    }
+}
+
 /// The flame pops once as the light reaches the next step.
 struct OnboardingTopBar: View {
     let progress: CGFloat
@@ -389,11 +398,7 @@ struct OnboardingTopBar: View {
             .buttonStyle(PressStyle(scale: 0.92))
             .accessibilityLabel(OnboardingCopy.back)
             .accessibilityIdentifier("back")
-            FrostTrack(progress: max(0.06, progress), trigger: screen)
-                .frame(height: LBOnboard.track)
-                .accessibilityElement()
-                .accessibilityLabel("Progress")
-                .accessibilityValue(Text(Double(progress), format: .percent.precision(.fractionLength(0))))
+            Spacer()
             LBIcon.streak.image(LBOnboard.flame)
                 .foregroundStyle(LBColor.textMuted.mix(with: LBColor.text, by: Double(progress)))
                 .animation(.easeOut(duration: 0.5), value: progress)
@@ -406,6 +411,13 @@ struct OnboardingTopBar: View {
                 }
         }
         .frame(height: LBOnboard.back)
+        .overlay {
+            FrostTrack(progress: progress, trigger: screen)
+                .onboardingRail()
+                .accessibilityElement()
+                .accessibilityLabel("Progress")
+                .accessibilityValue(Text(Double(progress), format: .percent.precision(.fractionLength(0))))
+        }
         .padding(.horizontal, LBOnboard.gutter)
         .padding(.top, LBOnboard.barTop)
     }

@@ -136,8 +136,16 @@ The level row SHALL show the full award in place. Its mini deck SHALL open Your 
 - **WHEN** the first 10 EXP have landed
 - **THEN** the first tenth runs from blue through white to orange and the rest stays grey
 
+#### Scenario: Move from onboarding to Watch
+- **WHEN** a learner advances through onboarding, sees the plan being built and starts the feed on the same phone
+- **THEN** the onboarding tracks and level bar share the same length and three-point thickness. The same refracted light crosses the fill when progress changes.
+
 ### Requirement: Read while watching
 The feed SHALL highlight words in time with speech, skip punctuation and keep the sentence translation above the playback control in full subtitle mode.
+
+#### Scenario: The speaker reaches the new word
+- **WHEN** the new word's subtitle turns white during playback
+- **THEN** its dot stays in the same corner with a dark centre and split colour edges. Its centre returns to white on the dark subtitle. The dot MUST NOT hint at an answer during a check.
 
 #### Scenario: A pause in a sentence
 - **WHEN** the speaker pauses after 唐揚げ in the fried chicken clip

@@ -92,3 +92,29 @@ until it left. The same check failed on that recording.
 ![Level choice and small Bang](host.jpg)
 ![Level progress in detail](rail.jpg)
 ![Five clips in a row](sticker.jpg)
+
+## Progress in 0.2.0
+
+The onboarding bar used to measure 272 by 8 points on an iPhone 17 Pro. It now
+matches the feed at 165 by 3 points. Both adapt to screen width. The level label
+and word count keep their space as the numbers change. The light bends through
+the fill once on each step. Reduce Motion keeps the colours still.
+
+Onboarding left, Watch right. Before above, after below.
+
+![The onboarding and level bars on the same phone](progress-rails.png)
+
+The new word lost its marker just when the speaker said it. The dot now changes
+ink with the subtitle. Its position stays put and the edges still split the light.
+The quiz hides the marker so it can't give the word away.
+
+Speaking left, between mentions right. Before above, after below.
+
+![The dot on white and dark subtitles](word-markers.png)
+
+`python3 scripts/check-frost.py progress level.png speaking.png quiet.png` measures
+the original simulator captures. The script lists the launch arguments.
+
+### Request
+
+> The progress bar is the same sort of refractory shimmer effect. So the same width, right? So I would like the progress bar on onboarding to have the same width that it has on the feed screen. And again, this like refractory effect. [Image: 55757.png; ref=image_d0e1809d-123a-4ba8-964e-a8f94931daac] These cards have this like nice refractory ball. It's super cool, but on when it's highlighted with white, you cannot see the ball. So I would say it should sort of maybe inverse or something that the ball, so it's like black refracted a bit on the white one so you can still see it. Yeah, that'll be better professional look.  You don't know that your sort of progress of your account is inside of the level 1, like your streaks and shits like that. Like, can we design this somehow better? I don't know how, but let's brainstorm a little bit on that one, because I think that would be good to do. And generally, so I would brainstorm there and again run Granola meeting and the flow. If this checks what Yannick has in mind, is this like better polish than we used to have before? Yeah. And after we all do all of these changes, we call it LangBang 0.2.0. So they also know like this is actually totally a bit revamped version of the experience.

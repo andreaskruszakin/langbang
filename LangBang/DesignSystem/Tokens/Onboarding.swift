@@ -63,7 +63,6 @@ enum LBOnboard {
     static let subtitle: CGFloat = 16
 
     static let back: CGFloat = 40
-    static let track: CGFloat = 8
     /// The flame at the end of the track.
     static let flame: CGFloat = 26
     static let barTop: CGFloat = 8
@@ -85,9 +84,6 @@ enum LBOnboard {
     static let smallCorner: CGFloat = 20
     static let lockCorner: CGFloat = 32
     static let lockHeight: CGFloat = 286
-
-    /// Building's bar.
-    static let buildingBar = CGSize(width: 198, height: 8)
 
     /// Ready's card backs.
     static let cardBack = CGSize(width: 142, height: 198)

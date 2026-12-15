@@ -10,6 +10,10 @@ Optionally pass a sixth folder of 12 fps frames for -jump clip -freezeAt 1.2 -ma
 python3 scripts/check-frost.py trail streak.png
 On the first food clip, crop the streak between the English line and the dot
 just as the dot crosses below the scrubber. Keep the dot itself out of the crop.
+
+python3 scripts/check-frost.py progress level.png speaking.png quiet.png
+Use original iPhone 17 Pro PNGs at -onboardingStep 2 and -reset -topics food
+-jump clip -freezeAt 0.48 and 1.28. Use -reduceMotion for the settled fill.
 """
 
 import sys
@@ -114,6 +118,32 @@ def check_trail(path):
     print(f"Split light in {lit}/{strip.height} trail rows.")
 
 
+def check_progress(level, speaking, quiet):
+    def rail(image, y):
+        # The empty end has no halo. Exclude the buttons on either side.
+        spans = groupby(range(200, 1050), key=lambda x: max(image.getpixel((x, y))) > 20)
+        width = max((len(list(span)) for visible, span in spans if visible), default=0)
+        height = sum(max(image.getpixel((745, row))) > 20 for row in range(y - 16, y + 17))
+        return width, height
+
+    level, speaking, quiet = (Image.open(path).convert("RGB") for path in (level, speaking, quiet))
+    if any(im.size != (1206, 2622) for im in (level, speaking, quiet)):
+        raise SystemExit("Use native iPhone 17 Pro PNGs.")
+    onboarding, feed = rail(level, 270), rail(quiet, 252)
+    if onboarding != feed or feed != (495, 9):
+        raise SystemExit(f"Different track sizes in pixels: onboarding {onboarding}, feed {feed}")
+    if not gradient(list(level.crop((356, 270, 452, 271)).getdata())):
+        raise SystemExit("Incomplete spectrum at step two")
+    for image, lit in ((speaking, True), (quiet, False)):
+        centre = image.getpixel((634, 1694))
+        if (lit and max(centre) > 50) or (not lit and min(centre) < 205):
+            raise SystemExit(f"Missing dot on the {'white' if lit else 'dark'} subtitle")
+        edge = list(image.crop((622, 1682, 646, 1706)).getdata())
+        if min(max(r - b for r, _, b in edge), max(b - r for r, _, b in edge)) < 100:
+            raise SystemExit("The dot lost a refracted edge")
+    print("Both tracks are 165 by 3 points. Both dots have a contrasting centre and split edges.")
+
+
 def check(before, after, talk, exp, hello):
     old, new = rows(before), rows(after)
     if len(old) != 5 or len(new) != 5 or any(abs(a - b) > 2 for x, y in zip(old, new) for a, b in zip(x, y)):
@@ -121,9 +151,9 @@ def check(before, after, talk, exp, hello):
     if after.getpixel((350, 800))[0] > 16:
         raise SystemExit("Level choice still has a light background")
 
-    # The onboarding track is shared with EXP. Step two ends near x=148.
-    fill = list(after.crop((86, 105, 148, 106)).getdata())
-    empty = after.crop((154, 104, 386, 112))
+    # On the normalized capture the centred rail runs from x=141 to x=337.
+    fill = list(after.crop((141, 107, 179, 108)).getdata())
+    empty = after.crop((184, 106, 333, 109))
     if not gradient(fill) or max(ImageStat.Stat(empty).mean) > 65:
         raise SystemExit("The settled progress bar has the wrong fill")
     # The last row used to end on a hard cut at y=554, above the wordmark.
@@ -151,6 +181,9 @@ def check(before, after, talk, exp, hello):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 5 and sys.argv[1] == "progress":
+        check_progress(*sys.argv[2:])
+        sys.exit(0)
     if len(sys.argv) == 3 and sys.argv[1] == "trail":
         check_trail(sys.argv[2])
         sys.exit(0)

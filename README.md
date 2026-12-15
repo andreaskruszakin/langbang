@@ -63,7 +63,8 @@ brand agency's system doesn't exist yet.
      Let go early and the same speaker comes back into focus. Pull down to bring an earlier
      speaker back through the glass. These replays leave your score and place in the round alone.
      Subtitles are chips: the word being said turns white, with the reading above it and its
-     meaning under it, and the English sentence below. Watch 80% of a clip containing the word
+     meaning under it, and the English sentence below. The new word's dot turns black on
+     white so you can still spot it as you hear it. Watch 80% of a clip containing the word
      and a dot flies from the subtitle into the card, catching the same light as the Like star.
      Replays and repeated mentions count once per clip per round.
      The card shows the first ten dots. Tap it for the exact count, the remaining clips, the
@@ -90,7 +91,8 @@ brand agency's system doesn't exist yet.
 4. **Your words.** The collection: every word you have met as a card, the ones you have not as
    face-down backs. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
-5. **Level and progress.** EXP briefly replaces the level label as light crosses the whole bar.
+5. **Level and progress.** Tap the level bar for your streak, daily goal and stickers.
+   The bar matches the one in onboarding. EXP briefly replaces the level label as light crosses it.
    The blue, white and orange fill shows what you earned (10 for a clip, 20 for a right answer,
    50 for a round). The mini deck beside the bar counts unique words and opens Your words.
    The app also tracks days in a row, a calendar of every day you

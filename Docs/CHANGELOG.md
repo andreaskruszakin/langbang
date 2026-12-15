@@ -2,6 +2,12 @@
 
 ## 15-12-2026
 
+- `LangBang.xcodeproj` sets the app and test targets to 0.2.0 for the revised study feed.
+- `OnboardingTopBar`, `BuildingStep` and `FeedTopBar` share `LBLayout` measurements.
+  `frostRail` in `Refraction.metal` bends the light across the fill as each step lands.
+  The [two headers](langbang/feed-v2/refracted-light/README.md#progress-in-020) now show the same size bar.
+- `SubtitleLine` inverts `RefractedDot` on the white chip so the new word stays marked
+  while the speaker says it. `scripts/check-frost.py progress` checks both inks and bar sizes.
 - `DotFlightLayer` in `DotFlight.swift` sends one tapered trail through the flying dot's
   `refractedMark` shader. The light fades along the arc without the bright joins between
   the old red and blue strokes. `scripts/check-frost.py trail` checks the

@@ -7,13 +7,14 @@ struct RefractedDot: View {
     static let markerPadding: CGFloat = 5
     let size: CGFloat
     var phase: CGFloat = 0.52
+    var inverted = false
 
     var body: some View {
         Circle()
             .fill(.white)
             .frame(width: size, height: size)
             .padding(size * 0.6)
-            .refractedMark(phase: phase, scale: size / 11)
+            .refractedMark(phase: phase, scale: size / 11, inverted: inverted)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
