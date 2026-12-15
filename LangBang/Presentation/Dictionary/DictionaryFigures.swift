@@ -19,14 +19,14 @@ struct PitchLine: View {
                     let points = highs.enumerated().map { index, high in
                         CGPoint(x: column * (CGFloat(index) + 0.5), y: high ? dot / 2 : dot / 2 + rise)
                     }
-                    context.stroke(Path { $0.addLines(points) }, with: .color(LBColor.paperInk), lineWidth: 1.5)
+                    context.stroke(Path { $0.addLines(points) }, with: .color(LBColor.text), lineWidth: 1.5)
                     for (index, point) in points.enumerated() {
                         let circle = Path(ellipseIn: CGRect(x: point.x - dot / 2, y: point.y - dot / 2, width: dot, height: dot))
                         if index == points.count - 1 {
-                            context.fill(circle, with: .color(LBColor.paper))
-                            context.stroke(circle, with: .color(LBColor.paperInk), lineWidth: 1.5)
+                            context.fill(circle, with: .color(LBColor.ink))
+                            context.stroke(circle, with: .color(LBColor.text), lineWidth: 1.5)
                         } else {
-                            context.fill(circle, with: .color(LBColor.paperInk))
+                            context.fill(circle, with: .color(LBColor.text))
                         }
                     }
                 }
@@ -41,7 +41,7 @@ struct PitchLine: View {
             }
             Text(summary)
                 .font(.system(size: 14))
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
@@ -78,17 +78,17 @@ struct StrokeOrder: View {
                         let transform = CGAffineTransform(scaleX: scale, y: scale)
                         let style = StrokeStyle(lineWidth: 4.5 * scale, lineCap: .round, lineJoin: .round)
                         for earlier in strokes[..<index] {
-                            context.stroke(Path(segments: earlier).applying(transform), with: .color(LBColor.paperPip), style: style)
+                            context.stroke(Path(segments: earlier).applying(transform), with: .color(LBColor.text.opacity(0.22)), style: style)
                         }
-                        context.stroke(Path(segments: strokes[index]).applying(transform), with: .color(LBColor.paperInk), style: style)
+                        context.stroke(Path(segments: strokes[index]).applying(transform), with: .color(LBColor.text), style: style)
                         if case .move(let start) = strokes[index].first {
                             let point = start.applying(transform)
                             context.fill(Path(ellipseIn: CGRect(x: point.x - 2.5, y: point.y - 2.5, width: 5, height: 5)),
-                                         with: .color(LBColor.accentOnPaper))
+                                         with: .color(LBColor.accentText))
                         }
                     }
                     .frame(width: side, height: side)
-                    .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
             }
         }

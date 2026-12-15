@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First run, on paper, hosted by Bang (ONBOARDING.md, "Fun pass", voice A): Hello, then thirteen
+/// First run, hosted by Bang (ONBOARDING.md, "Fun pass", voice A): Hello, then thirteen
 /// screens with a back button, a warming track and the main button pinned to the bottom. The old
 /// screen leaves in 160 ms; the new one's headline lands word by word and its pieces rise in after
 /// it. Bang is drawn above every screen and answers what the learner does. Ready hands the answers
@@ -11,7 +11,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            LBColor.paper.ignoresSafeArea()
+            LBColor.ink.ignoresSafeArea()
             if let flow { OnboardingSteps(flow: flow) }
         }
         .onAppear {
@@ -56,10 +56,10 @@ private struct OnboardingSteps: View {
                 .padding(.top, 12)
                 .padding(.bottom, LBOnboard.dockBottom)
                 .background(alignment: .top) {
-                    // Paper under the button, fading out above it, so a step that scrolls slides
+                    // Ink under the button, fading out above it, so a step that scrolls slides
                     // under it and stays readable.
-                    LinearGradient(stops: [.init(color: LBColor.paper.opacity(0), location: 0),
-                                           .init(color: LBColor.paper, location: 0.25)],
+                    LinearGradient(stops: [.init(color: LBColor.ink.opacity(0), location: 0),
+                                           .init(color: LBColor.ink, location: 0.25)],
                                    startPoint: .top, endPoint: .bottom)
                         .padding(.top, -24)
                         .ignoresSafeArea(edges: .bottom)
@@ -67,7 +67,7 @@ private struct OnboardingSteps: View {
         }
         .coordinateSpace(.named(OnboardingSpace.name))
         .modifier(Tremble(active: flow.trembling))
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(LBColor.text)
     }
 
     /// The leaving screen fades and lifts 10 points in 160 ms; the arriving one shows at once and
@@ -241,7 +241,7 @@ private struct OnboardingSteps: View {
                 app.setPlacement(band: app.library.study.placement.defaultResult)
                 move { flow.next() }
             }
-            .buttonStyle(PaperTextButtonStyle())
+            .buttonStyle(OnboardingTextButtonStyle())
             .accessibilityIdentifier("skip-placement")
             .onboardingRise(6)
         case .building:
@@ -258,7 +258,7 @@ private struct OnboardingSteps: View {
                 flow.say(OnboardingCopy.Reminder.skipped)
                 flow.next(after: .milliseconds(1100))
             }
-            .buttonStyle(PaperTextButtonStyle())
+            .buttonStyle(OnboardingTextButtonStyle())
             .accessibilityIdentifier("skip-reminder")
             .onboardingRise(6)
             main(OnboardingCopy.Reminder.button(flow.reminder.label), id: "remind-me") { askForReminder() }

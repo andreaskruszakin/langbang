@@ -49,11 +49,11 @@ struct DictionarySheet: View {
             .scrollIndicators(.hidden)
         }
         .padding(.top, 14)
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(LBColor.text)
         .font(.system(size: 15))
         .presentationDetents([.fraction(0.7), .large])
         .presentationCornerRadius(30)
-        .presentationBackground(LBColor.paper)
+        .presentationBackground(LBColor.sheet)
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("dictionary")
         .onAppear {
@@ -80,7 +80,7 @@ struct DictionarySheet: View {
                 LBIcon.hear.image(22)
                     .iconPress(.hear, trigger: hears)
                     .frame(width: 46, height: 46)
-                    .background(LBColor.paperFill, in: Circle())
+                    .background(LBColor.sheetRow, in: Circle())
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("Hear it")
@@ -94,12 +94,12 @@ struct DictionarySheet: View {
             if word.reading != word.written {
                 Text(word.reading)
                     .font(LBFont.japanese(17, weight: .regular))
-                    .foregroundStyle(LBColor.paperInk)
+                    .foregroundStyle(LBColor.text)
             }
             Text(word.romaji)
         }
         .font(.system(size: 14))
-        .foregroundStyle(LBColor.paperMuted)
+        .foregroundStyle(LBColor.textMuted)
         .padding(.top, 6)
     }
 
@@ -108,11 +108,11 @@ struct DictionarySheet: View {
     private func facts(_ word: Word) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 9) {
             GridRow {
-                Text("Kind of word").foregroundStyle(LBColor.paperMuted)
+                Text("Kind of word").foregroundStyle(LBColor.textMuted)
                 Text(word.isName ? "name" : word.pos).fontWeight(.medium)
             }
             GridRow {
-                Text("How common").foregroundStyle(LBColor.paperMuted)
+                Text("How common").foregroundStyle(LBColor.textMuted)
                 HStack(spacing: 8) {
                     Text(word.band.short).fontWeight(.medium)
                     CommonBars(filled: word.band.bars)
@@ -120,13 +120,13 @@ struct DictionarySheet: View {
             }
             if let pitch = word.pitch {
                 GridRow(alignment: .center) {
-                    Text("Pitch").foregroundStyle(LBColor.paperMuted)
+                    Text("Pitch").foregroundStyle(LBColor.textMuted)
                     PitchLine(pitch: pitch)
                 }
             }
             if let form = token.form {
                 GridRow {
-                    Text("In this bang").foregroundStyle(LBColor.paperMuted)
+                    Text("In this bang").foregroundStyle(LBColor.textMuted)
                     Text("\(form.label), \(form.rule)").fontWeight(.medium)
                 }
             }
@@ -144,14 +144,14 @@ struct DictionarySheet: View {
                 ForEach(Array(word.meanings.enumerated()), id: \.offset) { index, sense in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
                         Text("\(index + 1)")
-                            .foregroundStyle(LBColor.paperMuted)
+                            .foregroundStyle(LBColor.textMuted)
                             .frame(width: 20, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(sense)
                             if index == usedSense(in: word) {
                                 Text("How it is used in this bang")
                                     .font(.system(size: 12.5, weight: .semibold))
-                                    .foregroundStyle(LBColor.accentOnPaper)
+                                    .foregroundStyle(LBColor.accentText)
                             }
                         }
                     }
@@ -165,7 +165,7 @@ struct DictionarySheet: View {
                 .padding(.top, 18)
         } else {
             Text("No entry for this word yet.")
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
                 .padding(.top, 12)
         }
     }
@@ -191,13 +191,13 @@ struct DictionarySheet: View {
                 .accessibilityIdentifier("definition-ja")
         } else {
             Text("No Japanese definition for this word yet.")
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
                 .padding(.top, 16)
         }
         if let example = word?.example {
             VStack(alignment: .leading, spacing: 4) {
                 Text(example.jp).font(LBFont.japanese(16, weight: .medium))
-                Text(example.en).foregroundStyle(LBColor.paperMuted)
+                Text(example.en).foregroundStyle(LBColor.textMuted)
             }
             .padding(.top, 18)
         }
@@ -208,7 +208,7 @@ struct DictionarySheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                     if index > 0 {
-                        Rectangle().fill(LBColor.paperEdge).frame(height: 1).padding(.vertical, 22)
+                        Rectangle().fill(LBColor.hairline).frame(height: 1).padding(.vertical, 22)
                     }
                     KanjiDetail(entry: entry)
                 }
@@ -216,7 +216,7 @@ struct DictionarySheet: View {
         } else {
             headword
             Text("No kanji in this word. It is written in kana.")
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
                 .padding(.top, 12)
         }
     }
@@ -238,7 +238,7 @@ struct DictionarySheet: View {
                             .font(LBFont.japanese(19, weight: .bold))
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
-                            .background(index == selected ? LBColor.accent.opacity(0.16) : LBColor.paperFill,
+                            .background(index == selected ? LBColor.accent.opacity(0.16) : LBColor.sheetRow,
                                         in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     }
                     .buttonStyle(PressStyle())
@@ -250,7 +250,7 @@ struct DictionarySheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(line.english).font(.system(size: 16, weight: .medium))
                 Text(grammar.summary)
-                    .foregroundStyle(LBColor.paperMuted)
+                    .foregroundStyle(LBColor.textMuted)
                     .accessibilityIdentifier("grammar-summary")
             }
             .font(.system(size: 15))
@@ -266,19 +266,19 @@ struct DictionarySheet: View {
                         .accessibilityIdentifier("grammar-note")
                 }
                 .padding(.top, 14)
-                .overlay(alignment: .top) { Rectangle().fill(LBColor.paperEdge).frame(height: 1) }
+                .overlay(alignment: .top) { Rectangle().fill(LBColor.hairline).frame(height: 1) }
                 .padding(.top, 18)
                 .id(selected)
                 .transition(.opacity)
             }
         } else {
             VStack(alignment: .leading, spacing: 4) {
-                Text("The whole line").font(.system(size: 13, weight: .semibold)).foregroundStyle(LBColor.paperMuted)
+                Text("The whole line").font(.system(size: 13, weight: .semibold)).foregroundStyle(LBColor.textMuted)
                 Text(line.english).font(.system(size: 16))
             }
             Text(word?.grammar ?? "Nothing to note on how this word is used yet.")
                 .font(.system(size: 16))
-                .foregroundStyle(word?.grammar == nil ? LBColor.paperMuted : LBColor.paperInk)
+                .foregroundStyle(word?.grammar == nil ? LBColor.textMuted : LBColor.text)
                 .lineSpacing(2)
                 .padding(.top, 16)
         }
@@ -300,21 +300,21 @@ private struct KanjiDetail: View {
                 Text(entry.char)
                     .font(LBFont.japanese(46, weight: .semibold))
                     .frame(width: 72, height: 72)
-                    .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 5) {
                     GridRow {
-                        Text("Means").foregroundStyle(LBColor.paperMuted)
+                        Text("Means").foregroundStyle(LBColor.textMuted)
                         Text(entry.meaning).fontWeight(.medium)
                     }
                     if !entry.on.isEmpty {
                         GridRow {
-                            Text("Chinese reading").foregroundStyle(LBColor.paperMuted)
+                            Text("Chinese reading").foregroundStyle(LBColor.textMuted)
                             Text(entry.on.joined(separator: ", ")).font(LBFont.japanese(14, weight: .medium))
                         }
                     }
                     if !entry.kun.isEmpty {
                         GridRow {
-                            Text("Japanese reading").foregroundStyle(LBColor.paperMuted)
+                            Text("Japanese reading").foregroundStyle(LBColor.textMuted)
                             Text(entry.kun.joined(separator: ", ")).font(LBFont.japanese(14, weight: .medium))
                         }
                     }
@@ -333,7 +333,7 @@ private struct KanjiDetail: View {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 9) {
                 if let radical = entry.radical {
                     GridRow {
-                        Text("Radical").foregroundStyle(LBColor.paperMuted)
+                        Text("Radical").foregroundStyle(LBColor.textMuted)
                         HStack(spacing: 6) {
                             Text(radical.char).font(LBFont.japanese(16, weight: .semibold))
                             Text(radical.meaning).fontWeight(.medium)
@@ -342,19 +342,19 @@ private struct KanjiDetail: View {
                 }
                 if let strokes = entry.strokes {
                     GridRow {
-                        Text("Strokes").foregroundStyle(LBColor.paperMuted)
+                        Text("Strokes").foregroundStyle(LBColor.textMuted)
                         Text("\(strokes)").fontWeight(.medium).monospacedDigit()
                     }
                 }
                 GridRow {
-                    Text("How common").foregroundStyle(LBColor.paperMuted)
+                    Text("How common").foregroundStyle(LBColor.textMuted)
                     Text(entry.frequency.map { "No. \($0.formatted()) of the 2,500 most used" } ?? "Not in the 2,500 most used")
                         .fontWeight(.medium)
                         .accessibilityIdentifier("kanji-frequency")
                 }
                 if let parts = entry.partOf, !parts.isEmpty {
                     GridRow(alignment: .firstTextBaseline) {
-                        Text("Part of").foregroundStyle(LBColor.paperMuted)
+                        Text("Part of").foregroundStyle(LBColor.textMuted)
                         Text(parts.joined(separator: " "))
                             .font(LBFont.japanese(17, weight: .medium))
                             .accessibilityIdentifier("kanji-part-of")
@@ -372,7 +372,7 @@ private struct KanjiDetail: View {
                             Text(example.word).font(LBFont.japanese(17, weight: .semibold))
                             Text(example.reading)
                                 .font(LBFont.japanese(14, weight: .regular))
-                                .foregroundStyle(LBColor.paperMuted)
+                                .foregroundStyle(LBColor.textMuted)
                             Text(example.meaning).font(.system(size: 15))
                         }
                     }
@@ -423,7 +423,7 @@ private struct LineStrip: View {
                 let token = clip.tokens[index]
                 let word = Text(token.plain)
                     .font(LBFont.japanese(20, weight: .bold))
-                    .foregroundStyle(isCurrent ? LBColor.paperInk : LBColor.paperMuted)
+                    .foregroundStyle(isCurrent ? LBColor.text : LBColor.textMuted)
                     .padding(.horizontal, 4)
                     .padding(.vertical, 2)
                     .background(index == selected ? LBColor.accent.opacity(0.16) : .clear,
@@ -454,10 +454,10 @@ private struct TabTrack: View {
                 } label: {
                     Text(tab.rawValue)
                         .font(.system(size: 13, weight: tab == selection ? .semibold : .medium))
-                        .foregroundStyle(tab == selection ? LBColor.paper : LBColor.paperMuted)
+                        .foregroundStyle(tab == selection ? LBColor.ink : LBColor.textMuted)
                         .frame(maxWidth: .infinity)
                         .frame(height: 32)
-                        .background(tab == selection ? LBColor.paperInk : .clear,
+                        .background(tab == selection ? LBColor.text : .clear,
                                     in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .contentShape(Rectangle())
                 }
@@ -466,7 +466,7 @@ private struct TabTrack: View {
             }
         }
         .padding(3)
-        .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 }
 
@@ -478,7 +478,7 @@ private struct CommonBars: View {
         HStack(spacing: 2) {
             ForEach(0..<5, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(index < filled ? LBColor.paperInk : LBColor.paperPip)
+                    .fill(index < filled ? LBColor.text : LBColor.text.opacity(0.22))
                     .frame(width: 4, height: 12)
             }
         }
@@ -500,10 +500,10 @@ private struct KnowButton: View {
         } label: {
             Text(known ? "You know this one" : "I know this word")
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(known ? LBColor.paperMuted : LBColor.paperInk)
+                .foregroundStyle(known ? LBColor.textMuted : LBColor.text)
                 .padding(.horizontal, 14)
                 .frame(height: 36)
-                .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(PressStyle())
         .disabled(known)

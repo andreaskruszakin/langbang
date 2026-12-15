@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The sticker shelf in Your progress: every award in a row you scroll sideways. Earned ones in full
-/// colour at their own tilt, locked ones as a dashed outline of the same shape with the name as
-/// the hint. The one surface at rest that keeps red, because each red piece is already earned.
+/// The shelf uses the same frosted face as the award that landed over the clip.
+/// A locked sticker shows just its cut line and name.
 struct StickerShelf: View {
     @Environment(AppModel.self) private var app
 
@@ -26,7 +25,7 @@ struct StickerShelf: View {
                     }
                 }
                 .padding(.horizontal, 18)
-                // Room for the tilted corners and the white edge's shadow.
+                // Room for the tilted corners and the glass rim.
                 .padding(.vertical, 6)
             }
             .scrollIndicators(.hidden)

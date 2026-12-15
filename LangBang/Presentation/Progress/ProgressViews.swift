@@ -186,14 +186,8 @@ struct GoalBar: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(done > 0 ? LBColor.text : LBColor.textMuted)
                 .accessibilityIdentifier("goal-line")
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
-                    Capsule().fill(LBColor.text)
-                        .frame(width: done == 0 ? 0 : max(6, proxy.size.width * min(1, CGFloat(done) / CGFloat(goal))))
-                }
-            }
-            .frame(height: 6)
+            FrostTrack(progress: CGFloat(done) / CGFloat(max(1, goal)), trigger: done)
+                .frame(height: 6)
         }
     }
 

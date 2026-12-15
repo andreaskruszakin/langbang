@@ -6,6 +6,24 @@ Let a learner watch Japanese clips, look up individual words and check what they
 
 ## Requirements
 
+### Requirement: Keep the study palette across the app
+Onboarding, Watch, Your words, the dictionary and More SHALL use dark surfaces. The fourteen onboarding steps MUST keep their layout, wording and actions.
+
+#### Scenario: Choose a level
+- **WHEN** the learner selects a level
+- **THEN** the selected row and Continue use dark ink on white and the controls stay in their original positions
+
+#### Scenario: Earn a sticker
+- **WHEN** a sticker lands over the clip
+- **THEN** the earned shape has a frosted rim that also appears on the shelf, while locked slots show a dashed outline
+
+### Requirement: Light the speaking character
+Hello and Talk SHALL share Bang's frosted glass. In Talk the reflection SHALL follow the existing pose and voice level without changing mouth timing.
+
+#### Scenario: Open Talk with Reduce Motion
+- **WHEN** the idle character is on screen with Reduce Motion enabled
+- **THEN** both coloured edges remain visible and the reflection stays still
+
 ### Requirement: Give a first-time learner a complete round
 The app SHALL start "We just met" with です regardless of topic. Reset progress MUST clear the previous placement and let the learner choose again.
 
@@ -77,7 +95,7 @@ The card under the clip SHALL show round details on tap, with the word, meaning,
 - **THEN** playback stays paused until both sheets close, and a deliberate pause survives dismissal
 
 ### Requirement: Show EXP in the level row
-The level row SHALL show the full award in place with one light sweep and keep the words counter still.
+The level row SHALL show the full award in place with one light sweep and keep the words counter still. The sweep MUST stay inside the earned portion of the track.
 
 #### Scenario: Finish a clip
 - **WHEN** a clip earns 10 EXP

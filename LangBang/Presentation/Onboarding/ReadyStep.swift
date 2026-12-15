@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Ready: two red card backs with the real mark, the top one tilted, and the plan read back under
+/// Ready: two card backs with the real mark, the top one tilted, and the plan read back under
 /// them. A light sweeps once across the top card as it arrives. A tap on the card or the last
 /// button (`ReadyButton`) turns the top card over to the first word's small card, which grows to 110%, and Bang says what
 /// the word means. "Start watching" then opens the feed on that word's new-word card. Under Reduce
@@ -78,18 +78,18 @@ struct ReadyStep: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 6)
-        .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: LBOnboard.smallCorner, style: .continuous))
+        .background(LBColor.card, in: RoundedRectangle(cornerRadius: LBOnboard.smallCorner, style: .continuous))
     }
 
     /// A property row: the label in the second gray, the value in near-black.
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(label)
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
                 .frame(width: 116, alignment: .leading)
             Text(value)
                 .font(.system(size: 15.5, weight: .medium))
-                .foregroundStyle(LBColor.paperInk)
+                .foregroundStyle(LBColor.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -115,21 +115,21 @@ struct ReadyButton: View {
         Text(flow.flipped ? OnboardingCopy.Ready.start : OnboardingCopy.Ready.button)
             .font(.system(size: 18, weight: .bold))
             .tracking(-0.18)
-            .foregroundStyle(LBColor.onAccent)
+            .foregroundStyle(LBColor.onPrimary)
             .contentTransition(.opacity)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background {
                 Capsule()
-                    .fill(LBColor.accent)
+                    .fill(LBColor.primary)
+                    .overlay { FrostSweep().id(flow.flipped) }
                     .overlay(alignment: .leading) {
                         Rectangle()
-                            .fill(Color.black.opacity(0.24))
+                            .fill(LBColor.spillBlue.opacity(0.24))
                             .scaleEffect(x: charge, y: 1, anchor: .leading)
                     }
                     .clipShape(Capsule())
             }
-            .glassEffect(cornerRadius: height / 2, tint: LBColor.accent)
             .contentShape(Capsule())
             .scaleEffect(held == nil ? 1 : 0.97)
             .animation(LBMotion.press, value: held == nil)
@@ -183,41 +183,27 @@ struct ReadyButton: View {
     }
 }
 
-/// A red card back: the real mark in white inside a thin inset frame. `deep` is the one underneath.
+/// A dark card back: the real mark in white inside a thin inset frame. `deep` is the one underneath.
 /// The top card catches one sweep of light as it arrives.
 private struct CardBack: View {
     let deep: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var swept = false
-
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: LBOnboard.cardBackCorner, style: .continuous)
         ZStack {
-            shape.fill(deep ? LBColor.cardBackDeep : LBColor.accent)
+            shape.fill(deep ? LBColor.inkRaised : LBColor.cardDark)
+                .overlay(shape.strokeBorder(LBColor.hairline))
             if !deep {
                 // Concentric with the card: its corner minus the 7 point inset.
                 RoundedRectangle(cornerRadius: LBOnboard.cardBackCorner - 7, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.28), lineWidth: 2)
                     .padding(7)
-                BangMark(height: 92, color: LBColor.onAccent)
-                if !reduceMotion {
-                    LinearGradient(colors: [.white.opacity(0), .white.opacity(0.35), .white.opacity(0)],
-                                   startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 70)
-                        .rotationEffect(.degrees(20))
-                        .offset(x: swept ? LBOnboard.cardBack.width : -LBOnboard.cardBack.width)
-                        .clipShape(shape)
-                        .allowsHitTesting(false)
-                }
+                BangMark(height: 92, color: .white).bangLight(height: 92)
+                FrostSweep()
             }
         }
         .frame(width: LBOnboard.cardBack.width, height: LBOnboard.cardBack.height)
         .clipShape(shape)
-        .shadow(color: deep ? .clear : LBColor.accent.opacity(0.3), radius: 16, y: 12)
-        .onAppear {
-            guard !deep, !reduceMotion else { return }
-            withAnimation(LBMotion.sheen) { swept = true }
-        }
+        .shadow(color: deep ? .clear : LBColor.cardShadow, radius: 16, y: 12)
     }
 }
 

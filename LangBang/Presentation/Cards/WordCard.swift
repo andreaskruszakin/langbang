@@ -294,11 +294,11 @@ struct UnmetCard: View {
     var body: some View {
         let size = LBCard.Size.small
         ZStack {
-            LBColor.cardUnmet
+            LBColor.cardDark
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(LBColor.paperInk.opacity(0.1), lineWidth: 1)
+                .strokeBorder(LBColor.hairline, lineWidth: 1)
                 .padding(6)
-            BangMark(height: 44, color: LBColor.paperInk.opacity(0.2))
+            BangMark(height: 44, color: LBColor.text.opacity(0.2))
         }
         .frame(width: size.width, height: size.height)
         .clipShape(RoundedRectangle(cornerRadius: size.corner, style: .continuous))
@@ -468,8 +468,8 @@ struct CardInk {
 }
 
 extension EnvironmentValues {
-    /// The paper word cards are printed on: the feed sets `.dark`, everywhere else stays `.paper`.
-    @Entry var cardFace: CardFace = .paper
+    /// The same card stock follows a word through Ready, Watch and the collection.
+    @Entry var cardFace: CardFace = LBFeed.cardFace
 }
 
 extension View {

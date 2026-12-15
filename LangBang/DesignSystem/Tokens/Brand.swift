@@ -32,40 +32,18 @@ enum LBColor {
     static let primary = Color.white
     static let onPrimary = Color.black
 
-    // Paper: every card and sheet in the study flow (option F in exercise-v1/proposals.html).
-    static let paper = Color(red: 0.965, green: 0.957, blue: 0.937)
+    // Bang's white transcript bubbles and ink on pale card stock.
+    static let paperCard = Color.white
     static let paperInk = Color(red: 0.078, green: 0.078, blue: 0.078)
-    static let paperMuted = Color(red: 0.416, green: 0.416, blue: 0.416)
-    /// Answers, chips and tab tracks on paper.
-    static let paperFill = Color.black.opacity(0.06)
-    /// Empty pips on paper.
-    static let paperPip = Color.black.opacity(0.14)
-    /// The red for text on paper, where the bright accent falls under 4.5:1: the cheeky line, +EXP.
-    static let accentOnPaper = Color(red: 0.769, green: 0.047, blue: 0.102)
     /// The top bar's pills and the bottom row's buttons over a clip.
     static let pill = Color(red: 0.173, green: 0.173, blue: 0.180).opacity(0.66)
     static let pillOnClip = Color(white: 0.118).opacity(0.55)
     /// A right answer.
     static let right = Color(red: 0.13, green: 0.60, blue: 0.33)
 
-    // Onboarding, drawn on paper (exercise-v1/onboarding.html, "On the nose" on paper).
-    /// Option rows, chips, reviews and the plan card on paper.
-    static let paperCard = Color.white
-    /// A picked option or chip: the accent at 11% over the card.
-    static let paperPicked = Color(red: 0.989, green: 0.897, blue: 0.903)
-    /// The hairline ring of a floating card on paper.
-    static let paperEdge = paperInk.opacity(0.1)
-    /// The ink a floating card's drop shadow is mixed from.
-    static let paperShadow = paperInk.opacity(0.14)
     /// The lock screen in the reminder preview, and the glass of the banner on it.
     static let lockScreen = Color(white: 0.043)
     static let lockBanner = Color.white.opacity(0.16)
-    /// The card back under the top one on Ready: the accent mixed 55% with black.
-    /// The light red among onboarding's thrown bangs.
-    static let burstLight = Color(red: 1.0, green: 0.541, blue: 0.451)
-    /// Check's right answer: the green at 26% over the card.
-    static let rightOnPaper = Color(red: 0.774, green: 0.896, blue: 0.825)
-    static let cardBackDeep = Color(red: 0.495, green: 0.033, blue: 0.066)
 
     // Word cards (exercise-v1/cards.html, version 4).
     /// The card's warm white paper, #FCFBF8.
@@ -91,8 +69,6 @@ enum LBColor {
         Color(red: 0.239, green: 0.863, blue: 0.518), Color(red: 1.0, green: 0.824, blue: 0.247),
         Color(red: 1.0, green: 0.361, blue: 0.541), Color(red: 0.482, green: 0.361, blue: 1.0),
     ]
-    /// The faint gray of a card not met yet in the collection.
-    static let cardUnmet = paperInk.opacity(0.06)
 }
 
 /// System type throughout: bold titles, regular body, Hiragino for Japanese.

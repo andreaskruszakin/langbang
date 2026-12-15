@@ -168,7 +168,6 @@ private struct WordColumn: View {
 struct Pips: View {
     let level: Int
     var hot = false
-    var onPaper = true
     var width: CGFloat = 12
     var height: CGFloat = 4
 
@@ -187,8 +186,8 @@ struct Pips: View {
     private func color(_ index: Int) -> Color {
         if index < level {
             if hot && index == level - 1 { return LBColor.accent }
-            return onPaper ? LBColor.paperInk : LBColor.text
+            return LBColor.text
         }
-        return onPaper ? LBColor.paperPip : Color.white.opacity(0.28)
+        return LBColor.text.opacity(0.28)
     }
 }

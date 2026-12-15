@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Bang, onboarding's host (ONBOARDING.md, "Bang is the host"): one view for the whole flow, drawn
 /// above the screens, so he stays while the screen under him changes and flies between his places
-/// on a spring. On question screens his line sits in a white bubble to his right and pops when it
+/// on a spring. On question screens his line sits in a bubble to his right and pops when it
 /// changes. Tapping him gets a hop and one of three lines.
 ///
 /// On Hello he is the glass Bang inside the screen, bending the pills behind him, so this view is
@@ -77,13 +77,13 @@ struct OnboardingHost: View {
         }
     }
 
-    /// Bang's line in a white bubble with a small tail toward him, as tall as its text. Three lines
+    /// Bang's line in a bubble with a small tail toward him, as tall as its text. Three lines
     /// at most fit between the headline and the first row, so past that the type shrinks.
     private var bubble: some View {
         Text(flow.line)
             .font(.system(size: bubbleText, weight: .medium))
             .lineSpacing(1)
-            .foregroundStyle(LBColor.paperInk)
+            .foregroundStyle(LBColor.text)
             .lineLimit(3)
             .minimumScaleFactor(0.75)
             .fixedSize(horizontal: false, vertical: true)
@@ -91,10 +91,10 @@ struct OnboardingHost: View {
             .padding(.vertical, 11)
             .background {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(LBColor.paperCard)
+                    .fill(LBColor.card)
                     .overlay(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(LBColor.paperCard)
+                            .fill(LBColor.card)
                             .frame(width: 12, height: 12)
                             .rotationEffect(.degrees(45))
                             .offset(x: -5)
@@ -221,7 +221,7 @@ struct BangPose {
     }
 }
 
-/// The bursts of small bangs: red, near-black and a light red, thrown 90 to 320 points from one
+/// The bursts of small bangs: red, white and blue, thrown 90 to 320 points from one
 /// point with a random spin, gone in about a second. Reduce Motion throws none.
 struct OnboardingBursts: View {
     let bursts: [OnboardingFlow.Burst]
@@ -261,7 +261,7 @@ private struct ThrownBang: View {
             spin = random.next() * 720 - 360
             scale = 0.7 + random.next() * 1.1
             duration = 0.65 + random.next() * 0.45
-            color = [LBColor.accent, LBColor.accent, LBColor.paperInk, LBColor.burstLight][index % 4]
+            color = [LBColor.spillRed, LBColor.text, LBColor.spillBlue, LBColor.text][index % 4]
         }
     }
 

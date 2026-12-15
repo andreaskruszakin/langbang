@@ -11,7 +11,7 @@ import SwiftUI
 /// behind them, and they sit between the right rail's edges so their lines never run under it.
 struct CelebrationStamp: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     @State private var shown: AppModel.Celebration?
     @State private var landed = false
     @State private var squash = false
@@ -95,7 +95,8 @@ struct CelebrationStamp: View {
                               anchor: .topLeading, perspective: 0.6)
             .offset(y: reduceMotion || landed ? 0 : style.fromY)
             .opacity(landed ? 1 : 0)
-            .bangBurst(trigger: burst, pieces: shown.award.isBig ? 30 : 18, reach: shown.award.isBig ? 220 : 160)
+            .bangBurst(trigger: burst, pieces: shown.award.isBig ? 30 : 18, reach: shown.award.isBig ? 220 : 160,
+                       colours: (LBColor.spillRed, LBColor.spillBlue))
     }
 
     /// Nothing else has the feed: no card, check or round end, no day banner, on the Watch tab.
@@ -126,8 +127,10 @@ struct CelebrationStamp: View {
         // The hit: when the sticker meets the glass, not when it starts moving.
         try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 110))
         haptic(celebration.award)
-        burst += 1
-        if celebration.award.isBig { flash += 1 }
+        if !reduceMotion {
+            burst += 1
+            if celebration.award.isBig { flash += 1 }
+        }
         if style.stamps, !reduceMotion {
             withAnimation(.easeOut(duration: 0.07)) { squash = true }
             try? await Task.sleep(for: .milliseconds(70))

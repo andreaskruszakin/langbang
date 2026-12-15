@@ -91,12 +91,6 @@ Hit place(float2 p, Pose pose, int which) {
     return { b.d * scale, which, s, b.dot < b.bar };
 }
 
-Hit nearest(float2 p, Pose pose) {
-    Hit a = place(p, pose, 0);
-    Hit b = place(p, pose, 1);
-    return a.d < b.d ? a : b;
-}
-
 float field(float2 p, Pose pose) {
     return min(place(p, pose, 0).d, place(p, pose, 1).d);
 }
@@ -105,13 +99,8 @@ float hash(float2 p) {
     return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
 }
 
-// The icon's fill: a radial gradient over each piece's box, light at (0.38, 0.32).
-half3 iconRed(float t) {
-    half3 light = half3(1.0, 0.515, 0.44);   // hsl(8 100% 72%)
-    half3 mid = half3(0.883, 0.037, 0.093);  // hsl(356 92% 46%)
-    half3 deep = half3(0.228, 0.012, 0.026); // hsl(356 90% 12%)
-    return t < 0.55 ? mix(light, mid, half(t / 0.55)) : mix(mid, deep, half((t - 0.55) / 0.45));
-}
+constant half3 warm = half3(1.0, 0.29, 0.11);
+constant half3 cool = half3(0.18, 0.49, 1.0);
 
 } // namespace talkbang
 
@@ -124,19 +113,17 @@ using namespace talkbang;
 /// - time: seconds since the view appeared, for the idle sway and breathing.
 /// - level: loudness of whoever is talking, 0...1, already sprung on the Swift side so it wobbles.
 /// - listen, speak: 0...1, how far into the listening or speaking pose the bang is.
-/// - heat: how much of the icon's red shows. Low at rest; red belongs to the moments that matter.
+/// - heat: how much light the glass carries, brightest on voiced syllables.
 /// - motion: 1 normally, 0 under Reduce Motion (the shape holds still, the light still follows).
 /// - mouth: the ! dot's width and height as multiples of its rest size, from the vowel Bang is saying.
 /// - bend: how far the glass bends what is behind it. Talk uses 14.
 /// - through: how much of what is behind shows through the glass, 0...1. Talk uses 0.28.
-/// - paper: 0 on Talk's black ground; 1 on paper, where a glow would vanish, so the paper around
-///   the glass is tinted toward red instead and nothing fades at the view's edge.
 /// - centre, box: where Bang stands in the view and the height of the box he is drawn in, in
 ///   points. Talk passes the view's middle and height; onboarding's Hello draws him over a wider
 ///   layer of word pills.
 [[ stitchable ]] half4 talkBang(float2 position, SwiftUI::Layer layer, float2 size, float time,
                                 float level, float listen, float speak, float heat, float motion,
-                                float2 mouth, float bendStrength, float through, float paper,
+                                float2 mouth, float bendStrength, float through,
                                 float2 centre, float box) {
     // Points to icon units: the mark (about 630 units tall) fills three quarters of the box,
     // leaving room for the glow and for squash and stretch.
@@ -153,22 +140,23 @@ using namespace talkbang;
     pose.mouth = 1 + (mouth - 1) * motion;
     pose.nod = motion * listen * (14 + level * 26);
 
-    Hit hit = nearest(p, pose);
+    Hit a = place(p, pose, 0);
+    Hit b = place(p, pose, 1);
+    Hit hit = a.d < b.d ? a : b;
     float d = hit.d;
     float aa = unitsPerPoint * 0.6;
     float coverage = smoothstep(aa, -aa, d);
 
-    // Outside: the halo behind, plus a red glow off the glass that brightens with the voice.
+    // The second bang is upside down. Keep red on the viewer's left on both pieces.
+    float side = (hit.local.x - 436.0) * (hit.which == 0 ? 1.0 : -1.0);
+    half3 fringe = mix(warm, cool, half(smoothstep(-32.0, 32.0, side)));
     half4 behind = layer.sample(position);
-    float glowAmount = exp(-max(d, 0.0) / 45.0) * (0.05 + 0.12 * heat + 0.3 * speak * level);
-    half3 glowColor = half3(0.90, 0.06, 0.12);
-    // Everything outside the glass fades out before the view's edge, so no box shows.
+    float glowAmount = exp(-max(d, 0.0) / 19.0) * (0.12 + 0.1 * heat + 0.14 * speak * level);
     float2 edge = min(position, size - position);
-    float fade = smoothstep(0.0, 64.0, edge.x) * smoothstep(0.0, 64.0, edge.y);
-    half4 onDark = (behind + half4(glowColor * glowAmount, glowAmount)) * half(fade);
-    // On paper the glow would add light to a ground that is already light, so it tints instead.
-    half4 onLight = half4(mix(behind.rgb, glowColor * behind.a, half(min(glowAmount * 1.6, 0.6))), behind.a);
-    half4 outside = mix(onDark, onLight, half(paper));
+    half glow = half(glowAmount * smoothstep(0.0, 38.0, min(edge.x, edge.y)));
+    // Blend the two rim lights in the space between the bars.
+    half3 halo = mix(half3(0.75, 0.78, 1.0), fringe, half(smoothstep(0.0, 32.0, abs(a.d - b.d))));
+    half4 outside = half4(behind.rgb + halo * glow, behind.a + glow * (1.0h - behind.a));
 
     if (coverage <= 0.0) return outside;
 
@@ -186,27 +174,30 @@ using namespace talkbang;
     float2 bend = n.xy * bendStrength * (1 - n.z) / max(n.z, 0.2);
     half4 refracted = layer.sample(position - bend);
 
-    // Body colour from the icon's gradient, in the piece's own box. At rest it is dark ruby glass,
-    // close to the icon's ground; the icon's full red comes in with `heat`.
-    float2 lo = hit.onDot ? float2(372, 702) : float2(366, 205);
-    float2 hi = hit.onDot ? float2(500, 830) : float2(506, 664);
-    float2 uv = (hit.local - lo) / (hi - lo);
-    float t = clamp(length(uv - float2(0.38, 0.32)) / 0.8, 0.0, 1.0);
-    half3 body = iconRed(t) * half(0.22 + 0.78 * heat);
-    // The voice lights the glass from inside, strongest where it is thickest.
-    body += half3(1.0, 0.36, 0.28) * half(speak * level * 0.3 * inside);
-
-    // Glass lets some of what is behind through.
-    half3 glass = mix(refracted.rgb, body, half(1 - through));
+    // A reflection crosses once on arrival. During a conversation the same highlight
+    // follows the voice through the rounded surface, including the mouth as it opens.
+    float y = (hit.local.y - 512.0) * (hit.which == 0 ? 1.0 : -1.0);
+    float along = side + y * 0.09 + 24.0 * n.x;
+    // At rest the highlight rocks with the existing tilt. No separate animation clock.
+    float sway = 33.0 * pose.tilt + 8.0 * breath;
+    float arrival = mix(-135.0, sway, smoothstep(0.2, 1.35, time));
+    float voice = 82.0 * saturate(level) - 41.0 + 8.0 * breath;
+    float centreLine = motion * mix(arrival, voice, saturate(listen + speak));
+    float shine = motion * (1.0 - smoothstep(0.0, 32.0, abs(along - centreLine)));
+    float rib = cos(side * 0.115 + 0.9 * sin(y * 0.013) + 2.0 * n.x);
+    half3 ice = half3(0.84, 0.89, 1.0) * half(0.69 + heat * 0.31 + rib * 0.055);
+    half3 body = mix(ice, fringe, half(0.85 * (1.0 - inside) + 0.08));
+    half3 glass = mix(body, refracted.rgb, half(through * 0.65));
+    glass += half3(0.30, 0.33, 0.38) * half(shine * (0.6 + 0.4 * inside));
 
     // Light from up and to the left, like the icon's gloss.
     float3 light = normalize(float3(-0.55, -0.7, 0.9));
     float2 outward = normalize(grad + 1e-5);
     float facing = dot(outward, normalize(light.xy));
 
-    // Caustic: light that went through gathers on the far side, in warm red.
+    // Transmitted light gathers at the far edge.
     float caustic = pow(max(-facing, 0.0), 2.0) * (1 - n.z) * (0.25 + 0.45 * heat);
-    glass += half3(1.0, 0.30, 0.22) * half(caustic);
+    glass += fringe * half(caustic);
 
     // Fresnel rim and a thin bright edge on the lit side; the rim brightens while it hears you.
     float rim = pow(1 - n.z, 5.0) * (0.30 + 0.6 * listen * level);

@@ -32,14 +32,14 @@ struct ReviewsStep: View {
             Spacer(minLength: 6)
             Text(line)
                 .font(.system(size: 13.5))
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(LBColor.text)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: LBOnboard.smallCorner, style: .continuous))
+        .background(LBColor.card, in: RoundedRectangle(cornerRadius: LBOnboard.smallCorner, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

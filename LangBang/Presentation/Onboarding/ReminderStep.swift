@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Reminder: a lock screen with the reminder on it, shown before the phone asks. The banner, glass
 /// with the real app icon, springs up onto it 700 ms after the step arrives and lands with a thud.
-/// The times under it pick when it comes; the dock's red button asks the phone and schedules it,
+/// The times under it pick when it comes; the dock's button asks the phone and schedules it,
 /// and "Not now" asks for nothing.
 struct ReminderStep: View {
     @Binding var time: ReminderTime
@@ -94,10 +94,10 @@ struct ReminderStep: View {
                     Text(preset.time.label)
                         .font(.system(size: 15, weight: picked ? .semibold : .medium))
                         .monospacedDigit()
-                        .foregroundStyle(LBColor.paperInk)
+                        .foregroundStyle(picked ? LBColor.onPrimary : LBColor.text)
                         .padding(.horizontal, 16)
                         .frame(height: 40)
-                        .background(picked ? LBColor.paperPicked : LBColor.paperCard, in: Capsule())
+                        .background(picked ? LBColor.primary : LBColor.card, in: Capsule())
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel("\(preset.moment), \(preset.time.label)")

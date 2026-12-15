@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The More sheet on a clip, on paper: hands-free, slower, subtitles, replay, share and report.
+/// The More sheet on a clip: hands-free, slower, subtitles, replay, share and report.
 /// Everything the right rail used to hold, out of the way of the clip.
 struct MoreSheet: View {
     @Environment(AppModel.self) private var app
@@ -24,9 +24,9 @@ struct MoreSheet: View {
         .padding(.top, 26)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(LBColor.text)
         .presentationDetents([.height(reporting ? 340 : 430)])
-        .presentationBackground(LBColor.paper)
+        .presentationBackground(LBColor.sheet)
         .presentationCornerRadius(34)
         .presentationDragIndicator(.visible)
         .animation(LBMotion.arrive, value: reporting)
@@ -37,10 +37,10 @@ struct MoreSheet: View {
             Toggle(isOn: Binding(get: { app.handsFree }, set: { model.setHandsFree($0) })) {
                 MoreLabel(icon: .auto, title: "Hands-free", detail: "Each bang plays twice, then the next one comes by itself")
             }
-            .tint(LBColor.paperInk)
+            .tint(LBColor.spillBlue)
             .padding(.horizontal, 14)
             .frame(minHeight: 62)
-            .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .accessibilityIdentifier("more-hands-free")
 
             HStack(spacing: 8) {
@@ -56,10 +56,10 @@ struct MoreSheet: View {
                         } label: {
                             Text(mode.short)
                                 .font(.system(size: 13, weight: picked ? .semibold : .medium))
-                                .foregroundStyle(picked ? LBColor.paper : LBColor.paperMuted)
+                                .foregroundStyle(picked ? LBColor.ink : LBColor.textMuted)
                                 .padding(.horizontal, 10)
                                 .frame(minWidth: 44, minHeight: 32)
-                                .background(picked ? LBColor.paperInk : .clear,
+                                .background(picked ? LBColor.text : .clear,
                                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                         .buttonStyle(PressStyle())
@@ -69,11 +69,11 @@ struct MoreSheet: View {
                     }
                 }
                 .padding(3)
-                .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(LBColor.inkRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 62)
-            .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             HStack(spacing: 8) {
                 MoreButton(icon: .replay, title: "Replay", id: "more-replay") {
@@ -115,7 +115,7 @@ struct MoreSheet: View {
                         .font(.system(size: 16, weight: .medium))
                         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                         .padding(.horizontal, 16)
-                        .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(PressStyle())
                 .disabled(reported)
@@ -148,7 +148,7 @@ private struct MoreLabel: View {
                 Text(title).font(.system(size: 16, weight: .medium))
                 Text(detail)
                     .font(.system(size: 13))
-                    .foregroundStyle(LBColor.paperMuted)
+                    .foregroundStyle(LBColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -179,7 +179,7 @@ private struct MoreButton: View {
 private struct MoreButtonLabel: View {
     let icon: LBIcon
     let title: String
-    /// A control that is on fills with ink, the way the subtitle picker marks its choice.
+    /// An active control fills with white, like the selected subtitle mode.
     var active = false
     var presses = 0
 
@@ -190,8 +190,8 @@ private struct MoreButtonLabel: View {
             Text(title)
                 .font(.system(size: 13, weight: .medium))
         }
-        .foregroundStyle(active ? LBColor.paper : LBColor.paperInk)
+        .foregroundStyle(active ? LBColor.ink : LBColor.text)
         .frame(maxWidth: .infinity, minHeight: 72)
-        .background(active ? LBColor.paperInk : LBColor.paperFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(active ? LBColor.text : LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
