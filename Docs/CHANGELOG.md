@@ -2,6 +2,11 @@
 
 ## 15-12-2026
 
+- [LangBang 0.2.0 walkthrough](langbang/0.2.0/README.md). The README now links to both
+  chaptered recordings in `exports/`, 36 screenshots and nine slow-motion GIFs.
+  `WalkthroughRecording.testFullRun` follows です into the second round, visits the cards
+  through progress and ends with Reset. `scripts/langbang-walkthrough.sh` stops on failed
+  takes and uses the simulator's presentation timestamps so Welcome stays in the film.
 - [Reset progress starts at Welcome](langbang/feed-v2/recall/README.md#reset-progress).
   `AppModel` and `OnboardingView` drop the shortcut to the level picker.
   `ProgressSettingsUITests` now checks Settings → Reset → Welcome → language → level.

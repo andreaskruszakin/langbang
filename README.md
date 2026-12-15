@@ -5,21 +5,25 @@ real sentences, in rounds: you meet one new word on a card, hear it again and ag
 that follow, then prove you know it. Every word you meet is a card you collect, and a card moves
 up from Common to Rare, Epic and Legendary as you get its word right.
 
-<table>
-  <tr>
-    <td><img src="Docs/langbang/feed-v2/refinement/card.jpg" width="160" alt="The illustrated card for 美味しい"></td>
-    <td><img src="Docs/langbang/feed-v2/comeback/feed.jpg" width="160" alt="Watch with the word card and shortcuts to cards and progress"></td>
-    <td><img src="Docs/langbang/feed-v2/refinement/check.jpg" width="160" alt="Four possible meanings under the paused clip"></td>
-    <td><img src="Docs/langbang/feed-v2/refinement/end.jpg" width="160" alt="A round score and five illustrated cards"></td>
-    <td><img src="Docs/langbang/feed-v2/comeback/cards.jpg" width="160" alt="Your cards over the paused clip"></td>
-  </tr>
-</table>
+## LangBang 0.2.0
 
-Two silent simulator recordings of the earlier design
+[Full walkthrough](exports/langbang-0.2.0.mp4) | [iPhone recording](exports/langbang-0.2.0-iphone.mp4) | [Screenshots and slow motion](Docs/langbang/0.2.0/README.md)
 
-- `exports/langbang-full-run-210s.mp4`: the whole app in one take. Onboarding from its first
-  screen, the round it leads into, Your words, then a call with Bang.
-- `exports/langbang-study-round-141s.mp4`: one round alone.
+In the first round you learn です. In the second you learn 美味しい. Then a cook says
+美味しいです and the two cards meet above the line. “It's delicious.”
+
+<p>
+  <img src="Docs/langbang/0.2.0/comeback.gif" width="48%" alt="Both cards appear as the cook speaks and the two subtitles join">
+  <img src="Docs/langbang/0.2.0/dot.gif" width="48%" alt="A dot jumps from the subtitle into the row on the word card">
+</p>
+
+<p>
+  <img src="Docs/langbang/0.2.0/welcome.jpg" width="19%" alt="Welcome with words passing through the glass logo">
+  <img src="Docs/langbang/0.2.0/desu.jpg" width="19%" alt="The first word card, です">
+  <img src="Docs/langbang/0.2.0/watch.jpg" width="19%" alt="A speaker with Japanese subtitles in Watch">
+  <img src="Docs/langbang/0.2.0/question.jpg" width="19%" alt="Four possible answers below a clip">
+  <img src="Docs/langbang/0.2.0/cards.jpg" width="19%" alt="Your cards over the paused clip">
+</p>
 
 ## Why it exists
 
@@ -161,7 +165,7 @@ swift test                       # the round engine and the card status rules, n
 xcodebuild test -project LangBang.xcodeproj -scheme LangBang \
   -destination "platform=iOS Simulator,name=iPhone 17 Pro" CODE_SIGNING_ALLOWED=NO
 LANGBANG_TAKE=Round scripts/langbang-walkthrough.sh   # records one whole round
-LANGBANG_TAKE=FullRun scripts/langbang-walkthrough.sh # onboarding, the round, then a live call with Bang
+LANGBANG_TAKE=FullRun scripts/langbang-walkthrough.sh # onboarding, two rounds, progress, a live call and reset
 ```
 
 To put it on an iPhone that is paired with the Mac:
