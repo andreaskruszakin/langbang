@@ -308,8 +308,9 @@ struct HeatFlash: ViewModifier {
 
 extension View {
     /// The sticker fragments and the Like mark share the same split and sampling bounds.
-    nonisolated func refractedMark(phase: CGFloat) -> some View {
-        layerEffect(ShaderLibrary.frostFragments(.float(phase)), maxSampleOffset: CGSize(width: 5, height: 6))
+    nonisolated func refractedMark(phase: CGFloat, scale: CGFloat = 1, inverted: Bool = false) -> some View {
+        layerEffect(ShaderLibrary.frostFragments(.float(phase), .float(scale), .float(inverted ? 1 : 0)),
+                    maxSampleOffset: CGSize(width: 5 * scale, height: 6 * scale))
     }
 
     func bangBurst(trigger: Int, pieces: Int = 14, reach: CGFloat = 110,

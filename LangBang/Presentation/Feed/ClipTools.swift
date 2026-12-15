@@ -15,7 +15,9 @@ struct ClipTools: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Button(action: dismiss) {
-                Color.black.opacity(0.16).contentShape(Rectangle())
+                RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
+                    .fill(.black.opacity(0.16))
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close clip tools")
@@ -28,15 +30,13 @@ struct ClipTools: View {
             .foregroundStyle(LBColor.text)
             .buttonStyle(PressStyle())
             .padding(12)
-            .frame(maxWidth: LBFeed.controlsWidth)
-            .background(LBColor.sheet, in: RoundedRectangle(cornerRadius: 20))
-            .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.12), lineWidth: 0.5) }
+            .frame(maxWidth: .infinity)
+            .background(LBColor.sheet, in: LBFeed.panelShape)
+            .overlay { LBFeed.panelShape.strokeBorder(.white.opacity(0.12), lineWidth: 0.5) }
             .scaleEffect(still || shown ? 1 : 0.96, anchor: UnitPoint(x: 0.78, y: 1))
             .offset(y: still || shown ? 0 : 6)
-            .padding(.horizontal, LBFeed.controlInset)
-            .padding(.bottom, 16)
+            .padding(LBFeed.panelInset)
         }
-        .padding(.bottom, LBFeed.handGap + LBFeed.handHeight)
         .opacity(shown ? 1 : 0)
         .onAppear { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.22)) { shown = true } }
         .accessibilityAction(.escape) { if reporting && !reported { reporting = false } else { dismiss() } }

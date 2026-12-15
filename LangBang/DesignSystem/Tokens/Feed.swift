@@ -27,6 +27,12 @@ enum LBFeed {
     /// The hand and the tab bar share their outside edges.
     static let controlsWidth: CGFloat = 390
     static let controlInset: CGFloat = 20
+    /// In-card panels align with the hand below. Their bottom corners share
+    /// the front card's centres, regardless of the depth of the stack.
+    static let panelInset = controlInset - inset
+    static var panelShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: corner - panelInset, style: .continuous)
+    }
     /// Reserve the bar's space while the opening card travels to the hand.
     static let barHeight: CGFloat = 60
     static let handGap: CGFloat = 10

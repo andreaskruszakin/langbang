@@ -154,8 +154,15 @@ The dots below a clip SHALL pause it and show Hands-free, Replay, Slower, Subtit
 - **WHEN** the learner chooses Report
 - **THEN** the reasons replace the controls in place. Back returns to the controls and a submitted report stays on the phone.
 
+### Requirement: Fit panels inside the front card
+The clip menu, Report and the subtitle preview SHALL share a 10-point inset from the front card's sides and bottom. Their bottom corners SHALL share the centres of the card's bottom corners.
+
+#### Scenario: Switch from the menu to a word
+- **WHEN** the learner closes the clip menu and taps a subtitle
+- **THEN** the word preview follows the same bottom edge and corners, regardless of how many cards remain behind the clip
+
 ### Requirement: Keep playback and Banger independent
-The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger. A new like through either the button or the picture SHALL show one refracted Bang. Reduce Motion MUST hold it still and fade it.
+The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger. A new like through either the button or the picture SHALL show the same refracted star as the button, once. Reduce Motion MUST hold it still and fade it.
 
 #### Scenario: Like a playing clip twice
 - **WHEN** a learner double taps a playing clip twice

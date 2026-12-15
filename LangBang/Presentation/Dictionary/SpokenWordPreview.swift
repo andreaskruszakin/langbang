@@ -9,14 +9,14 @@ struct WordExpansion: Transition {
         let chip = phase.isIdentity ? nil : origin
         return content
             .opacity(phase.isIdentity ? 1 : 0)
-            .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: 21))
-            .visualEffect { [size] view, proxy in
+            .background(LBColor.paperCard, in: LBFeed.panelShape)
+            .visualEffect { [size, inset = LBFeed.panelInset] view, proxy in
                 let card = proxy.size
                 return view
                     .scaleEffect(x: (chip?.width ?? card.width) / max(1, card.width),
                                  y: (chip?.height ?? card.height) / max(1, card.height))
                     .offset(x: chip.map { $0.midX - size.width / 2 } ?? 0,
-                            y: chip.map { $0.midY - (size.height - 12 - card.height / 2) } ?? 0)
+                            y: chip.map { $0.midY - (size.height - inset - card.height / 2) } ?? 0)
             }
     }
 }

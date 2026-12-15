@@ -47,8 +47,9 @@ brand agency's system doesn't exist yet.
    card, swipe it up and it flies off and the next comes forward. The [dots under the clip](Docs/langbang/feed-v2/clip-controls/README.md)
    pause it and open one menu for Hands-free, Replay, Slower, Subtitles, Share and Report.
    Turn Hands-free off to repeat the clip until you swipe. Change topics in Settings.
-   Double tap the picture or tap the small Bang button to like a clip. The glass mark
-   flashes once. Tap the button again to undo the like. Watch, Words and Talk share a
+   The menu and the word preview sit just inside the front card, following its corners.
+   Double tap the picture or tap the star to like a clip. The star flashes once, splitting
+   the light at its tips. Tap the star again to undo the like. Watch, Words and Talk share a
    bottom bar that steps aside for the opening card, checks and score. If you pause a clip
    and visit Words, it stays paused when you return.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
