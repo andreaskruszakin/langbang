@@ -18,7 +18,11 @@ The app SHALL start "We just met" with です regardless of topic. Reset progres
 - **THEN** the previous deck and progress are cleared, playback preferences stay and the level choices appear
 
 ### Requirement: Follow a swipe with frosted glass
-The picture SHALL frost as the learner drags upwards and clear on cancellation. Reduce Motion MUST skip the refraction and the travelling light on the EXP bar.
+The video, subtitles, translation and scrubber SHALL frost together as the learner drags up. The card MUST stay below the level and words-seen row. Reduce Motion MUST skip the refraction and the travelling light on the EXP bar.
+
+#### Scenario: Hold a clip partway through an upward swipe
+- **WHEN** the learner holds the moving card below the throw threshold
+- **THEN** the entire card refracts together and the header stays on the same black background as at rest
 
 #### Scenario: Pull the card and let it return
 - **WHEN** a learner pulls a clip up and releases it below the throw threshold

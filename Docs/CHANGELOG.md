@@ -2,6 +2,13 @@
 
 ## 15-12-2026
 
+- `ClipPage` frosts the video, subtitle chips, translation and scrubber together during a swipe.
+  `FeedView` clips the deck below the level row so the picture never shows through the counts.
+  `CoreLoopUITests` checks that cancelling restores portrait and wide clips. `scripts/check-swipe.py`
+  compares the [held card and header](langbang/feed-v2/frost/README.md) with the frame at rest.
+- `scripts/render-icon.mjs` gives the original Bangs a frosted white centre and red and blue
+  edges. It draws `AppIcon.icon`, `LaunchMark`, `AppIconArt` and the 1024px preview from the
+  same shape so the old red icon no longer appears in reminders.
 - `StudyProgress` and `RoundPlanner` give "We just met" a full round on です. The old placement
   could leave the learner with one clip and no quiz. `AppModel.resetProgress` clears placement
   and opens the level choice. `WordCard` and `ReadyStep` use the starter meaning.

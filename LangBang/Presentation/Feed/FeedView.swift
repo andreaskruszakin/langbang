@@ -34,10 +34,12 @@ struct FeedView: View {
             if let page = model.activePage, page.clip == nil {
                 fullPage(page)
             }
+            // The card exits through the top of the deck, below the level row.
             Deck(model: model, flights: flights)
-                .padding(.top, LBFeed.deckTop)
                 .padding(.bottom, LBFeed.deckBottom)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: LBFeed.corner, topTrailingRadius: LBFeed.corner))
                 .padding(.horizontal, LBFeed.inset)
+                .padding(.top, LBFeed.deckTop)
 
             if model.card == nil, let clip = model.activePage?.clip {
                 HandRow(model: model, flights: flights, clip: clip, showTools: $showTools, showRound: $showRound)
@@ -51,11 +53,6 @@ struct FeedView: View {
             }
 
             FeedTopBar(onProgress: { showProgress = true }, onWords: onWords)
-                .background {
-                    if !model.hidesTabBar {
-                        LBColor.ink.opacity(0.78).ignoresSafeArea(edges: .top)
-                    }
-                }
             NoticeView(model: model)
             CelebrationStamp()
             if showTools, let clip = model.activePage?.clip, model.card == nil {
@@ -223,7 +220,7 @@ private struct BehindCard: View {
 
 /// The cut between two clips. `progress` runs 1 to 0 as the next card arrives and 0 to 1 as the front
 /// one leaves. It moves the card off the top or up from behind and hands `progress` down as
-/// `cutProgress`, where `ClipPage` lays the glass smear (`Spill.metal`) over a still of the clip.
+/// `cutProgress`, where `ClipPage` refracts the entire outgoing card.
 struct CutSmear: ViewModifier, Animatable {
     var progress: Double
     var animatableData: Double {
