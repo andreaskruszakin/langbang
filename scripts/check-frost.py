@@ -14,6 +14,9 @@ just as the dot crosses below the scrubber. Keep the dot itself out of the crop.
 python3 scripts/check-frost.py progress level.png speaking.png quiet.png
 Use original iPhone 17 Pro PNGs at -onboardingStep 2 and -reset -topics food
 -jump clip -freezeAt 0.48 and 1.28. Use -reduceMotion for the settled fill.
+
+python3 scripts/check-frost.py gain exp-dir
+Check just the first EXP gain in normal-*.jpg and reduced-*.jpg as described above.
 """
 
 import sys
@@ -44,17 +47,17 @@ def frames(folder, name):
 
 
 def gradient(line):
-    blue, white, warm = (line[int(len(line) * position)] for position in (0.12, 0.5, 0.88))
-    return blue[2] - blue[0] > 90 and min(white) > 220 and warm[0] - warm[2] > 90
+    warm, white, cool = (line[int(len(line) * position)] for position in (0.12, 0.5, 0.88))
+    return warm[0] - warm[2] > 90 and min(white) > 220 and cool[2] - cool[0] > 90
 
 
 def check_gain(folder):
-    # Two words seen, with the mini deck: the bar runs from x=270 to x=764.
+    # One day, two words seen. The right end stays clear of the mini deck.
     for mode in ("normal", "reduced"):
         found = False
         for path in frames(folder, mode):
             with Image.open(path) as image:
-                line = list(image.crop((270, 252, 764, 253)).getdata())
+                line = list(image.crop((240, 252, 615, 253)).getdata())
             if max(line[8]) < 200:
                 continue
             ahead = line[70:]
@@ -62,10 +65,10 @@ def check_gain(folder):
             warm = [x for x, (r, _, b) in enumerate(ahead) if r - b > 60]
             if mode == "reduced" and (blue or warm):
                 raise SystemExit(f"EXP moved under Reduce Motion in {path}")
-            if blue and warm and max(blue) < min(warm):
-                found |= any(min(pixel) > 210 for pixel in ahead[max(blue):min(warm)])
+            if blue and warm and max(warm) < min(blue):
+                found |= any(min(pixel) > 210 for pixel in ahead[max(warm):min(blue)])
         if mode == "normal" and not found:
-            raise SystemExit("No blue, white and orange reflection ahead of the EXP fill")
+            raise SystemExit("No warm, white and cool reflection ahead of the EXP fill")
         filled = round(len(line) / 10)
         if not gradient(line[:filled]) or abs(sum(max(p) > 180 for p in line) - filled) > 2:
             raise SystemExit(f"EXP did not settle at 10% in {mode}")
@@ -123,16 +126,16 @@ def check_progress(level, speaking, quiet):
         # The empty end has no halo. Exclude the buttons on either side.
         spans = groupby(range(200, 1050), key=lambda x: max(image.getpixel((x, y))) > 20)
         width = max((len(list(span)) for visible, span in spans if visible), default=0)
-        height = sum(max(image.getpixel((745, row))) > 20 for row in range(y - 16, y + 17))
+        height = sum(max(image.getpixel((540, row))) > 20 for row in range(y - 16, y + 17))
         return width, height
 
     level, speaking, quiet = (Image.open(path).convert("RGB") for path in (level, speaking, quiet))
     if any(im.size != (1206, 2622) for im in (level, speaking, quiet)):
         raise SystemExit("Use native iPhone 17 Pro PNGs.")
     onboarding, feed = rail(level, 270), rail(quiet, 252)
-    if onboarding != feed or feed != (495, 9):
-        raise SystemExit(f"Different track sizes in pixels: onboarding {onboarding}, feed {feed}")
-    if not gradient(list(level.crop((356, 270, 452, 271)).getdata())):
+    if onboarding != (816, 9) or feed != (375, 9):
+        raise SystemExit(f"Unexpected track sizes in pixels: onboarding {onboarding}, feed {feed}")
+    if not gradient(list(level.crop((216, 270, 376, 271)).getdata())):
         raise SystemExit("Incomplete spectrum at step two")
     for image, lit in ((speaking, True), (quiet, False)):
         centre = image.getpixel((634, 1694))
@@ -141,7 +144,7 @@ def check_progress(level, speaking, quiet):
         edge = list(image.crop((622, 1682, 646, 1706)).getdata())
         if min(max(r - b for r, _, b in edge), max(b - r for r, _, b in edge)) < 100:
             raise SystemExit("The dot lost a refracted edge")
-    print("Both tracks are 165 by 3 points. Both dots have a contrasting centre and split edges.")
+    print("Onboarding spans 272 points, Watch 125. Both are 3 points thick. Both dots have split edges.")
 
 
 def check(before, after, talk, exp, hello):
@@ -151,9 +154,9 @@ def check(before, after, talk, exp, hello):
     if after.getpixel((350, 800))[0] > 16:
         raise SystemExit("Level choice still has a light background")
 
-    # On the normalized capture the centred rail runs from x=141 to x=337.
-    fill = list(after.crop((141, 107, 179, 108)).getdata())
-    empty = after.crop((184, 106, 333, 109))
+    # The bar fills the space between Back and the flame.
+    fill = list(after.crop((86, 107, 148, 108)).getdata())
+    empty = after.crop((154, 106, 404, 109))
     if not gradient(fill) or max(ImageStat.Stat(empty).mean) > 65:
         raise SystemExit("The settled progress bar has the wrong fill")
     # The last row used to end on a hard cut at y=554, above the wordmark.
@@ -181,6 +184,10 @@ def check(before, after, talk, exp, hello):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "gain":
+        check_gain(Path(sys.argv[2]))
+        print("The reflection moves only in normal mode. Both fills settle at 10%.")
+        sys.exit(0)
     if len(sys.argv) == 5 and sys.argv[1] == "progress":
         check_progress(*sys.argv[2:])
         sys.exit(0)

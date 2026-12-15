@@ -2,38 +2,40 @@
 #include "Refraction.h"
 using namespace metal;
 
-// A thin cross section of glass. Keep the blue and amber ends even on a 10% gain.
+// The dot and the bars mix the same three displaced silhouettes.
+static float3 refractedInk(float3 rays) {
+    return saturate(rays + float3(0.06, 0.23, 0.03) * (rays.r + rays.b));
+}
+
+// Stretch a dot along the earned length. Evaluating the three edges directly keeps
+// the gold and cyan fringes even when the first gain is only a few points wide.
+static float3 railLight(float x, float y, float panes, float phase) {
+    float angle = phase * 6.283185;
+    float rib = fract(x * panes + 0.25 * sin(y + angle)) - 0.5;
+    float bend = sin(4.2 * rib) * 0.025 + 0.027 * sin(y * 3.14 + x * 5.0 + angle);
+    float3 ray = x + bend + float3(0.19, 0.0, -0.19);
+    float3 rays = smoothstep(0.0, 0.23, ray) * (1.0 - smoothstep(0.77, 1.0, ray));
+    return refractedInk(rays) * (0.94 + 0.12 * rib + 0.08 * sin(y * 3.14));
+}
+
 [[ stitchable ]] half4 frostRail(float2 position, float4 bounds, float fraction, float phase, float margin) {
     float2 size = max(float2(1.0), bounds.zw - float2(0, 2 * margin));
     float2 p = position - bounds.xy - float2(0, margin);
     float2 uv = saturate(p / size);
     float width = size.x * fraction;
     float x = uv.x / max(fraction, 0.001);
-    float bevel = 1.0 - abs(uv.y * 2.0 - 1.0);
     float panes = clamp(width / 9.0, 2.0, 18.0);
-    float lens = fract(x * panes + 0.14 * sin(uv.y * 3.14 + x * 5.0)) - 0.5;
-    float3 tint = mix(float3(0.10, 0.44, 1.0), float3(1.0, 0.29, 0.085),
-                      smoothstep(0.36, 0.64, x));
-    // Bend the sticker's reflection through the whole fill as the light passes.
-    // Both ends of the sweep settle on the same facets.
-    float crest = 0.48 + 0.14 * sin(6.283185 * phase);
-    float3 ice = frost::light(float2(x, uv.y * 0.36 + 0.32), panes, crest, 1.5);
-    float intensity = smoothstep(0.0, 0.37, abs(x - 0.50));
-    float3 glass = mix(0.81 + ice * 0.23, tint, intensity * (0.76 + lens * 0.36));
-    glass += (ice - 0.68) * 0.35 + 0.18 * lens + 0.08 * (bevel - 0.5);
-    glass = mix(glass, ice, 0.54 * (1.0 - intensity));
+    float3 glass = railLight(x, uv.y, panes, phase);
     float r = size.y * 0.5;
     float end = 1.0 - smoothstep(r - 0.2, r + 0.2, length(float2(max(0.0, p.x - width + r), p.y - r)));
     float4 base = mix(float4(0.18), float4(saturate(glass), 1.0), end * step(0.001, fraction));
 
     // The reflection is transient; the amount earned stays put underneath it.
-    float beam = min(64.0, size.x * 0.4);
+    float beam = min(44.0, size.x * 0.32);
     float u = (position.x - bounds.x - (size.x + beam) * phase) / beam + 1.0;
     if (u > 0 && u < 1 && fraction > 0) {
-        float3 shine = mix(float3(0.15, 0.50, 1), float3(1, 0.29, 0.10), step(0.5, u));
-        float core = 1.0 - smoothstep(0.10, 0.31, abs(u - 0.5));
-        shine = mix(shine, float3(1), core) + 0.12 * sin(38.0 * u + uv.y * 2.0);
-        base = mix(base, float4(saturate(shine), 1), smoothstep(0.0, 0.19, min(u, 1.0-u)));
+        float3 shine = railLight(u, uv.y, 5, phase);
+        base = mix(base, float4(saturate(shine), 1), smoothstep(0.0, 0.13, min(u, 1.0-u)));
     }
     float2 cap = float2(max(0.0, abs(p.x - size.x * 0.5) - size.x * 0.5 + r), p.y - r);
     float distance = length(cap) - r;
@@ -41,6 +43,15 @@ using namespace metal;
     float halo = 0.33 * (1.0 - smoothstep(0.0, margin, distance)) *
                  (1.0 - smoothstep(width - r, width, p.x)) * step(0.001, fraction);
     return half4(mix(base, float4(saturate(glass), 1) * halo, edge));
+}
+
+// The sheet catches a narrow band from the same lenses as the sticker glass.
+[[ stitchable ]] half4 progressGlass(float2 position, float4 bounds, float phase) {
+    float2 uv = (position - bounds.xy) / bounds.zw;
+    float crest = mix(0.76, 0.16, phase);
+    float3 glass = frost::light(uv, 16, crest, 1.5);
+    float fade = (1.0 - smoothstep(0.0, 0.9, uv.y)) * (0.16 + 0.28 * abs(2 * uv.x - 1));
+    return half4(half3(glass * fade), 1);
 }
 
 // Colour the actual die cut, preserving its alpha and leaving the glyph above it sharp.
@@ -69,8 +80,7 @@ using namespace metal;
         rays += w * float3(layer.sample(at + float2(split, 0)).a, layer.sample(at).a,
                            layer.sample(at - float2(split, 0)).a);
     }
-    float3 rgb = rays + float3(0.06, 0.23, 0.03) * (rays.r + rays.b);
-    rgb = saturate(rgb);
+    float3 rgb = refractedInk(rays);
     float alpha = max(max(rgb.r, rgb.g), rgb.b);
     // The selected star sits on white. Invert the ink inside its premultiplied alpha.
     return half4(float4(mix(rgb, alpha - rgb, inverted), alpha));

@@ -93,10 +93,35 @@ until it left. The same check failed on that recording.
 ![Level progress in detail](rail.jpg)
 ![Five clips in a row](sticker.jpg)
 
+## B: streak beside the word count
+
+The level bar gave no hint that it opened the calendar and stickers. B keeps
+the word count in the same row and gives the streak its own button. Both
+the flame and the level open Your progress. The mini deck still opens Words.
+
+The paused clip catches the same light as a swipe. The sheet holds a second
+reflection behind its title, leaving the days, level and stickers clear. At
+640 EXP the learner sees why the bar is only a tenth full: level 3 started
+at 600 and level 4 starts at 1,000. Reduce Motion keeps the clip clear and
+the reflection still.
+
+![The same five-day streak before and after opening progress from the flame](streak-panel.jpg)
+
+Only the thickness carries over from Watch. Onboarding fills the space
+between Back and the flame again, 272 points on the iPhone 17 Pro. The plan
+bar returns to 198 points. Each fill uses the dot's split light, from gold
+through white to blue. The moving reflection has the same colours.
+
+![Onboarding and Watch, each before and after](streak-bars.png)
+
+### Request for B
+
+> I do like B, but I would add this like shimmer refractory overlay, which the expanded progress tab sits on and just slightly update the progress tab as well. So it's a bit better design. [Image: 25677.png; ref=image_e06f4348-29b0-4fbe-b14b-146a1512b8b0] [Image: 24125.png; ref=image_d1d64815-563d-4ce9-be23-0c990696c59c] Make the colors of the progress bar and how it progresses as well in the onboarding in here use this sort of style of refraction coloring like the balls have. I think this is much better. The length of the progress bar on onboarding should be the same as it was before, but we just wanted to change the thickness.
+
 ## Progress in 0.2.0
 
-The onboarding bar used to measure 272 by 8 points on an iPhone 17 Pro. It now
-matches the feed at 165 by 3 points. Both adapt to screen width. The level label
+The first pass changed the onboarding bar from 272 by 8 points on an iPhone 17 Pro
+to match the feed at 165 by 3 points. B above restores its length. The level label
 and word count keep their space as the numbers change. The light bends through
 the fill once on each step. Reduce Motion keeps the colours still.
 

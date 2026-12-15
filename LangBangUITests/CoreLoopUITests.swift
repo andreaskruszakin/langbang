@@ -375,8 +375,8 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertLessThanOrEqual(line.frame.maxY, app.buttons["hand-card"].frame.minY)
     }
 
-    /// The words seen count sits at the end of the level row, and counts the first clip's words.
-    func testWordsSeenAtTheEndOfTheLevelRow() {
+    /// A clip updates the count between level and streak without moving either target.
+    func testWordsSeenBetweenLevelAndStreak() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
         app.launch()
@@ -389,6 +389,9 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertGreaterThan(Int(seen.label.prefix { $0.isNumber }) ?? 0, 0, seen.label)
         XCTAssertGreaterThanOrEqual(seen.frame.minX, level.frame.maxX, "The count is not after the level")
         XCTAssertEqual(seen.frame.midY, level.frame.midY, accuracy: 2, "The count is not on the level's row")
+        let streak = app.buttons["streak-progress"]
+        XCTAssertGreaterThanOrEqual(streak.frame.minX, seen.frame.maxX)
+        XCTAssertEqual(streak.value as? String, "One day")
     }
 
     /// The gain replaces the level label in place, clear of both video and word count.
