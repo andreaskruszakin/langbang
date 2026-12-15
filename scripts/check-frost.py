@@ -17,6 +17,10 @@ Use original iPhone 17 Pro PNGs at -onboardingStep 2 and -reset -topics food
 
 python3 scripts/check-frost.py gain exp-dir
 Check just the first EXP gain in normal-*.jpg and reduced-*.jpg as described above.
+
+python3 scripts/check-frost.py panel progress.png
+Use a native iPhone 17 Pro screenshot of Your progress with the daily goal met,
+at level 2 with 40 EXP remaining. Both cards must be visible.
 """
 
 import sys
@@ -48,27 +52,47 @@ def frames(folder, name):
 
 def gradient(line):
     warm, white, cool = (line[int(len(line) * position)] for position in (0.12, 0.5, 0.88))
-    return warm[0] - warm[2] > 90 and min(white) > 220 and cool[2] - cool[0] > 90
+    return 25 < warm[0] - warm[2] < 150 and min(white) > 205 and 25 < cool[2] - cool[0] < 150
+
+
+def check_panel(path):
+    with Image.open(path) as image:
+        if image.size != (1206, 2622):
+            raise SystemExit("Use a native iPhone 17 Pro PNG.")
+        # A completed daily bar would give a second long, bright horizontal run.
+        rows = list(image.convert("RGB").crop((123, 1270, 1083, 1660)).getdata())
+    lines = [rows[i:i + 960] for i in range(0, len(rows), 960)]
+    bands = [list(group) for bright, group in groupby(lines, lambda row: sum(max(p) > 170 for p in row) > 700)
+             if bright]
+    if len(bands) != 1:
+        raise SystemExit(f"Expected only the level bar, found {len(bands)} bars")
+    row = bands[0][len(bands[0]) // 2]
+    # Level 2 starts at 300 and ends at 600. 560 EXP fills 260/300 of the track.
+    fill = row[:832]
+    if not gradient(fill) or abs(sum(max(p) > 170 for p in row) - len(fill)) > 3:
+        raise SystemExit("Wrong level fill or edge colours")
+    core = fill[8:-8]
+    jump = max(abs(a - b) for left, right in zip(core, core[1:]) for a, b in zip(left, right))
+    if jump > 5 or any(max(p) - min(p) > 150 for p in core):
+        raise SystemExit(f"Hard stripe or saturated edge in the fill, largest RGB step {jump}")
+    print(f"One level bar, 40 EXP remaining, largest RGB step {jump}.")
 
 
 def check_gain(folder):
     # One day, two words seen. The right end stays clear of the mini deck.
     for mode in ("normal", "reduced"):
-        found = False
+        highlights = []
         for path in frames(folder, mode):
             with Image.open(path) as image:
                 line = list(image.crop((240, 252, 615, 253)).getdata())
             if max(line[8]) < 200:
                 continue
-            ahead = line[70:]
-            blue = [x for x, (r, _, b) in enumerate(ahead) if b - r > 60]
-            warm = [x for x, (r, _, b) in enumerate(ahead) if r - b > 60]
-            if mode == "reduced" and (blue or warm):
-                raise SystemExit(f"EXP moved under Reduce Motion in {path}")
-            if blue and warm and max(warm) < min(blue):
-                found |= any(min(pixel) > 210 for pixel in ahead[max(warm):min(blue)])
-        if mode == "normal" and not found:
-            raise SystemExit("No warm, white and cool reflection ahead of the EXP fill")
+            if any(max(p) > 130 for p in line[42:]):
+                raise SystemExit(f"Reflection lit unearned EXP in {path}")
+            if max(line[34]) > 180:
+                highlights.append(min(line[33]))
+        if not highlights or (max(highlights) - min(highlights) > 30) != (mode == "normal"):
+            raise SystemExit(f"Unexpected reflection in {mode} mode")
         filled = round(len(line) / 10)
         if not gradient(line[:filled]) or abs(sum(max(p) > 180 for p in line) - filled) > 2:
             raise SystemExit(f"EXP did not settle at 10% in {mode}")
@@ -136,7 +160,7 @@ def check_progress(level, speaking, quiet):
     if onboarding != (816, 9) or feed != (375, 9):
         raise SystemExit(f"Unexpected track sizes in pixels: onboarding {onboarding}, feed {feed}")
     if not gradient(list(level.crop((216, 270, 376, 271)).getdata())):
-        raise SystemExit("Incomplete spectrum at step two")
+        raise SystemExit("Missing or oversaturated edge colour at step two")
     for image, lit in ((speaking, True), (quiet, False)):
         centre = image.getpixel((634, 1694))
         if (lit and max(centre) > 50) or (not lit and min(centre) < 205):
@@ -184,6 +208,9 @@ def check(before, after, talk, exp, hello):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "panel":
+        check_panel(sys.argv[2])
+        sys.exit(0)
     if len(sys.argv) == 3 and sys.argv[1] == "gain":
         check_gain(Path(sys.argv[2]))
         print("The reflection moves only in normal mode. Both fills settle at 10%.")

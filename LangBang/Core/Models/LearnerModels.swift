@@ -127,9 +127,7 @@ extension PracticeDay {
     }
 }
 
-/// How many rounds a day the learner means to finish. A round is ten clips and five tests, about
-/// two minutes. Rounds are the one unit of the goal everywhere: onboarding, today's bar, the
-/// sticker and Settings.
+/// Onboarding, Your progress, the daily sticker and Settings all count completed rounds.
 enum DailyGoal: Int, CaseIterable, Identifiable {
     case one = 1, three = 3, six = 6
     var id: Int { rawValue }
