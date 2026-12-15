@@ -2,6 +2,9 @@
 
 ## 15-12-2026
 
+- [What I missed in the hiring assignment](langbang/hiring-retrospective.md) links
+  Jannik's feedback to the decisions behind the feed. The README points to the four-day plan
+  I'd use next time to keep the exercise focused.
 - [LangBang 0.2.0 walkthrough](langbang/0.2.0/README.md). The README now links to both
   chaptered recordings in `exports/`, 36 screenshots and nine slow-motion GIFs.
   `WalkthroughRecording.testFullRun` follows です into the second round, visits the cards

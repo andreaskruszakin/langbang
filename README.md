@@ -25,6 +25,9 @@ In the first round you learn です. In the second you learn 美味しい. Then 
   <img src="Docs/langbang/0.2.0/cards.jpg" width="19%" alt="Your cards over the paused clip">
 </p>
 
+[What I missed in the hiring assignment](Docs/langbang/hiring-retrospective.md):
+why the team asked for a second pass on the feed and how I'd spend the same four days now.
+
 ## Why it exists
 
 LangBang is a new product from the team behind [Migaku](https://migaku.com). Migaku is a toolset
