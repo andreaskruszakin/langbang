@@ -222,98 +222,22 @@ struct BangPose {
     }
 }
 
-/// The bursts of small bangs: red, white and blue, thrown 90 to 320 points from one
-/// point with a random spin, gone in about a second. Reduce Motion throws none.
+/// Onboarding throws the same glass fragments as a sticker landing.
 struct OnboardingBursts: View {
     let bursts: [OnboardingFlow.Burst]
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             if !reduceMotion {
                 ForEach(bursts) { burst in
-                    ForEach(0..<burst.pieces, id: \.self) { index in
-                        ThrownBang(piece: ThrownBang.Piece(burst: burst.id, index: index))
-                            .position(burst.origin)
-                    }
+                    FrostBurst(seed: burst.id, pieces: burst.pieces, reach: 212)
+                        .position(burst.origin)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-private struct ThrownBang: View {
-    struct Piece {
-        let end: CGSize
-        let spin: Double
-        let scale: CGFloat
-        let duration: Double
-        let color: Color
-
-        /// The mock's ranges, from a seed, so a still shows the same burst every time.
-        init(burst: Int, index: Int) {
-            var random = PieceRandom(seed: UInt64(burst &* 7919 &+ index &* 104_729))
-            let angle = random.next() * 2 * .pi
-            let distance = 90 + random.next() * 230
-            end = CGSize(width: cos(angle) * distance, height: sin(angle) * distance - 60)
-            spin = random.next() * 720 - 360
-            scale = 0.7 + random.next() * 1.1
-            duration = 0.65 + random.next() * 0.45
-            color = [LBColor.spillRed, LBColor.text, LBColor.spillBlue, LBColor.text][index % 4]
-        }
-    }
-
-    let piece: Piece
-    @State private var thrown = false
-    @State private var gone = false
-
-    var body: some View {
-        SmallBang()
-            .fill(piece.color)
-            .frame(width: 9, height: 22)
-            .scaleEffect(thrown ? piece.scale : 0.3)
-            .rotationEffect(.degrees(thrown ? piece.spin : 0))
-            .offset(thrown ? piece.end : .zero)
-            .opacity(gone ? 0 : 1)
-            .onAppear {
-                withAnimation(.timingCurve(0.1, 0.7, 0.3, 1, duration: piece.duration)) { thrown = true }
-                withAnimation(.linear(duration: piece.duration * 0.25).delay(piece.duration * 0.75)) { gone = true }
-            }
-    }
-}
-
-/// One small bang: a bar that narrows downward, rounded on top, and a dot under it.
-private struct SmallBang: Shape {
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width
-        var path = Path()
-        let bar = CGRect(x: rect.minX, y: rect.minY, width: w, height: rect.height * 13 / 22)
-        path.move(to: CGPoint(x: bar.minX, y: bar.minY + 4))
-        path.addQuadCurve(to: CGPoint(x: bar.minX + 4, y: bar.minY), control: CGPoint(x: bar.minX, y: bar.minY))
-        path.addLine(to: CGPoint(x: bar.maxX - 4, y: bar.minY))
-        path.addQuadCurve(to: CGPoint(x: bar.maxX, y: bar.minY + 4), control: CGPoint(x: bar.maxX, y: bar.minY))
-        path.addLine(to: CGPoint(x: bar.minX + w * 0.72, y: bar.maxY))
-        path.addLine(to: CGPoint(x: bar.minX + w * 0.28, y: bar.maxY))
-        path.closeSubpath()
-        let dot = w * 6 / 9
-        path.addEllipse(in: CGRect(x: rect.midX - dot / 2, y: rect.maxY - dot, width: dot, height: dot))
-        return path
-    }
-}
-
-/// A small repeatable random source for the bursts.
-private struct PieceRandom {
-    private var state: UInt64
-    init(seed: UInt64) { state = seed &+ 0x9E37_79B9_7F4A_7C15 }
-
-    mutating func next() -> Double {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return Double((z ^ (z >> 31)) >> 11) / Double(1 << 53)
     }
 }

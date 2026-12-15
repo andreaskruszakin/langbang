@@ -1,0 +1,70 @@
+#include <SwiftUI/SwiftUI_Metal.h>
+#include "Refraction.h"
+using namespace metal;
+
+// A thin cross section of glass. Keep the blue and amber ends even on a 10% gain.
+[[ stitchable ]] half4 frostRail(float2 position, float4 bounds, float fraction, float phase, float margin) {
+    float2 size = max(float2(1.0), bounds.zw - float2(0, 2 * margin));
+    float2 p = position - bounds.xy - float2(0, margin);
+    float2 uv = saturate(p / size);
+    float width = size.x * fraction;
+    float x = uv.x / max(fraction, 0.001);
+    float bevel = 1.0 - abs(uv.y * 2.0 - 1.0);
+    float panes = clamp(width / 9.0, 2.0, 18.0);
+    float lens = fract(x * panes + 0.14 * sin(uv.y * 3.14 + x * 5.0)) - 0.5;
+    float3 tint = mix(float3(0.10, 0.44, 1.0), float3(1.0, 0.29, 0.085),
+                      smoothstep(0.36, 0.64, x));
+    float3 ice = frost::light(float2(x, uv.y * 0.36 + 0.32), panes, 0.5, 1.1);
+    float intensity = smoothstep(0.0, 0.37, abs(x - 0.50));
+    float3 glass = mix(0.81 + ice * 0.23, tint, intensity * (0.76 + lens * 0.36));
+    glass += (ice - 0.68) * 0.35 + 0.18 * lens + 0.08 * (bevel - 0.5);
+    float r = size.y * 0.5;
+    float end = 1.0 - smoothstep(r - 0.2, r + 0.2, length(float2(max(0.0, p.x - width + r), p.y - r)));
+    float4 base = mix(float4(0.18), float4(saturate(glass), 1.0), end * step(0.001, fraction));
+
+    // The reflection is transient; the amount earned stays put underneath it.
+    float beam = min(64.0, size.x * 0.4);
+    float u = (position.x - bounds.x - (size.x + beam) * phase) / beam + 1.0;
+    if (u > 0 && u < 1 && fraction > 0) {
+        float3 shine = mix(float3(0.15, 0.50, 1), float3(1, 0.29, 0.10), step(0.5, u));
+        float core = 1.0 - smoothstep(0.10, 0.31, abs(u - 0.5));
+        shine = mix(shine, float3(1), core) + 0.12 * sin(38.0 * u + uv.y * 2.0);
+        base = mix(base, float4(saturate(shine), 1), smoothstep(0.0, 0.19, min(u, 1.0-u)));
+    }
+    float2 cap = float2(max(0.0, abs(p.x - size.x * 0.5) - size.x * 0.5 + r), p.y - r);
+    float distance = length(cap) - r;
+    float edge = smoothstep(-0.2, 0.2, distance);
+    float halo = 0.33 * (1.0 - smoothstep(0.0, margin, distance)) *
+                 (1.0 - smoothstep(width - r, width, p.x)) * step(0.001, fraction);
+    return half4(mix(base, float4(saturate(glass), 1) * halo, edge));
+}
+
+// Colour the actual die cut, preserving its alpha and leaving the glyph above it sharp.
+[[ stitchable ]] half4 frostFace(float2 position, half4 pixel, float4 bounds, float phase) {
+    float2 uv = (position - bounds.xy) / max(bounds.zw, float2(1));
+    float panes = clamp(bounds.z / 11.0, 5.0, 16.0);
+    float3 light = frost::light(uv, panes, 0.48, 1.5);
+    float3 glass = mix(float3(pixel.rgb), light * float(pixel.a), 0.53);
+    float sweep = uv.x + 0.14 * uv.y - mix(-0.32, 1.46, saturate(phase));
+    glass += light * exp(-sweep * sweep * 26.0) * 0.74 * float(pixel.a);
+    return half4(min(half3(glass), pixel.aaa), pixel.a);
+}
+
+// A single pass over all the flying silhouettes. Their tails and opposite-colour
+// edges are samples of the original bars and dots, not a second set of particles.
+[[ stitchable ]] half4 frostFragments(float2 p, SwiftUI::Layer layer, float phase) {
+    float rib = fract(p.x / 7.0 + 0.25 * sin(p.y * 0.09 + phase * 5.0)) - 0.5;
+    float2 bend = float2(2.0 * sin(rib * 4.2), 2.2 * rib) * (1.0 - phase);
+    float2 q = p + bend;
+    float split = 0.85 + 1.2 * (1 - phase);
+    float3 rays = float3(0);
+    for (int i = -2; i <= 2; ++i) {
+        float2 at = q + float2(0, float(i) * (2.0 - phase));
+        float w = i == 0 ? 0.46 : (abs(i) == 1 ? 0.19 : 0.08);
+        rays += w * float3(layer.sample(at + float2(split, 0)).a, layer.sample(at).a,
+                           layer.sample(at - float2(split, 0)).a);
+    }
+    float3 rgb = rays + float3(0.06, 0.23, 0.03) * (rays.r + rays.b);
+    float alpha = max(max(rgb.r, rgb.g), rgb.b);
+    return half4(saturate(float4(rgb, alpha)));
+}

@@ -4,6 +4,8 @@ python3 scripts/check-frost.py level-before.jpg level-after.jpg talk-dir exp-dir
 Use -onboardingStep 2. Capture a full sway of -talk -talkBang idle as idle-*.jpg, then still-*.jpg
 with -reduceMotion. Capture the first gain with -reset -topics food -jump clip -manual
 at native scale as normal-*.jpg and reduced-*.jpg, the latter with -reduceMotion.
+Optionally pass a sixth folder of 12 fps frames for -jump clip -freezeAt 1.2 -manual
+-sticker fiveInARow -count 5 as burst-*.jpg and with -reduceMotion as quiet-*.jpg.
 """
 
 import sys
@@ -61,18 +63,36 @@ def check_gain(folder):
             raise SystemExit(f"EXP did not settle at 10% in {mode}")
 
 
-def reflection(frame):
-    # The permanent rim is warm on the left. The moving streak has the opposite order.
-    pixels = frame.load()
-    hits = 0
-    for y in range(205, 417):
-        for x in range(170, 300):
-            if min(pixels[x, y]) < 200:
+def crest(frame):
+    # Track the white core itself. The narrow highlights around the bevel and
+    # the glass dots are too small to count as a pass across the model.
+    rows = [i // frame.width for i, pixel in enumerate(frame.getdata()) if min(pixel) > 229]
+    return sum(rows) / len(rows) if len(rows) > 1200 else None
+
+
+def check_burst(folder):
+    # Sample only while the sticker is visible. An earlier animation left the shards
+    # hidden behind it, then flashed them all together as the sticker disappeared.
+    for name in ("burst", "quiet"):
+        landed = lit = 0
+        for path in frames(folder, name):
+            with Image.open(path) as image:
+                frame = image.convert("RGB").resize((402, 874))
+            if sum(min(p) > 155 for p in frame.crop((149, 257, 254, 329)).getdata()) < 3000:
                 continue
-            left, right = pixels[x - 9, y], pixels[x + 9, y]
-            if left[2] - left[0] > 68 and right[0] - right[2] > 60:
-                hits += 1
-    return hits > 20
+            sides = [p for x in (0, 308) for p in frame.crop((x, 170, x + 94, 430)).getdata()]
+            if sum(map(max, sides)) / len(sides) >= 55:
+                continue
+            landed += 1
+            bright = [p for p in sides if max(p) > 138]
+            if name == "quiet" and len(bright) > 20:
+                raise SystemExit("Fragments appeared with Reduce Motion")
+            if (sum(min(p) > 168 for p in bright) > 100 and
+                    min(sum(r - b > 53 for r, _, b in bright), sum(b - r > 53 for r, _, b in bright)) > 75):
+                lit += 1
+        if not landed or (name == "burst" and lit < 2):
+            raise SystemExit(f"{name}: {lit} frames with split light over {landed} sticker frames")
+        print(f"{name}: {lit} frames with split light over {landed} sticker frames")
 
 
 def check(before, after, talk, exp, hello):
@@ -95,20 +115,25 @@ def check(before, after, talk, exp, hello):
     model = (145, 156, 335, 460)
     sequence = frames(talk, "idle")
     idle = screen(sequence[-1])
-    if not any(reflection(screen(path)) for path in sequence):
-        raise SystemExit("The reflection never crossed the face of the glass")
+    positions = [y for path in sequence if (y := crest(screen(path).crop(model))) is not None]
+    if not positions or max(positions) - min(positions) < 120:
+        raise SystemExit("The bright crest never travelled between the two dots")
     reduced = frames(talk, "still")
     still, later = screen(reduced[-3]), screen(reduced[-1])
     for frame in (idle, still):
         pixels = frame.crop(model).getdata()
         if min(sum(r - b > 42 for r, _, b in pixels), sum(b - r > 42 for r, _, b in pixels)) < 400:
             raise SystemExit("Talk is missing a warm or cool glass edge")
-    if reflection(still) or max(ImageStat.Stat(ImageChops.difference(still.crop(model), later.crop(model))).mean) > 1:
+    if crest(still.crop(model)) is None:
+        raise SystemExit("Reduce Motion lost the stationary highlight")
+    if max(ImageStat.Stat(ImageChops.difference(still.crop(model), later.crop(model))).mean) > 1:
         raise SystemExit("The idle model moves with Reduce Motion enabled")
     print("Level geometry, EXP sweep and fill, Talk glass and Reduce Motion passed.")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6:
+    if len(sys.argv) not in (6, 7):
         raise SystemExit(__doc__)
     check(screen(sys.argv[1]), screen(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), screen(sys.argv[5]))
+    if len(sys.argv) == 7:
+        check_burst(Path(sys.argv[6]))

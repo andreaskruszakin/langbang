@@ -1,5 +1,11 @@
 import SwiftUI
 
+extension View {
+    func frostFace(phase: CGFloat) -> some View {
+        colorEffect(ShaderLibrary.frostFace(.boundingRect, .float(phase)))
+    }
+}
+
 /// One reflection across a selected control or a newly dealt card. The surface clips the light.
 struct FrostSweep: View {
     @Environment(\.cardsStill) private var still
@@ -12,10 +18,11 @@ struct FrostSweep: View {
             GeometryReader { proxy in
                 LinearGradient(colors: Self.colors, startPoint: .leading, endPoint: .trailing)
                     .frame(width: proxy.size.width * 0.5, height: proxy.size.height * 2)
+                    .frostFace(phase: 0.5)
                     .rotationEffect(.degrees(16))
                     .position(x: proxy.size.width * (crossed ? 1.6 : -0.6), y: proxy.size.height / 2)
             }
-            .opacity(0.28)
+            .opacity(0.42)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .onAppear { withAnimation(.easeOut(duration: 0.88).delay(0.16)) { crossed = true } }
@@ -31,31 +38,33 @@ struct FrostTrack<Trigger: Equatable>: View {
 
     var body: some View {
         let fraction = min(1, max(0, progress))
-        Capsule()
-            .fill(.white.opacity(0.18))
-            .overlay {
-                GeometryReader { proxy in
-                    let width = proxy.size.width
-                    ZStack(alignment: .leading) {
-                        LinearGradient(colors: [LBColor.spillBlue, .white, LBColor.spillRed],
-                                       startPoint: .leading, endPoint: .trailing)
-                            .scaleEffect(x: fraction, anchor: .leading)
-                            .mask { Capsule().offset(x: width * (fraction - 1)) }
-                            .animation(still ? nil : LBMotion.tintFill, value: fraction)
-                        if !still {
-                            let band = min(58, width * 0.32)
-                            LinearGradient(colors: FrostSweep.colors, startPoint: .leading, endPoint: .trailing)
-                                .frame(width: band)
-                                .keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { light, phase in
-                                    light.offset(x: (width + band) * phase - band)
-                                } keyframes: { _ in
-                                    MoveKeyframe(0)
-                                    LinearKeyframe(1, duration: 0.8)
-                                }
-                        }
-                    }
-                }
+        if still {
+            FrostFill(fraction: fraction, phase: 1)
+        } else {
+            Color.clear.keyframeAnimator(initialValue: CGFloat(1), trigger: trigger) { [fill = LBMotion.tintFill] _, phase in
+                FrostFill(fraction: fraction, phase: phase)
+                    .animation(fill, value: fraction)
+            } keyframes: { _ in
+                MoveKeyframe(0)
+                LinearKeyframe(1, duration: 0.8)
             }
-            .clipShape(Capsule())
+        }
+    }
+}
+
+private struct FrostFill: View, Animatable {
+    var fraction: CGFloat
+    let phase: CGFloat
+
+    var animatableData: CGFloat {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    var body: some View {
+        let margin: CGFloat = 4
+        Rectangle()
+            .fill(ShaderLibrary.frostRail(.boundingRect, .float(fraction), .float(phase), .float(margin)))
+            .padding(.vertical, -margin)
     }
 }

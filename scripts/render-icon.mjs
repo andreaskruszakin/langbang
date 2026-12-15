@@ -46,7 +46,18 @@ try {
         const i = (y * size + x) * 4;
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         const grain = seed / 2 ** 32 - 0.5;
-        const wave = Math.sin(x * 0.045 + Math.sin(y * 0.007 + x * 0.01));
+        // Freeze the bright crest of the swipe. Only the ground carries the long
+        // tails, so the Icon Composer foreground stays sharp at notification size.
+        const u = (x - 512) / 420 + 0.5;
+        const v = (y - 512) / 600 + 0.5;
+        const wave = v - 0.48 + 0.105 * Math.sin(5 * u + 1.54);
+        const focus = Math.exp(-wave * wave * 19);
+        const pane = u * 11 + 0.38 * focus + 0.154;
+        const rib = Math.sin((pane - Math.floor(pane) - 0.5) * 4.2);
+        const filament = 0.5 + 0.5 * Math.cos(31 * u + wave * 2 + 2.88);
+        const ray = wave + 0.055 * rib;
+        const channel = shift => Math.exp(-24 * (ray + shift) ** 2) * (0.38 + 0.62 * filament);
+        const hot = channel(0.09), cold = channel(-0.09);
         const red = soft(x + 15, y - 4), blue = soft(x - 15, y + 4);
         const light = wash(x, y);
         const redTail = wash(x + 27, y - 76), blueTail = wash(x - 27, y - 76);
@@ -58,16 +69,16 @@ try {
           warm += Math.max(0, fringe) * weight;
           cool += Math.max(0, -fringe) * weight;
         }
-        const r = 102 * red + (48 + 24 * wave) * redTail + 39 * warm;
-        const b = 115 * blue + (48 - 24 * wave) * blueTail + 42 * cool;
-        const mist = 5 + light * (24 + grain * 14);
-        base.data.set([mist + r, mist + 0.25 * r + 0.48 * b, mist + b + 1, 255], i);
+        const r = 103 * red + (54 + 31 * rib) * redTail + 33 * warm + light * 150 * hot;
+        const b = 123 * blue + (54 - 31 * rib) * blueTail + 38 * cool + light * 157 * cold;
+        const mist = 5 + light * (24 + grain * 10 + focus * 26);
+        base.data.set([mist + r, mist + 0.29 * r + 0.49 * b, mist + b + 1, 255], i);
         if (!edge(x, y)) continue;
         const glint = 0.5 + 0.5 * Math.cos(y * 0.013 + x * 0.017);
-        const rib = Math.cos(x * 0.115 + wave + 0.002 * y);
-        const ice = 174 + 42 * glint + 18 * wave + 12 * rib + grain * 20;
+        const ice = 152 + 48 * glint + 24 * filament + 16 * rib + grain * 12;
         const split = red - blue;
-        face.data.set([ice + 134 * split, ice - 68 * Math.abs(split), ice - 122 * split + 12, 255 * edge(x, y)], i);
+        face.data.set([ice + 134 * split + 154 * hot, ice - 68 * Math.abs(split) + 126 * channel(0),
+                       ice - 122 * split + 21 + 149 * cold, 255 * edge(x, y)], i);
       }
     }
     ground.putImageData(base, 0, 0);
