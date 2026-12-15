@@ -207,8 +207,8 @@ final class CoreLoopUITests: XCTestCase {
         app.launch()
         let active = app.descendants(matching: .any)["active-clip"].firstMatch
         XCTAssertTrue(active.waitForExistence(timeout: 5))
-        let banger = onScreen(app, "banger")
-        XCTAssertEqual(banger.label, "Banger")
+        let banger = app.buttons["banger"]
+        XCTAssertFalse(banger.exists)
         // Clear of the day banner and the first notice, which share the top of the screen.
         XCTAssertTrue(app.descendants(matching: .any)["notice"].firstMatch.waitForNonExistence(timeout: 14))
 
@@ -216,22 +216,29 @@ final class CoreLoopUITests: XCTestCase {
         let said = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'notice' AND label CONTAINS 'Banger'")).firstMatch
         XCTAssertFalse(said.exists)
-        XCTAssertEqual(onScreen(app, "banger").label, "Banger, pressed")
+        let trace = app.staticTexts["haptic-trace"]
+        expectation(for: NSPredicate(format: "label CONTAINS 'likePop@'"), evaluatedWith: trace)
+        waitForExpectations(timeout: 3)
         let paused = app.descendants(matching: .any)["clip-paused"].firstMatch
         XCTAssertFalse(paused.exists, "The double tap left the clip paused")
 
         // A second double tap never turns it off.
         active.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).doubleTap()
-        XCTAssertEqual(onScreen(app, "banger").label, "Banger, pressed")
         XCTAssertFalse(paused.exists)
 
+        openTools(app)
+        XCTAssertTrue(banger.isSelected)
+        XCTAssertEqual(banger.label, "Unlike clip")
         banger.tap()
-        XCTAssertEqual(banger.label, "Banger")
-        let trace = app.staticTexts["haptic-trace"]
+        XCTAssertTrue(banger.waitForNonExistence(timeout: 3))
+        openTools(app)
+        XCTAssertFalse(banger.isSelected)
+        XCTAssertEqual(banger.label, "Like clip")
         XCTAssertEqual(trace.label.components(separatedBy: "likePop@").count - 1, 1)
         banger.tap()
-        XCTAssertEqual(banger.label, "Banger, pressed")
+        XCTAssertTrue(banger.waitForNonExistence(timeout: 3))
         XCTAssertEqual(trace.label.components(separatedBy: "likePop@").count - 1, 2)
+        XCTAssertFalse(paused.exists)
         active.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
         XCTAssertTrue(paused.waitForExistence(timeout: 2), "One tap didn't pause the clip")
     }
@@ -249,7 +256,21 @@ final class CoreLoopUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(tab.frame.height, 44)
             XCTAssertTrue(tab.isHittable)
         }
-        XCTAssertLessThanOrEqual(app.buttons["hand-card"].frame.maxY, watch.frame.minY)
+        let hand = app.buttons["hand-card"].frame
+        let tools = app.buttons["clip-tools"]
+        XCTAssertEqual(tools.frame.width, 100, accuracy: 1)
+        XCTAssertEqual(tools.frame.height, 62, accuracy: 1)
+        // Measure against the tab, since the stamp's tilted artwork extends past the card face.
+        XCTAssertEqual(watch.frame.minY - tools.frame.maxY, 15, accuracy: 1)
+        XCTAssertEqual(tools.frame.minX - hand.maxX, 12, accuracy: 1)
+        XCTAssertLessThanOrEqual(hand.maxY, watch.frame.minY)
+        for edge in [0.1, 0.9] {
+            tools.coordinate(withNormalizedOffset: CGVector(dx: edge, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["rail-replay"].waitForExistence(timeout: 3))
+            XCTAssertFalse(app.buttons["banger"].isSelected)
+            tools.tap()
+            XCTAssertTrue(app.buttons["rail-replay"].waitForNonExistence(timeout: 3))
+        }
         let clip = app.descendants(matching: .any)["active-clip"].firstMatch
         let first = clip.label
         words.tap()
@@ -488,7 +509,8 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertFalse(app.buttons["tools-topics"].exists)
         XCTAssertTrue(app.buttons["rail-share"].isHittable)
         for id in ["rail-replay", "rail-slow", "more-subtitles-both", "more-subtitles-japanese",
-                   "more-subtitles-off", "rail-share", "more-report"] {
+                   "more-subtitles-off", "banger", "rail-share", "more-report"] {
+            XCTAssertGreaterThanOrEqual(app.buttons[id].frame.width, 44, id)
             XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 44, id)
         }
         app.buttons["more-report"].tap()

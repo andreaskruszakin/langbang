@@ -87,11 +87,25 @@ private extension AppModel.Tab {
     }
 }
 
-/// The white button travels behind the labels. Masking a second ink layer with the same capsule
-/// keeps the type legible while the button crosses a label, even on a jump from Watch to Talk.
+/// Only the travelling selection has ticket cuts. The full tab remains tappable.
+private struct TabTicket: Shape {
+    let corner: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let face = RoundedRectangle(cornerRadius: corner, style: .continuous).path(in: rect)
+        var cuts = Path()
+        for x in [rect.minX, rect.maxX] {
+            cuts.addEllipse(in: CGRect(x: x - 3.5, y: rect.midY - 3.5, width: 7, height: 7))
+        }
+        return face.subtracting(cuts)
+    }
+}
+
+/// The mask carries the dark labels with the ticket, even on a jump from Watch to Talk.
 private struct StudyBar: View {
     @Binding var selection: AppModel.Tab
     @Environment(\.cardsStill) private var still
+    private let inset: CGFloat = 5
 
     var body: some View {
         HStack(spacing: 0) {
@@ -112,32 +126,17 @@ private struct StudyBar: View {
                 GeometryReader { proxy in
                     let width = proxy.size.width / CGFloat(AppModel.Tab.allCases.count)
                     let index = CGFloat(selection.rawValue)
-                    Capsule()
+                    TabTicket(corner: LBFeed.controlCorner - inset)
                         .frame(width: width)
                         .offset(x: width * index)
-                        .animation(still ? nil : LBMotion.tintFill, value: selection)
+                        .animation(still ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.22), value: selection)
                 }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        .padding(5)
-        .background {
-            // The same punched join as the quiz, between destinations instead of answers.
-            Canvas { context, size in
-                let bounds = CGRect(origin: .zero, size: size)
-                var track = Capsule().path(in: bounds)
-                let width = (size.width - 10) / CGFloat(AppModel.Tab.allCases.count)
-                for index in 1..<AppModel.Tab.allCases.count {
-                    let x = 5 + CGFloat(index) * width
-                    for y in [CGFloat.zero, size.height] {
-                        track.addEllipse(in: CGRect(x: x - 6, y: y - 6, width: 12, height: 12))
-                    }
-                }
-                context.clip(to: Path(bounds))
-                context.fill(track, with: .color(LBColor.inkRaised), style: FillStyle(eoFill: true))
-            }
-        }
+        .padding(inset)
+        .background(LBColor.handCard, in: LBFeed.controlShape)
         .frame(maxWidth: LBFeed.controlsWidth)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)

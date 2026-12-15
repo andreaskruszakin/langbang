@@ -33,7 +33,7 @@ struct ClipTools: View {
             .frame(maxWidth: .infinity)
             .background(LBColor.sheet, in: LBFeed.panelShape)
             .overlay { LBFeed.panelShape.strokeBorder(.white.opacity(0.12), lineWidth: 0.5) }
-            .scaleEffect(still || shown ? 1 : 0.96, anchor: UnitPoint(x: 0.78, y: 1))
+            .scaleEffect(still || shown ? 1 : 0.96, anchor: UnitPoint(x: 0.86, y: 1))
             .offset(y: still || shown ? 0 : 6)
             .padding(LBFeed.panelInset)
         }
@@ -112,7 +112,17 @@ struct ClipTools: View {
         }
         .padding(.vertical, 4)
 
+        let liked = app.isBanger(clip.id)
         HStack(spacing: 8) {
+            Button {
+                model.toggleLike(clip)
+                dismiss()
+            } label: {
+                action(.banger, liked ? "Liked" : "Like")
+            }
+            .accessibilityLabel(liked ? "Unlike clip" : "Like clip")
+            .accessibilityAddTraits(liked ? .isSelected : [])
+            .accessibilityIdentifier("banger")
             ShareLink(item: model.shareText(clip)) { action(.share, "Share") }
                 .simultaneousGesture(TapGesture().onEnded { model.logShare(clip) })
                 .accessibilityIdentifier("rail-share")
@@ -124,7 +134,15 @@ struct ClipTools: View {
 
     private func action(_ icon: LBIcon, _ title: String) -> some View {
         HStack(spacing: 7) {
-            icon.image(18)
+            if icon == .banger && app.isBanger(clip.id) {
+                icon.image(18)
+                    .foregroundStyle(.white)
+                    .padding(3)
+                    .refractedMark(phase: 0.46, scale: 18.0 / 62)
+                    .frame(width: 18, height: 18)
+            } else {
+                icon.image(18)
+            }
             Text(title)
         }
         .frame(maxWidth: .infinity, minHeight: 46)

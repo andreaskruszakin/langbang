@@ -85,7 +85,11 @@ The feed SHALL preview the first frames of up to two upcoming clips in playback 
 - **THEN** no clip appears behind the last speaker
 
 ### Requirement: Keep the clip when changing tabs
-The app SHALL keep the active clip when the learner switches between Watch, Words and Talk. Every tab SHALL expose its selection and a tap area at least 44 points high.
+The app SHALL keep the active clip when the learner switches between Watch, Words and Talk. Every tab SHALL expose its selection and a rectangular tap area at least 44 points high. Only the white selection SHALL have a cutout on each short side.
+
+#### Scenario: Switch tabs
+- **WHEN** the learner selects Words or Talk
+- **THEN** the ticket and its cutouts follow the selection inside a fixed bar. Reduce Motion switches the selection without a slide or glint.
 
 #### Scenario: Look up a word between clips
 - **WHEN** a learner visits Words and Talk, then returns to Watch
@@ -190,7 +194,11 @@ A subtitle tap SHALL pause the clip and expand the tapped word into a card over 
 - **THEN** the same spoken word returns in the small card and the clip stays paused
 
 ### Requirement: Reach playback controls from one menu
-The dots below a clip SHALL pause it and show Hands-free, Replay, Slower, Subtitles, Share and Report once each. Topics SHALL stay in Settings. Dismissing the menu MUST respect a deliberate pause.
+The dots below a clip SHALL pause it and show Hands-free, Replay, Slower, Subtitles, Like, Share and Report once each. Topics SHALL stay in Settings. Dismissing the menu MUST respect a deliberate pause.
+
+#### Scenario: Tap either end of the dots button
+- **WHEN** the learner taps either end of the single 100 by 62 point button beside the word card
+- **THEN** the same menu opens. The word card keeps its width and the clip's Like state stays unchanged.
 
 #### Scenario: Change speed or subtitles
 - **WHEN** the learner chooses a speed or subtitle mode
@@ -208,15 +216,15 @@ The clip menu, Report and the subtitle preview SHALL share a 10-point inset from
 - **THEN** the word preview follows the same bottom edge and corners, regardless of how many cards remain behind the clip
 
 ### Requirement: Keep playback and Banger independent
-The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger. A new like through either the button or the picture SHALL show the same refracted star as the button, once. Reduce Motion MUST hold it still and fade it.
+The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger. A new like through either the menu or the picture SHALL show the refracted star once. Reduce Motion MUST hold it still and fade it.
 
 #### Scenario: Like a playing clip twice
 - **WHEN** a learner double taps a playing clip twice
 - **THEN** it keeps playing and stays marked as a Banger without a second pop or a notice over the clip
 
 #### Scenario: Undo a like
-- **WHEN** the learner taps the selected Banger button
-- **THEN** the button returns to its unselected state without another mark or a playback change
+- **WHEN** the learner opens the dots and taps Liked
+- **THEN** the menu closes without another star, playback returns to its previous state and the next visit shows Like
 
 ### Requirement: Ask about a clip after it plays
 Each check SHALL play a familiar clip with its card face down before showing exactly four meanings, one correct. The subtitle SHALL omit English during the check. The card MUST hide its illustration until the learner answers.
