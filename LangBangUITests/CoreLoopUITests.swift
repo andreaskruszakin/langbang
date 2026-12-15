@@ -22,6 +22,24 @@ final class CoreLoopUITests: XCTestCase {
         checkCancelledSwipe(["-jump", "landscape", "-clipID", "real-15", "-freezeAt", "2.05"])
     }
 
+    func testHoldingTheDeckKeepsAnIntentionalPause() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-reduceMotion", "-traceHaptics"]
+        app.launch()
+        let front = app.descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(front.waitForExistence(timeout: 5))
+        let finger = front.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        finger.tap()
+        let paused = app.descendants(matching: .any)["clip-paused"].firstMatch
+        XCTAssertTrue(paused.waitForExistence(timeout: 3))
+        finger.press(forDuration: 0.1, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -62)),
+                     withVelocity: .slow, thenHoldForDuration: 0.4)
+        XCTAssertTrue(paused.exists)
+        XCTAssertFalse(app.staticTexts["haptic-trace"].label.contains("frost"))
+        finger.tap()
+        XCTAssertTrue(paused.waitForNonExistence(timeout: 3))
+    }
+
     private func checkCancelledSwipe(_ arguments: [String]) {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-manual", "-traceHaptics"] + arguments
@@ -131,7 +149,7 @@ final class CoreLoopUITests: XCTestCase {
     /// bang in front repeats and waits for a swipe.
     func testHandsFreeStartsOnAndMoreTurnsItOff() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-traceHaptics"]
         app.launch()
         let active = app.descendants(matching: .any)["active-clip"].firstMatch
         XCTAssertTrue(active.waitForExistence(timeout: 5))
@@ -141,6 +159,7 @@ final class CoreLoopUITests: XCTestCase {
                 .matching(NSPredicate(format: "identifier == 'active-clip' AND label != %@", label)).firstMatch
         }
         XCTAssertTrue(other(than: first).waitForExistence(timeout: 20), "The first bang never moved on by itself")
+        XCTAssertTrue(app.staticTexts["haptic-trace"].label.contains("frost"), "Hands-free skipped the glass cut")
 
         openMore(app)
         let handsFree = app.switches["more-hands-free"]

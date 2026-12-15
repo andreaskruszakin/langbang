@@ -22,11 +22,22 @@ The video, subtitles, translation and scrubber SHALL frost together as the learn
 
 #### Scenario: Hold a clip partway through an upward swipe
 - **WHEN** the learner holds the moving card below the throw threshold
-- **THEN** the entire card refracts together and the header stays on the same black background as at rest
+- **THEN** the entire card refracts together, playback pauses and the header stays on the same black background as at rest
 
 #### Scenario: Pull the card and let it return
 - **WHEN** a learner pulls a clip up and releases it below the throw threshold
 - **THEN** the frost recedes and the same clip rests in its original position
+
+### Requirement: Carry one word through the deck
+The feed SHALL preview the first frames of up to two upcoming clips in playback order. Only the active clip may play or count. The opening card SHALL settle into the hand below the clip and keep its illustration and word there across speaker changes.
+
+#### Scenario: Move to the next speaker
+- **WHEN** a swipe or hands-free playback advances the deck
+- **THEN** the nearest preview becomes the playing clip and the word stays in place with its collected examples
+
+#### Scenario: Reach the last clip
+- **WHEN** the next page is a check
+- **THEN** no clip appears behind the last speaker
 
 ### Requirement: Keep the clip when changing tabs
 The app SHALL keep the active clip when the learner switches between Watch, Words and Talk. Every tab SHALL expose its selection and a tap area at least 44 points high.
@@ -91,11 +102,15 @@ The clip SHALL distinguish a tap to pause or resume from a double tap to mark a 
 - **THEN** it keeps playing and stays marked as a Banger
 
 ### Requirement: Ask about a clip after it plays
-Each check SHALL play a familiar clip before showing exactly four meanings, one correct. The subtitle SHALL omit English during the check.
+Each check SHALL play a familiar clip with its card face down before showing exactly four meanings, one correct. The subtitle SHALL omit English during the check. The card MUST hide its illustration until the learner answers.
 
 #### Scenario: Listen before choosing
 - **WHEN** the first playback finishes
 - **THEN** the tested word stays highlighted and the learner can replay the clip or choose a meaning
+
+#### Scenario: Listen with Reduce Motion on
+- **WHEN** the replay ends
+- **THEN** the four choices appear without a card turn
 
 #### Scenario: Give feedback
 - **WHEN** a learner picks an answer

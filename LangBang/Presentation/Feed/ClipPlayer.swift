@@ -40,6 +40,7 @@ final class ClipPlayer {
     /// Grabs the frame on screen for the glass smear on the cut: a shader can't read the player.
     @ObservationIgnored private let grab = FrameGrab()
     @ObservationIgnored private var cutStill: UIImage?
+    @ObservationIgnored private var lastFrame: UIImage?
 
     init(url: URL, muted: Bool) {
         let item = AVPlayerItem(url: url)
@@ -54,6 +55,13 @@ final class ClipPlayer {
                 if self.isPlaying && !self.skippedAhead { self.furthest = max(self.furthest, time.seconds) }
                 self.time = time.seconds
                 self.checkMark()
+                // At the end notification the video output can already be past the
+                // final sample. Keep one decoded frame from the last hands-free pass.
+                if self.isPlaying, !self.repeats, self.playsLeft == 1, self.onMark != nil,
+                   self.lastFrame == nil, let duration = self.player.currentItem?.duration.seconds,
+                   duration.isFinite, duration - time.seconds < 0.08 {
+                    self.lastFrame = self.grab.still(of: self.player)
+                }
             }
         }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
@@ -75,7 +83,7 @@ final class ClipPlayer {
     /// frame has decoded yet; the card then moves without the smear.
     func stillForCut(_ cutting: Bool) -> UIImage? {
         guard cutting else { cutStill = nil; return nil }
-        if cutStill == nil { cutStill = grab.still(of: player) }
+        if cutStill == nil { cutStill = grab.still(of: player) ?? lastFrame }
         return cutStill
     }
 
@@ -99,6 +107,7 @@ final class ClipPlayer {
     /// Starts the sentence again from the top: repeating until a swipe, or once when the feed moves
     /// on by itself.
     func restart(slow: Bool = false, repeats: Bool = true) {
+        lastFrame = nil
         self.repeats = repeats
         playsLeft = plays
         marked = false

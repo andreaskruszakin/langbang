@@ -151,7 +151,7 @@ enum LBMotion {
                                             endControlPoint: UnitPoint(x: 0.2, y: 1))
     /// A carried card let go: it springs back to where it rests.
     static let cardDrop = Animation.spring(duration: 0.45, bounce: 0.3)
-    /// A card leaving into a counter or a pill.
+    /// The dealt card settling into the hand.
     static let cardTake = Animation.timingCurve(0.5, 0, 0.3, 1, duration: LBCard.Time.take)
     /// The table shadow settling back after a lift, and the blur coming and going.
     static let cardShadow = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.3)

@@ -2,9 +2,7 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-/// One still from a clip, for the art on a word card: the frame where the word is said. Frames are
-/// cut once with AVAssetImageGenerator and kept in memory, so a grid of two hundred cards cuts each
-/// frame a single time.
+/// A preview of the next speaker or the frame where the opening word is spoken.
 struct ClipFrame: View {
     let url: URL?
     let seconds: Double
@@ -39,14 +37,21 @@ final class FrameCache {
     static let shared = FrameCache()
     private let cache = NSCache<NSString, UIImage>()
 
+    /// Synchronous on promotion: a task would leave a blank frame before AVPlayerLayer draws.
+    func preview(url: URL) -> UIImage? {
+        cache.object(forKey: "\(url.lastPathComponent)@0" as NSString)
+    }
+
     func frame(url: URL, seconds: Double) async -> UIImage? {
-        let key = "\(url.lastPathComponent)@\(Int(seconds * 10))" as NSString
+        // A word may start in the first tenth of a second. Keep it separate from frame zero.
+        let time = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+        let key = "\(url.lastPathComponent)@\(time.value)" as NSString
         if let hit = cache.object(forKey: key) { return hit }
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 480, height: 480)
-        guard let cut = try? await generator.image(at: CMTime(seconds: max(0, seconds), preferredTimescale: 600))
-        else { return nil }
+        if seconds == 0 { generator.requestedTimeToleranceAfter = .zero }
+        guard let cut = try? await generator.image(at: time) else { return nil }
         let image = UIImage(cgImage: cut.image)
         cache.setObject(image, forKey: key)
         return image

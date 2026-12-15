@@ -62,7 +62,7 @@ private struct MainTabs: View {
             if app.tab != .watch || !feed.hidesTabBar {
                 StudyBar(selection: $app.tab)
                     .padding(.horizontal, LBFeed.controlInset)
-                    .padding(.bottom, 6)
+                    .frame(height: LBFeed.barHeight, alignment: .top)
                     .transition(.opacity)
             }
         }

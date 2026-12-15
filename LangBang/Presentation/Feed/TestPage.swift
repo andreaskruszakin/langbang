@@ -13,33 +13,43 @@ struct TestPage: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
-                if let test = model.test, isActive {
+                if isActive {
                     let asking = model.round?.asking == true
                     VStack(spacing: 0) {
-                        ZStack(alignment: .bottom) {
-                            LBColor.cardDark
-                            let player = model.player(for: page)
-                            if let player {
-                                PlayerLayerView(player: player.player, fill: !test.clip.isLandscape)
-                                    .id(test.id)
-                                    .accessibilityHidden(true)
-                            }
-                            PlayerClock(player: player) { time in
+                        if let test = model.test {
+                            PlayerClock(player: model.player(for: page)) { time in
                                 SubtitleLine(model: model, page: page, clip: test.clip, time: time,
                                              testedWord: test.tokenIndex)
                             }
                             .padding(.horizontal, 12)
                             .padding(.bottom, 20)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        } else {
+                            Spacer()
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped()
-                        if asking {
+                        if asking, let test = model.test {
                             TestSheet(model: model, test: test)
                                 .onAppear { CardHapticTrace.shared.mark("checkShown") }
                                 .id(test.id)
-                                .transition(still ? .opacity : .scale(scale: 0.94, anchor: .bottomLeading).combined(with: .opacity))
+                                .transition(still ? .opacity : .asymmetric(
+                                    insertion: .modifier(active: RecallTurn(progress: 0), identity: RecallTurn(progress: 1))
+                                        .animation(.easeInOut(duration: 0.36)),
+                                    removal: .opacity.animation(LBMotion.press)))
+                        } else {
+                            closedCard
+                                .transition(.opacity.animation(LBMotion.press))
                         }
                     }
+                    .background(alignment: .top) {
+                        if let test = model.test, let player = model.player(for: page) {
+                            // Keep the speaker framed as the subtitle lifts and the answers turn over.
+                            PlayerLayerView(player: player.player, fill: !test.clip.isLandscape)
+                                .id(test.id)
+                                .frame(maxHeight: test.clip.isLandscape ? proxy.size.height * 0.52 : .infinity)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .background(LBColor.cardDark)
                     .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
                     .padding(.horizontal, LBFeed.inset)
                     .padding(.top, LBFeed.deckTop)
@@ -61,6 +71,54 @@ struct TestPage: View {
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("test-page")
+    }
+
+    /// Hold the word face down while the learner listens. A drawing could give it away.
+    private var closedCard: some View {
+        HStack(spacing: 12) {
+            if let word = model.test?.wordID ?? model.handWord {
+                WordStamp(wordID: word)
+            }
+            if let round = model.round, !round.tests.isEmpty {
+                Text("Check \(round.testIndex + 1) of \(round.tests.count)")
+                    .font(.system(size: 16, weight: .medium))
+                    .monospacedDigit()
+                    .accessibilityIdentifier("recall-back")
+                    .onAppear { CardHapticTrace.shared.mark("recallBack") }
+            }
+            Spacer()
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20)
+        .frame(height: LBFeed.handHeight + 12)
+        .background(LBColor.cardDark)
+    }
+}
+
+/// Grow from the stamp at the lower left. Swap sides edge-on so the answers never mirror.
+private struct RecallTurn: AnimatableModifier {
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let back = progress < 0.5
+        content
+            .opacity(back ? 0 : 1)
+            .overlay {
+                if back {
+                    RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
+                        .fill(LBColor.inkRaised)
+                        .overlay { BangMark(height: 96, color: .white).bangLight(height: 96) }
+                }
+            }
+            .rotation3DEffect(.degrees(Double(back ? progress : progress - 1) * 180),
+                              axis: (x: 0, y: 1, z: 0), perspective: LBCard.perspective)
+            .scaleEffect(x: 0.09 + 0.91 * progress, y: 0.17 + 0.83 * progress, anchor: .bottomLeading)
+            .offset(x: 20 * (1 - progress), y: -15 * (1 - progress))
+            .allowsHitTesting(progress > 0.9)
     }
 }
 

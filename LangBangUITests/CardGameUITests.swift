@@ -110,7 +110,7 @@ final class CardGameUITests: XCTestCase {
     /// A check asks what a word means, so its subtitle shows no English: no meaning under any word,
     /// even with every row on, and no English line.
     func testACheckShowsNoEnglish() {
-        let app = launch(["-jump", "tests", "-markRight"])
+        let app = launch(["-jump", "tests", "-markRight", "-reduceMotion"])
         let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
         XCTAssertTrue(right.waitForExistence(timeout: 10), "No answers after the clip")
         // The clip page before the checks stays loaded above it, so only words on screen count.
@@ -151,16 +151,29 @@ final class CardGameUITests: XCTestCase {
         }
     }
 
-    /// "Play the clip" sends the card into the words counter, which counts it.
+    /// After the deal the same word stays in the hand as the speakers change.
     func testPlayTheClipCountsTheWord() {
-        let app = launch([])
+        let app = launch(["-manual"])
         let seen = app.buttons["words-seen"]
         XCTAssertTrue(card(app, "face up").waitForExistence(timeout: 6))
+        let word = app.staticTexts["card-word"].label
         let before = count(seen)
         app.buttons["play-clip"].tap()
         let counted = NSPredicate { _, _ in self.count(seen) == before + 1 }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: counted, object: nil)], timeout: 3),
                        .completed, "The counter read \(count(seen)), not \(before + 1)")
+        let hand = app.buttons["hand-card"]
+        XCTAssertTrue(hand.waitForExistence(timeout: 4))
+        XCTAssertTrue(hand.label.hasPrefix(word))
+        let frame = hand.frame
+        let front = app.descendants(matching: .any)["active-clip"].firstMatch
+        let first = front.label
+        front.swipeUp()
+        XCTAssertTrue(app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'active-clip' AND label != %@", first)
+        ).firstMatch.waitForExistence(timeout: 4))
+        XCTAssertEqual(hand.frame, frame)
+        XCTAssertTrue(hand.label.hasPrefix(word))
     }
 
     /// A check plays its clip first with no question on screen; when the clip ends the four answers
@@ -175,8 +188,14 @@ final class CardGameUITests: XCTestCase {
         // The longest clip runs 5.2 seconds.
         let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
         XCTAssertTrue(right.waitForExistence(timeout: 10), "No answers after the clip")
-        XCTAssertEqual(Array(traced(app).map(\.name).filter { $0.hasPrefix("check") }.prefix(2)),
-                       ["checkClipEnded", "checkShown"])
+        let order = traced(app).map(\.name).filter { $0 == "recallBack" || $0.hasPrefix("check") }
+        XCTAssertEqual(order, ["recallBack", "checkClipEnded", "checkShown"])
+        XCTAssertFalse(app.staticTexts["recall-back"].exists)
+        XCTAssertTrue(app.staticTexts["test-question"].exists)
+        let question = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        question.name = "Open recall card"
+        question.lifetime = .keepAlways
+        add(question)
         XCTAssertEqual(answers.count, 4)
         let replay = app.buttons["test-replay"]
         XCTAssertTrue(replay.isHittable)
