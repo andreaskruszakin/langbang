@@ -50,7 +50,8 @@
      "form": {
       "label": "adverb form",
       "rule": "最高 + に"
-     }
+     },
+     "previewNote": "に makes 最高 describe how good it looks."
     },
     {
      "text": "{美味|おい}しそうな",
@@ -64,7 +65,8 @@
      "form": {
       "label": "looks like",
       "rule": "美味しい + そう"
-     }
+     },
+     "previewNote": "美味しい means \"tasty\". Here, そうな tells you how it looks."
     },
     {
      "text": "{塩|しお}むすび",
@@ -73,7 +75,8 @@
      "word": "shiomusubi",
      "role": "subject",
      "romaji": "shio musubi",
-     "gloss": "salt rice ball"
+     "gloss": "salt rice ball",
+     "previewNote": "塩 means \"salt\". むすび is a rice ball."
     },
     {
      "text": "が",
@@ -82,7 +85,8 @@
      "word": "ga",
      "role": "subject",
      "romaji": "ga",
-     "gloss": "(subject)"
+     "gloss": "(subject)",
+     "previewNote": "が marks the rice ball as the thing that's ready."
     },
     {
      "text": "できました",
@@ -96,7 +100,8 @@
      "form": {
       "label": "polite past",
       "rule": "できる + ました"
-     }
+     },
+     "previewNote": "The speaker has just finished making it."
     },
     {
      "text": "よ",
@@ -104,8 +109,10 @@
      "end": 3.9,
      "word": "yo",
      "role": "verb",
+     "meaningHere": "you know",
      "romaji": "yo",
-     "gloss": "(you know)"
+     "gloss": "(you know)",
+     "previewNote": "よ adds emphasis at the end of the sentence."
     },
     {
      "text": "!",

@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// A repeated word has a different starting point for each occurrence.
+struct SubtitleBounds: PreferenceKey {
+    static var defaultValue: [Int: Anchor<CGRect>] { [:] }
+    static func reduce(value: inout [Int: Anchor<CGRect>], nextValue: () -> [Int: Anchor<CGRect>]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
 /// The line being said, centred, one chip per word on dark glass: reading in romaji, the word and
 /// its meaning, with the whole line in English under the chips. The word being said turns into a
 /// white chip. A small dot marks the new word between mentions. Each time it is said `onSaid`
@@ -37,9 +45,9 @@ struct SubtitleLine: View {
                         let token = clip.tokens[index]
                         WordColumn(token: token, mark: model.mark(for: token), timing: timing(of: index),
                                    rows: mode == .all, gloss: mode == .all && testedWord == nil ? model.gloss(for: token) : nil,
-                                   showGloss: testedWord == nil, dense: dense, onSaid: testedWord == nil ? onSaid : nil) {
-                            model.openDictionary(tokenIndex: index, in: page)
-                        }
+                                   showGloss: testedWord == nil, dense: dense, onSaid: testedWord == nil ? onSaid : nil,
+                                   onTap: model.preview == nil ? { model.openDictionary(tokenIndex: index, in: page) } : nil)
+                        .anchorPreference(key: SubtitleBounds.self, value: .bounds) { [index: $0] }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -70,6 +78,8 @@ struct SubtitleLine: View {
     private var currentLine: ClipLine {
         let lines = clip.sentenceLines
         if let focus, let line = clip.line(of: focus) { return line }
+        if let preview = model.preview, preview.pageID == page.id,
+           let line = clip.line(of: preview.tokenIndex) { return line }
         return lines.last { line in
             line.from < clip.tokens.count && clip.tokens[line.from].start <= time
         } ?? lines[0]
@@ -96,7 +106,7 @@ private struct WordColumn: View {
     let showGloss: Bool
     let dense: Bool
     var onSaid: ((CGRect) -> Void)?
-    let onTap: () -> Void
+    let onTap: (() -> Void)?
     @State private var frame: CGRect = .zero
 
     private var lit: Bool { timing == .speaking }
@@ -146,7 +156,7 @@ private struct WordColumn: View {
             column.accessibilityElement(children: .ignore)
                 .accessibilityLabel(token.plain)
                 .accessibilityIdentifier("token-\(word)")
-        } else if let word = token.word {
+        } else if let word = token.word, let onTap {
             Button(action: onTap) { column }
                 .buttonStyle(.plain)
                 .accessibilityLabel([token.plain, gloss].compactMap { $0 }.joined(separator: ", "))

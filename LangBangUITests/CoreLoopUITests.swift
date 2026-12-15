@@ -409,7 +409,21 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForNonExistence(timeout: 3))
     }
 
-    func testPreviewFollowsTheSpokenFormAndKeepsTheClip() {
+    // A full-height white card and an undecoded video both passed the label checks.
+    private func speakerBrightness() throws -> Int {
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        // Below the day banner, above the tallest row of subtitles.
+        let top = try XCTUnwrap(image.cropping(to: CGRect(x: 0, y: image.height / 4,
+                                                         width: image.width, height: image.height / 8)))
+        let context = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+                                             bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(),
+                                             bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.interpolationQuality = .high
+        context.draw(top, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Int(try XCTUnwrap(context.data).load(as: UInt8.self))
+    }
+
+    func testPreviewFollowsTheSpokenFormAndKeepsTheClip() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "landscape",
                                "-clipID", "real-1", "-freezeAt", "2.05", "-manual"]
@@ -418,20 +432,63 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(token.waitForExistence(timeout: 6))
         let active = app.descendants(matching: .any)["active-clip"].firstMatch
         let clip = active.label
+        capture("Rice ball subtitle")
+        let brightness = try speakerBrightness()
+        XCTAssertGreaterThan(brightness, 55)
         token.tap()
         let word = app.staticTexts["spoken-word"]
         XCTAssertTrue(word.waitForExistence(timeout: 4))
         XCTAssertEqual(word.label, "美味しそうな")
         XCTAssertEqual(app.staticTexts["spoken-meaning"].label, "tasty-looking")
         XCTAssertFalse(app.buttons["Kanji"].exists)
-        app.buttons["塩むすび"].tap()
+        XCTAssertFalse(token.exists)
+        XCTAssertEqual(word.frame.midX, app.frame.midX, accuracy: 2)
+        capture("Expanded subtitle")
+        XCTAssertEqual(try speakerBrightness(), brightness, accuracy: 30)
+        XCTAssertTrue(app.staticTexts["美味しい means \"tasty\". Here, そうな tells you how it looks."].exists)
+        word.swipeLeft()
         XCTAssertEqual(word.label, "塩むすび")
         XCTAssertEqual(app.staticTexts["spoken-meaning"].label, "salt rice ball")
+        app.buttons["Previous word"].tap()
+        XCTAssertEqual(word.label, "美味しそうな")
+        word.swipeRight()
+        XCTAssertEqual(word.label, "最高に")
+        XCTAssertFalse(app.buttons["Previous word"].isEnabled)
+        app.buttons["Next word"].tap()
+        XCTAssertEqual(word.label, "美味しそうな")
         active.swipeUp()
         XCTAssertEqual(active.label, clip)
+        word.swipeDown()
+        XCTAssertTrue(token.waitForExistence(timeout: 3))
+        app.buttons["token-yo"].firstMatch.tap()
+        XCTAssertEqual(word.label, "よ")
+        XCTAssertFalse(app.buttons["Next word"].isEnabled, "Punctuation isn't a word")
         app.buttons["close-preview"].tap()
         XCTAssertTrue(token.waitForExistence(timeout: 3))
         XCTAssertEqual(active.label, clip)
+    }
+
+    func testWordDismissalResumesAPlayingClip() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "landscape",
+                               "-clipID", "real-15", "-manual"]
+        app.launch()
+        let token = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'")).firstMatch
+        XCTAssertTrue(token.waitForExistence(timeout: 6))
+        token.tap()
+        let done = app.buttons["close-preview"]
+        XCTAssertTrue(done.waitForExistence(timeout: 3))
+        capture("Wide clip lookup")
+        done.tap()
+        let progress = app.descendants(matching: .any)["clip-progress"].firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 3))
+        let position = progress.value as? String
+        XCTAssertNotNil(position)
+        let moving = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let current = progress.value as? String else { return false }
+            return current != position
+        }, object: progress)
+        XCTAssertEqual(XCTWaiter.wait(for: [moving], timeout: 3), .completed)
     }
 
     /// The preview leads to the full entry and its "I know this word" action.

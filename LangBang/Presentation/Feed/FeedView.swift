@@ -65,7 +65,7 @@ struct FeedView: View {
                 ToolsMenu(model: model, clip: clip, onTopics: { showTools = false; showTopics = true },
                           onMore: { showTools = false; more = clip }, onClose: { showTools = false })
             }
-            DotFlightLayer(flights: flights)
+            if model.preview == nil { DotFlightLayer(flights: flights) }
         }
         .coordinateSpace(name: DotFlights.space)
         .animation(LBMotion.press, value: model.card == nil)

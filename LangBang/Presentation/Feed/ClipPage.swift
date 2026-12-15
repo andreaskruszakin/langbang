@@ -33,19 +33,24 @@ struct ClipPage: View {
             ZStack {
                 layout {
                     movie(player, still: still)
-                        .frame(maxHeight: clip.isLandscape && !reading ? proxy.size.width * 9 / 16 : .infinity)
+                        .frame(maxHeight: clip.isLandscape ? proxy.size.width * 9 / 16 : .infinity)
                         .anchorPreference(key: MovieBounds.self, value: .bounds) { $0 }
-                    if !reading && (model.card == nil || !isActive) {
+                    // The hidden line still reserves its space and anchors the return flight.
+                    if model.card == nil || !isActive {
                         PlayerClock(player: isActive ? player : nil) { time in
                             SubtitleLine(model: model, page: page, clip: clip, time: time, onSaid: onSaid)
                         }
                         .padding(.horizontal, 12)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, clip.isLandscape ? 0 : 30)
+                        .opacity(reading ? 0 : 1)
+                        .accessibilityElement(children: reading ? .ignore : .contain)
+                        .accessibilityHidden(reading)
+                        .animation(reduceMotion ? nil : LBMotion.press, value: reading)
                     }
                 }
-                .padding(.top, clip.isLandscape && !reading ? 12 : 0)
-                .padding(.bottom, reading ? previewHeight(proxy.size) : clip.isLandscape ? 32 : 0)
+                .padding(.top, clip.isLandscape ? 12 : 0)
+                .padding(.bottom, clip.isLandscape ? 32 : 0)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .coordinateSpace(name: "clip")
                 if !reading {
@@ -73,7 +78,7 @@ struct ClipPage: View {
                 if let anchor {
                     let rect = proxy[anchor]
                     ZStack {
-                        if !clip.isLandscape || model.preview == nil { ClipBackdrop(clip: clip) }
+                        ClipBackdrop(clip: clip)
                         if let url = app.library.videoURL(for: clip), let poster = FrameCache.shared.preview(url: url) {
                             Image(uiImage: poster)
                                 .resizable()
@@ -84,9 +89,7 @@ struct ClipPage: View {
                             PlayerLayerView(player: player.player, fill: !clip.isLandscape)
                         }
                     }
-                    // Keep the speaker's head in view as the bottom of the movie gives way.
-                    .frame(width: rect.width, height: clip.isLandscape ? rect.height : proxy.size.height)
-                    .frame(width: rect.width, height: rect.height, alignment: .top)
+                    .frame(width: rect.width, height: rect.height)
                     .clipped()
                     .position(x: rect.midX, y: rect.midY)
                 }
@@ -95,16 +98,29 @@ struct ClipPage: View {
             .accessibilityHidden(true)
         }
         .background(LBColor.ink)
-        // SwiftUI's Metal layer cannot draw the preview's native scroll views.
-        .overlay {
-            if let selection = model.preview {
-                GeometryReader { proxy in
-                    SpokenWordPreview(model: model, page: page, selection: selection)
-                        .frame(height: previewHeight(proxy.size))
-                        .frame(maxHeight: .infinity, alignment: .bottom)
+        .allowsHitTesting(model.preview == nil)
+        .accessibilityHidden(model.preview != nil)
+        .overlayPreferenceValue(SubtitleBounds.self) { bounds in
+            GeometryReader { proxy in
+                if model.preview != nil {
+                    Button(action: model.closePreview) {
+                        Color.black.opacity(0.08).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Back to clip")
                 }
-                .transition(.opacity.animation(reduceMotion ? nil : LBMotion.arrive))
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    if let selection = model.preview {
+                        let origin = bounds[selection.tokenIndex].map { proxy[$0] }
+                        SpokenWordPreview(model: model, page: page, selection: selection)
+                            .transition(WordExpansion(origin: reduceMotion ? nil : origin, size: proxy.size))
+                    }
+                }
+                .padding(12)
             }
+            .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: model.preview == nil ? 0.15 : 0.28),
+                       value: model.preview != nil)
         }
         .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
         .overlay {
@@ -117,10 +133,6 @@ struct ClipPage: View {
         .accessibilityIdentifier(isActive ? "active-clip" : "clip-page")
         .accessibilityLabel(page.id)
         .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
-    }
-
-    private func previewHeight(_ size: CGSize) -> CGFloat {
-        min(260, size.height * 0.5)
     }
 
     private func movie(_ player: ClipPlayer?, still: UIImage?) -> some View {
@@ -139,13 +151,10 @@ struct ClipPage: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
-                if model.preview != nil {
-                    Button(action: model.closePreview) {
-                        Color.clear.contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Back to clip")
-                } else {
-                    if !clip.isLandscape { ClipScrim().allowsHitTesting(false) }
+                if !clip.isLandscape {
+                    ClipScrim().opacity(model.preview == nil ? 1 : 0.25).allowsHitTesting(false)
+                }
+                if model.preview == nil {
                     Color.clear
                         .contentShape(Rectangle())
                         .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("clip"))

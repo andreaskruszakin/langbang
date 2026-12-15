@@ -121,15 +121,19 @@ The feed SHALL highlight words in time with speech, skip punctuation and keep th
 - **THEN** the video makes room for the Japanese, readings, word meanings and full English sentence
 
 ### Requirement: Preview what the speaker said
-A subtitle tap SHALL pause the clip and put the spoken form, pronunciation, contextual meaning and audio under the video. The learner MUST be able to pick another word from the line or open the full four-tab dictionary. A lookup MUST hold the deck until dismissal.
+A subtitle tap SHALL pause the clip and expand the tapped word into a card over the picture. The speaker MUST stay in place. The card SHALL show the spoken form, pronunciation and meaning, with controls for audio and the full dictionary. Reduce Motion MUST skip the expansion.
 
 #### Scenario: Look up a changed form
 - **WHEN** the learner taps 美味しそうな in the rice ball clip
 - **THEN** the preview shows 美味しそうな and “tasty-looking”, and Full dictionary opens 美味しい
 
+#### Scenario: Move through a line
+- **WHEN** the learner swipes sideways on the card or taps an arrow
+- **THEN** the card moves to the adjacent word in the same line, skipping punctuation and stopping at either end while the deck stays still
+
 #### Scenario: Dismiss a lookup
-- **WHEN** the learner taps Done or the paused picture
-- **THEN** the subtitles return on the same clip and a deliberate pause survives
+- **WHEN** the learner swipes the card down, taps Done or taps the picture
+- **THEN** the subtitles return on the same clip and playback resumes only if the clip was playing
 
 ### Requirement: Keep playback and Banger independent
 The clip SHALL distinguish a tap to pause or resume from a double tap to mark a Banger.

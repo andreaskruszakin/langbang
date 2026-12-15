@@ -1,8 +1,24 @@
 # Look up what you heard
 
 Iteration. The speaker says 美味しそうな, which means “tasty-looking”. The old sheet
-opened on 美味しい, “tasty”. A tap now pauses the speaker above the exact form in the
-line. Pick another word, hear it, or open Full dictionary for the headword and four tabs.
+opened on 美味しい, “tasty”. A tap now pauses the clip and opens the word as spoken.
+Full dictionary still opens the headword and four tabs.
+
+## B: The subtitle becomes a card
+
+> I don't know how it looks like because, you know, you press this on the screen and how this should open, like within the screen as like this overlay, or like how, how better this can look like. Like, do we have some inspiration from Mobbin maybe or something?
+
+> I do like B
+
+The first preview repeated the whole sentence above the word. In B the chip itself
+opens into a white card, leaving the speaker in place. Swipe sideways or tap an arrow
+to move along the line. Swipe down, tap Done or tap the picture to return. If you
+paused the clip yourself, it stays paused.
+
+The picker used a 280 ms opening, a 33 pt word, 8% dimming and 21 pt corners.
+The card closes in 150 ms. Reduce Motion skips the flight.
+
+![First preview and B on the same frame of the rice ball clip](card.jpg)
 
 The [study flow audit](../../exercise-v1/STUDY-FLOW-AUDIT.md#line-by-line) records a
 “Unique Words Seen” counter below the level bar. Putting the count beside the bar was

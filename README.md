@@ -71,8 +71,9 @@ brand agency's system doesn't exist yet.
      without adding to the word count.
    - **The round end.** The score, and the round's cards dealt into a hand. A card that reached
      Legendary this round comes forward and turns to gold.
-3. **The dictionary.** Tap a subtitle and the video pauses above the [word as spoken](Docs/langbang/feed-v2/spoken-words/README.md), its pronunciation
-   and its meaning in that sentence. Pick another word in the line, listen or tap Done to return.
+3. **The dictionary.** Tap a subtitle to pause the clip. The [word as spoken](Docs/langbang/feed-v2/spoken-words/README.md)
+   opens into a card with its pronunciation and meaning in that sentence. Swipe sideways or tap
+   an arrow for the next word. Swipe down, tap the picture or tap Done to return to the clip.
    Full dictionary opens the headword with the clip's lines and four tabs. Meaning has the reading, the
    kind of word, how common it is, where its pitch falls, the senses and a hear button. 日本語 has
    the same rows with a Japanese definition. Kanji has each kanji's strokes in order, its radical,

@@ -43,6 +43,8 @@ struct Token: Codable, Hashable {
     let gloss: String?
     /// How the dictionary form changed here, shown on the new-word card: polite past, できる + ました.
     let form: WordForm?
+    /// A short explanation specific to this occurrence, when the gloss needs context.
+    let previewNote: String?
 
     var segments: [RubySegment] { RubySegment.parse(text) }
     var plain: String { segments.map(\.base).joined() }
