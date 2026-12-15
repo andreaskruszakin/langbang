@@ -75,7 +75,7 @@ struct SettingsView: View {
                     RowLabel(icon: "info.circle.fill", title: "Version", value: version)
                 }
 
-                SettingsGroup(footer: "Clears your words, their levels, your EXP and the days you watched. Your settings stay.") {
+                SettingsGroup(footer: "Start over and choose your level and topics again. Your playback settings stay.") {
                     Button { confirmReset = true } label: {
                         RowLabel(icon: "arrow.counterclockwise", title: "Reset progress")
                     }
@@ -105,7 +105,7 @@ struct SettingsView: View {
             Button("Reset", role: .destructive) { app.resetProgress() }
             Button("Keep it", role: .cancel) {}
         } message: {
-            Text("Your words, their levels, your EXP and your days go. This can't be undone.")
+            Text("This erases your words, EXP, streak, stickers and Bangers. You’ll pick your level and topics again. You can’t undo this.")
         }
     }
 

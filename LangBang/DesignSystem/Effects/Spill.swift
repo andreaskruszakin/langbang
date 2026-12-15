@@ -24,6 +24,7 @@ nonisolated struct SpillStyle: Equatable, Sendable {
     var row: Double = 0.78
 
     static let feed = SpillStyle()
+    static let swipe = SpillStyle(ribs: 16, refract: 22, blur: 66, disperse: 14, sheen: 0.06, tint: 0.68)
 
     /// The furthest any smear sample lands from its pixel, so SwiftUI draws enough around the layer.
     var smearReach: CGSize {

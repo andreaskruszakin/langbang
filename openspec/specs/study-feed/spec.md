@@ -6,6 +6,24 @@ Let a learner watch Japanese clips, look up individual words and check what they
 
 ## Requirements
 
+### Requirement: Give a first-time learner a complete round
+The app SHALL start "We just met" with です regardless of topic. Reset progress MUST clear the previous placement and let the learner choose again.
+
+#### Scenario: Start with no Japanese
+- **WHEN** a learner selects "We just met" and watches the full first round
+- **THEN** one introduction and ten more clips use です, and five checks ask about meanings without testing names
+
+#### Scenario: Start over
+- **WHEN** the learner confirms Reset progress in Settings
+- **THEN** the previous deck and progress are cleared, playback preferences stay and the level choices appear
+
+### Requirement: Follow a swipe with frosted glass
+The picture SHALL frost as the learner drags upwards and clear on cancellation. Reduce Motion MUST skip the refraction and the travelling light on the EXP bar.
+
+#### Scenario: Pull the card and let it return
+- **WHEN** a learner pulls a clip up and releases it below the throw threshold
+- **THEN** the frost recedes and the same clip rests in its original position
+
 ### Requirement: Keep the clip when changing tabs
 The app SHALL keep the active clip when the learner switches between Watch, Words and Talk. Every tab SHALL expose its selection and a tap area at least 44 points high.
 
@@ -27,6 +45,28 @@ The feed SHALL show the number of clips left beside the round's word. A clip MUS
 #### Scenario: Swipe away the opening clip too soon
 - **WHEN** a learner skips the opening clip before it counts
 - **THEN** the feed puts it back in the deck once, keeps the remaining count at ten and awards no EXP for that swipe
+
+#### Scenario: Repeat one clip
+- **WHEN** a clip containing the word plays ten times or the speaker repeats it
+- **THEN** it contributes one example and 10 EXP in the round, even if it returns in the deck
+
+#### Scenario: Reach the checks with fewer than ten examples
+- **WHEN** the deck ends with fewer than ten distinct clips containing the word
+- **THEN** the checks still begin and use clips the learner watched
+
+### Requirement: Explain the current round
+The card under the clip SHALL show round details on tap, with the word, meaning, number of distinct examples, remaining clips, expected questions and a way to look up the word.
+
+#### Scenario: Look up the round's word
+- **WHEN** the learner opens the dictionary from round details
+- **THEN** playback stays paused until both sheets close, and a deliberate pause survives dismissal
+
+### Requirement: Show EXP in the level row
+The level row SHALL show the full award in place with one light sweep and keep the words counter still.
+
+#### Scenario: Finish a clip
+- **WHEN** a clip earns 10 EXP
+- **THEN** the level label briefly reads "+10 EXP" without covering the picture
 
 ### Requirement: Read while watching
 The feed SHALL highlight words in time with speech, skip punctuation and keep the sentence translation above the playback control in full subtitle mode.

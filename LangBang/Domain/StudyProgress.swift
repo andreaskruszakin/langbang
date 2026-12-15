@@ -24,7 +24,10 @@ extension LearnerState {
     func level(of wordID: String, in words: [String: Word], defaultBand: Int) -> Int? {
         if let record = self.words[wordID] { return record.level }
         guard let word = words[wordID] else { return nil }
-        if word.isGrammar || word.band.rawValue <= (placementBand ?? defaultBand) { return StudyRules.topLevel }
+        let band = placementBand ?? defaultBand
+        // The introduction teaches です itself. Afterwards use the beginner catalogue.
+        if band == 0 && wordID == "desu" { return nil }
+        if word.isGrammar || word.band.rawValue <= max(1, band) { return StudyRules.topLevel }
         return nil
     }
 

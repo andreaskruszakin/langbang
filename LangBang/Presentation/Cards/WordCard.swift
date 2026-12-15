@@ -33,6 +33,7 @@ struct CardContent: Equatable, Identifiable {
         case .doing: .quick
         case .describing: .anime
         case .time: .session
+        case .ending: .talk
         }
     }
 
@@ -53,7 +54,7 @@ extension AppModel {
         let art = own.flatMap { UIImage(named: $0) == nil ? nil : $0 } ?? CardContent.kindArt(kind)
         let reading = word.reading == word.written ? word.written : "\(word.written) \(word.reading)"
         return CardContent(wordID: wordID, written: token?.plain ?? word.written, reading: token?.romaji ?? word.romaji,
-                           meaning: word.shortMeaning, dictionaryForm: reading, means: word.meanings.first ?? "",
+                           meaning: word.cardMeaning(in: token), dictionaryForm: reading, means: word.meanings.first ?? "",
                            kind: kind, art: art, status: record?.status ?? .common,
                            needsRefresh: record?.needsRefresh ?? false, number: record?.number)
     }
@@ -70,6 +71,7 @@ extension CardContent {
             case .doing: "quick"
             case .describing: "anime"
             case .time: "session"
+            case .ending: "talk"
             }
         }()
     }

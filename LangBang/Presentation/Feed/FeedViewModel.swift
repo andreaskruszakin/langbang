@@ -218,12 +218,26 @@ final class FeedViewModel {
     /// The round's new word, the one your card in hand belongs to.
     var handWord: String? { round?.plan.newWords.first }
 
-    /// Your card in hand opens the dictionary on its word, as the opening clip said it.
-    func openHandWord() {
+    var exampleCount: Int {
+        guard let round, let handWord else { return 0 }
+        return round.plan.examples(of: handWord, in: round.counted)
+    }
+
+    var handSelection: DictionarySelection? {
         guard let word = handWord, let clip = round?.plan.opening, let index = clip.tokenIndex(of: word),
-              let page = activePage else { return }
-        Haptics.tap()
-        dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: index)
+              let page = activePage else { return nil }
+        return DictionarySelection(pageID: page.id, clip: clip, tokenIndex: index)
+    }
+
+    /// Estimate the quiz with the same rules, including short decks and missed clips.
+    /// A copy of the generator keeps opening the sheet from changing the answer order.
+    var questionsAhead: Int {
+        guard let round, let index = activeIndex else { return 0 }
+        let remaining = pages[index...].prefix { $0.clip != nil }.compactMap(\.clip)
+        let planner = RoundPlanner(clips: app.library.clips, words: app.library.words, levels: app.levelOf)
+        var preview = generator
+        return planner.tests(newWords: round.plan.newWords, missed: app.missed,
+                             counted: round.counted + remaining, using: &preview).count
     }
 
     private func activate(_ id: String?) {
@@ -311,12 +325,18 @@ final class FeedViewModel {
     }
 
     /// Whether the clip has counted in this round.
-    func isCounted(_ clip: Clip) -> Bool { round?.counted.contains(clip) ?? false }
+    func isCounted(_ clip: Clip) -> Bool { round?.counted.contains { $0.id == clip.id } ?? false }
 
     /// A clip counts the first time it reaches 80% of its length, once per round, however often it
     /// repeats after that: it joins the round's counted clips and gives its EXP.
     private func count(_ clip: Clip, pageID: String) {
-        guard pageID == activeID, card == nil, var round, !round.counted.contains(clip) else { return }
+        guard pageID == activeID, card == nil, isVisible, dictionary == nil else { return }
+        if isCounted(clip) { CardHapticTrace.shared.mark("replayReachedThreshold") }
+        credit(clip)
+    }
+
+    private func credit(_ clip: Clip) {
+        guard var round, !isCounted(clip) else { return }
         round.counted.append(clip)
         self.round = round
         app.countClip(clip)
@@ -326,11 +346,9 @@ final class FeedViewModel {
     /// later, once. A clip skipped on the way into the tests has no page left to come back on, so it
     /// stays missed.
     private func leave(_ clip: Clip, pageID: String) {
-        guard let player = players[pageID], var round, !round.counted.contains(clip) else { return }
+        guard let player = players[pageID], var round, !isCounted(clip) else { return }
         if StudyRules.counts(stayed: player.furthest, duration: clip.duration) {
-            round.counted.append(clip)
-            self.round = round
-            app.countClip(clip)
+            credit(clip)
             return
         }
         notice = Notice(title: "Too fast. That one didn't count.")

@@ -218,6 +218,13 @@ struct Word: Codable, Identifiable, Hashable {
         return cut.trimmingCharacters(in: .whitespaces)
     }
 
+    /// In a self-introduction こと links a nickname to a name.
+    func cardMeaning(in token: Token?) -> String {
+        if token?.gloss == "(a.k.a.)" { return "also known as" }
+        if id == "desu" { return "am, is, are" }
+        return shortMeaning
+    }
+
     /// The lemma as it is written, without the furigana markup: 美味しい.
     var written: String { RubySegment.parse(lemma).map(\.base).joined() }
     /// The lemma as it is read, all kana: おいしい.
