@@ -14,11 +14,14 @@ struct ClipPage: View {
     let page: FeedViewModel.Page
     let clip: Clip
     let isActive: Bool
+    /// How much of the next speaker is still under the front card.
+    var cover: CGFloat = 0
     /// The new word started being said, at this frame in `DotFlights.space`.
     var onSaid: ((CGRect) -> Void)?
     /// Bang marks popping where a double tap landed.
     @State private var pops: [BangPop] = []
     @Environment(\.cutProgress) private var cut
+    private var preview: DictionarySelection? { isActive ? model.preview : nil }
 
     var body: some View {
         let player = model.player(for: page)
@@ -26,7 +29,7 @@ struct ClipPage: View {
         GeometryReader { proxy in
             // A wide clip shares the available height with its translation. On short screens or
             // long lines the movie scales down, keeping all the words above the scrubber.
-            let reading = model.preview != nil
+            let reading = preview != nil
             let layout = clip.isLandscape
                 ? AnyLayout(VStackLayout(spacing: 16))
                 : AnyLayout(ZStackLayout(alignment: .bottom))
@@ -36,14 +39,14 @@ struct ClipPage: View {
                         .frame(maxHeight: clip.isLandscape ? proxy.size.width * 9 / 16 : .infinity)
                         .anchorPreference(key: MovieBounds.self, value: .bounds) { $0 }
                     // The hidden line still reserves its space and anchors the return flight.
-                    if model.card == nil || !isActive {
+                    if !isActive || model.card == nil {
                         PlayerClock(player: isActive ? player : nil) { time in
-                            SubtitleLine(model: model, page: page, clip: clip, time: time, onSaid: onSaid)
+                            SubtitleLine(model: model, page: page, clip: clip, time: time, onSaid: isActive ? onSaid : nil)
                         }
                         .padding(.horizontal, 12)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, clip.isLandscape ? 0 : 30)
-                        .opacity(reading ? 0 : 1)
+                        .opacity(reading ? 0 : max(0, 1 - cover * 3))
                         .accessibilityElement(children: reading ? .ignore : .contain)
                         .accessibilityHidden(reading)
                         .animation(reduceMotion ? nil : LBMotion.press, value: reading)
@@ -53,7 +56,7 @@ struct ClipPage: View {
                 .padding(.bottom, clip.isLandscape ? 32 : 0)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .coordinateSpace(name: "clip")
-                if !reading {
+                if isActive && !reading {
                     PlayerClock(player: isActive ? player : nil) { time in
                         ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
                     }
@@ -77,6 +80,9 @@ struct ClipPage: View {
             GeometryReader { proxy in
                 if let anchor {
                     let rect = proxy[anchor]
+                    // Expose the speaker's upper third in the sliver at rest. Only translate
+                    // the layer: its crop and size already match the playing movie.
+                    let lift = proxy.size.height - rect.minY - rect.height * 0.29
                     ZStack {
                         ClipBackdrop(clip: clip)
                         if let url = app.library.videoURL(for: clip), let poster = FrameCache.shared.preview(url: url) {
@@ -86,23 +92,23 @@ struct ClipPage: View {
                                 .frame(width: rect.width, height: rect.height)
                         }
                         if let player {
-                            PlayerLayerView(player: player.player, fill: !clip.isLandscape)
+                            PlayerLayerView(player: player.player, fill: !clip.isLandscape, pageID: page.id)
                         }
                     }
                     .frame(width: rect.width, height: rect.height)
                     .clipped()
-                    .position(x: rect.midX, y: rect.midY)
+                    .position(x: rect.midX, y: rect.midY + lift * cover)
                 }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
         .background(LBColor.ink)
-        .allowsHitTesting(model.preview == nil)
-        .accessibilityHidden(model.preview != nil)
+        .allowsHitTesting(isActive && preview == nil)
+        .accessibilityHidden(!isActive || preview != nil)
         .overlayPreferenceValue(SubtitleBounds.self) { bounds in
             GeometryReader { proxy in
-                if model.preview != nil {
+                if preview != nil {
                     Button(action: model.closePreview) {
                         Color.black.opacity(0.08).contentShape(Rectangle())
                     }
@@ -111,7 +117,7 @@ struct ClipPage: View {
                 }
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    if let selection = model.preview {
+                    if let selection = preview {
                         let origin = bounds[selection.tokenIndex].map { proxy[$0] }
                         SpokenWordPreview(model: model, page: page, selection: selection)
                             .transition(WordExpansion(origin: reduceMotion ? nil : origin, size: proxy.size))
@@ -119,8 +125,8 @@ struct ClipPage: View {
                 }
                 .padding(12)
             }
-            .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: model.preview == nil ? 0.15 : 0.28),
-                       value: model.preview != nil)
+            .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: preview == nil ? 0.15 : 0.28),
+                       value: preview != nil)
         }
         .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
         .overlay {
@@ -129,7 +135,7 @@ struct ClipPage: View {
                 .allowsHitTesting(false)
         }
         // For UI tests: which page is in front, and whether it has counted yet.
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: isActive ? .contain : .ignore)
         .accessibilityIdentifier(isActive ? "active-clip" : "clip-page")
         .accessibilityLabel(page.id)
         .accessibilityValue(model.isCounted(clip) ? "counted" : "not counted")
@@ -152,9 +158,9 @@ struct ClipPage: View {
                     .accessibilityHidden(true)
                 }
                 if !clip.isLandscape {
-                    ClipScrim().opacity(model.preview == nil ? 1 : 0.25).allowsHitTesting(false)
+                    ClipScrim().opacity(preview == nil ? 1 : 0.25).allowsHitTesting(false)
                 }
-                if model.preview == nil {
+                if isActive && preview == nil {
                     Color.clear
                         .contentShape(Rectangle())
                         .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("clip"))

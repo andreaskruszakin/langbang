@@ -7,11 +7,18 @@ import UIKit
 struct PlayerLayerView: UIViewRepresentable {
     let player: AVPlayer
     var fill = true
+    var pageID: String?
 
     func makeUIView(context: Context) -> PlayerUIView {
         let view = PlayerUIView()
         view.playerLayer.videoGravity = fill ? .resizeAspectFill : .resizeAspect
         view.playerLayer.player = player
+        if LaunchOptions.current.traceHaptics, let pageID {
+            view.readiness = view.playerLayer.observe(\.isReadyForDisplay, options: [.initial, .new]) { layer, _ in
+                guard layer.isReadyForDisplay else { return }
+                Task { @MainActor in CardHapticTrace.shared.mark("display:\(pageID)") }
+            }
+        }
         view.backgroundColor = .clear
         return view
     }
@@ -22,6 +29,7 @@ struct PlayerLayerView: UIViewRepresentable {
     }
 
     final class PlayerUIView: UIView {
+        var readiness: NSKeyValueObservation?
         override static var layerClass: AnyClass { AVPlayerLayer.self }
         var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
     }

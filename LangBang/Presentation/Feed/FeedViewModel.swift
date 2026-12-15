@@ -241,6 +241,7 @@ final class FeedViewModel {
     /// `onChange` of `activeID` then runs `activeChanged`, as it does for a swipe.
     private func advance() {
         guard let index = activeIndex, index + 1 < pages.count else { return }
+        CardHapticTrace.shared.mark("front:\(pages[index + 1].id)")
         activeID = pages[index + 1].id
     }
 
@@ -294,6 +295,9 @@ final class FeedViewModel {
             if page.kind == .tests { ask() }
             return
         }
+        if let next = deck.dropFirst().first {
+            self.player(for: next)?.cueForPreview()
+        }
         if !didApplyLaunchOptions {
             didApplyLaunchOptions = true
             if let freeze = app.options.freezeAt {
@@ -304,8 +308,6 @@ final class FeedViewModel {
             }
         }
         start(page, player)
-        // The next clip loads behind the deck, so the cut to it is quick.
-        if index + 1 < pages.count, pages[index + 1].clip != nil { _ = self.player(for: pages[index + 1]) }
     }
 
     /// Plays the page's clip: a test plays its clip once and holds the last frame; a card holds
