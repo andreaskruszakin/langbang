@@ -72,22 +72,22 @@ private struct HowRow<Picture: View>: View {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text("\(number)")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(LBColor.paperMuted)
+                        .foregroundStyle(LBColor.textMuted)
                         .frame(width: 20, alignment: .leading)
                     Text(title)
                         .font(.system(size: 18, weight: .bold))
                         .tracking(-0.18)
-                        .foregroundStyle(LBColor.paperInk)
+                        .foregroundStyle(LBColor.text)
                 }
                 Text(detail)
                     .font(.system(size: 14.5))
-                    .foregroundStyle(LBColor.paperMuted)
+                    .foregroundStyle(LBColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
-        .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(LBColor.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -100,23 +100,23 @@ private struct CardPicture: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(LBColor.paperInk.opacity(0.12))
+                .fill(LBColor.text.opacity(0.12))
                 .frame(height: 26)
             Text(OnboardingCopy.HowItWorks.sample.word)
                 .font(LBFont.japanese(15, weight: .bold))
-                .foregroundStyle(LBColor.paperInk)
+                .foregroundStyle(LBColor.text)
             Pips(level: done ? 1 : 0, width: 8, height: 3)
                 .animation(LBMotion.arrive.delay(0.35), value: done)
         }
         .padding(5)
         .frame(width: 54, height: 74, alignment: .topLeading)
-        .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(LBColor.card, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(LBColor.accent, lineWidth: 3))
         .rotationEffect(.degrees(done || reduceMotion ? -6 : -40))
         .offset(y: done || reduceMotion ? 0 : 70)
         .animation(.spring(duration: 0.7, bounce: 0.4), value: done)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LBColor.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(LBColor.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
@@ -167,12 +167,12 @@ private struct CheckPicture: View {
                 .animation(LBMotion.arrive.delay(0.45), value: done)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LBColor.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(LBColor.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func box(_ right: Bool) -> some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(right && done ? LBColor.right.opacity(0.3) : LBColor.paperCard)
+            .fill(right && done ? LBColor.right.opacity(0.3) : LBColor.card)
             .frame(width: 34, height: 20)
             .animation(.easeOut(duration: 0.2).delay(0.15), value: done)
     }

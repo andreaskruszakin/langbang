@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// One award drawn as a die-cut vinyl sticker: its own silhouette, a thick white border, a slight
-/// tilt, glossy red with a white glyph or white paper with a red seal, and a shine band that
-/// `shine` sweeps across (0 before, 1 after). All of it is shapes and type, so it stays sharp at
-/// any size. `locked` draws the same silhouette as a dashed gray outline for the shelf.
+/// A die-cut award in the mark's frosted glass. The rim keeps its colour at shelf size.
+/// `shine` crosses the face once as the sticker lands. Locked slots show the cut line.
 struct Sticker: View, Animatable {
     let award: Award
     var count: Int?
@@ -20,37 +18,36 @@ struct Sticker: View, Animatable {
     var body: some View {
         let art = StickerArt(award: award, count: count)
         let shape = art.shape
-        // Andreas's tuning from the picker (08-12-2026): a 5pt edge on a 150pt sticker, gloss 0.8.
-        let border = size * 0.034
+        let edge = LinearGradient(gradient: BangArt.frost, startPoint: .leading, endPoint: .trailing)
         ZStack {
             if locked {
                 shape
                     .stroke(LBColor.textMuted.opacity(0.7),
                             style: StrokeStyle(lineWidth: max(1.5, size * 0.022), lineJoin: .round, dash: [size * 0.05, size * 0.04]))
             } else {
-                // The die-cut edge: the shape stroked wide in white behind its own fill.
-                shape
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: border * 2, lineJoin: .round))
-                    .shadow(color: LBColor.oxblood.opacity(0.55), radius: size * 0.03, y: size * 0.025)
-                shape.fill(art.paper ? Color(red: 0.99, green: 0.97, blue: 0.95) : LBColor.accent)
-                // Vinyl: light from the top, a printed rim where the ink meets the white, the shine.
-                shape.fill(LinearGradient(colors: [.white.opacity(art.paper ? 0 : 0.18), .clear, .black.opacity(art.paper ? 0 : 0.1)],
-                                          startPoint: .top, endPoint: .bottom))
-                shape.stroke(Color.black.opacity(art.paper ? 0.06 : 0.14), lineWidth: max(1, size * 0.012))
+                shape.stroke(edge, style: StrokeStyle(lineWidth: size * 0.068, lineJoin: .round))
+                if art.smoked {
+                    shape.fill(LBColor.cardDark)
+                    shape.fill(edge).opacity(0.14)
+                } else {
+                    shape.fill(edge)
+                    shape.fill(.white.opacity(0.38))
+                }
+                shape.stroke(.white.opacity(0.65), lineWidth: max(1, size * 0.009))
                 Color.clear
                     .overlay {
                         Rectangle()
-                            .fill(LinearGradient(colors: [.clear, .white.opacity(0.44), .clear], startPoint: .leading, endPoint: .trailing))
-                            .frame(width: size * 0.28, height: size * 2)
+                            .fill(LinearGradient(colors: FrostSweep.colors, startPoint: .leading, endPoint: .trailing))
+                            .frame(width: size * 0.52, height: size * 2)
                             .rotationEffect(.degrees(24))
                             .offset(x: -size + shine * size * 2)
-                            .opacity(shine > 0 && shine < 1 ? 1 : 0)
+                            .opacity(shine > 0 && shine < 1 ? 0.42 : 0)
                     }
                     .clipShape(shape)
                 glyph(art)
                 if art.eyelet {
                     Circle()
-                        .fill(LBColor.oxblood)
+                        .fill(LBColor.ink)
                         .overlay(Circle().strokeBorder(Color.white, lineWidth: size * 0.025))
                         .frame(width: size * 0.12, height: size * 0.12)
                         .offset(y: -size * 0.36)
@@ -63,7 +60,7 @@ struct Sticker: View, Animatable {
     }
 
     private func glyph(_ art: StickerArt) -> some View {
-        let ink = art.paper ? LBColor.accent : Color.white
+        let ink = art.smoked ? LBColor.text : LBColor.ink
         return VStack(spacing: 0) {
             switch art.mark {
             case .text(let text):
@@ -82,8 +79,6 @@ struct Sticker: View, Animatable {
             }
         }
         .foregroundStyle(ink)
-        // A hairline of offset ink under the mark, like a print that sits a touch off register.
-        .shadow(color: art.paper ? LBColor.accent.opacity(0.18) : LBColor.oxblood.opacity(0.35), radius: 0, y: size * 0.012)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .padding(size * 0.14)
@@ -112,9 +107,8 @@ private struct StickerArt {
     let mark: Mark
     var sub: String?
     var markScale: CGFloat = 0.36
-    /// White paper with a red mark instead of red vinyl.
-    var paper = false
-    /// A round rubber-stamp ring around the mark, on paper.
+    /// Reverse the mark on smoked glass for the goal and first catch.
+    var smoked = false
     var stampRing = false
     /// Small, and different per sticker, so a full shelf looks stuck on by hand.
     var tilt: Double = 1
@@ -144,7 +138,7 @@ private struct StickerArt {
             shape = AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             mark = .symbol("flag.checkered")
             markScale = 0.5
-            paper = true
+            smoked = true
             tilt = -1
         case .firstSave:
             shape = AnyShape(BangPair())
@@ -155,7 +149,7 @@ private struct StickerArt {
             shape = AnyShape(Circle())
             mark = .symbol("checkmark")
             markScale = 0.3
-            paper = true
+            smoked = true
             stampRing = true
             tilt = -2
         case .threeDays:

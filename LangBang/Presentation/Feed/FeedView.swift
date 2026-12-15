@@ -542,7 +542,9 @@ private struct LevelPill: View {
                     .monospacedDigit()
                     .frame(width: labelWidth, alignment: .leading)
                     .opacity(gain == nil ? 1 : 0)
-                LevelBar(progress: app.expProgress, pulse: pulse)
+                FrostTrack(progress: app.expProgress, trigger: pulse)
+                    .frame(height: 3)
+                    .frame(maxWidth: .infinity)
             }
             .frame(height: LBLayout.feedTopBar)
             .contentShape(Rectangle())
@@ -582,38 +584,6 @@ private struct LevelPill: View {
             if Task.isCancelled { return }
             withAnimation(.easeOut(duration: 0.16)) { gain = nil }
         }
-    }
-}
-
-/// One band of light crosses the track per award. No animation runs at rest.
-private struct LevelBar: View {
-    @Environment(\.cardsStill) private var still
-    let progress: Double
-    let pulse: UUID?
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.18))
-                Capsule().fill(.white)
-                    .scaleEffect(x: progress, anchor: .leading)
-                    .animation(still ? nil : .easeOut(duration: 0.36), value: progress)
-                if !still {
-                    LinearGradient(colors: [.clear, LBColor.spillBlue, .white, LBColor.spillRed, .clear],
-                                   startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 58)
-                        .keyframeAnimator(initialValue: CGFloat(-60), trigger: pulse) { light, x in
-                            light.offset(x: x)
-                        } keyframes: { _ in
-                            MoveKeyframe(-60)
-                            LinearKeyframe(proxy.size.width, duration: 0.8)
-                        }
-                }
-            }
-            .clipShape(Capsule())
-        }
-        .frame(height: 3)
-        .frame(maxWidth: .infinity)
     }
 }
 

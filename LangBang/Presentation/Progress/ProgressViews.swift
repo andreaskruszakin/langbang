@@ -179,6 +179,7 @@ private struct DayDot: View {
 struct GoalBar: View {
     let done: Int
     let goal: Int
+    @State private var appeared = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -186,14 +187,10 @@ struct GoalBar: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(done > 0 ? LBColor.text : LBColor.textMuted)
                 .accessibilityIdentifier("goal-line")
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
-                    Capsule().fill(LBColor.text)
-                        .frame(width: done == 0 ? 0 : max(6, proxy.size.width * min(1, CGFloat(done) / CGFloat(goal))))
-                }
-            }
-            .frame(height: 6)
+            // Rounds finish while the sheet is closed. Catch the light when it opens.
+            FrostTrack(progress: CGFloat(done) / CGFloat(max(1, goal)), trigger: appeared && done > 0 ? done : nil)
+                .frame(height: 6)
+                .onAppear { appeared = true }
         }
     }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The pieces every onboarding step is built from, drawn on paper: the headline that lands word by
+// The pieces every onboarding step is built from: the headline that lands word by
 // word, the question page around it, the option rows and chips that answer back when picked, the
 // main button that sleeps until there is an answer, the top bar with its flame, the rise each piece
 // arrives with, and the review card. Sizes come from `LBOnboard`, colours from `LBColor`.
@@ -85,7 +85,7 @@ struct OnboardingHeadline: View {
         joined
             .font(LBFont.headline(points))
             .tracking(-0.02 * points)
-            .foregroundStyle(LBColor.paperInk)
+            .foregroundStyle(LBColor.text)
             .minimumScaleFactor(0.6)
             .textRenderer(WordRise(elapsed: reduceMotion ? WordRise.landed : elapsed, pop: pop))
             .accessibilityAddTraits(.isHeader)
@@ -99,7 +99,7 @@ struct OnboardingHeadline: View {
         words.enumerated().reduce(Text("")) { text, item in
             let (index, word) = item
             let piece = Text(word.text)
-                .foregroundStyle(word.accent ? LBColor.accent : LBColor.paperInk)
+                .foregroundStyle(word.accent ? LBColor.accentText : LBColor.text)
                 .customAttribute(WordIndex(index: firstWord + index, accent: word.accent))
             return index == 0 ? piece : Text("\(text) \(piece)")
         }
@@ -156,8 +156,7 @@ extension LBOnboard {
                                           endControlPoint: UnitPoint(x: 0.45, y: 1))
 }
 
-/// One pickable row: white on paper, an icon at the front, a check at the end. Picked, it pops,
-/// a red tint fills it from the left, its icon turns red, tips and grows, and the check spins in.
+/// A selected row fills like the primary button. Its icon tips and the check spins in.
 /// A row that can't be picked yet is dimmed with a note ("Soon"); tapping it shakes it, and its
 /// action says why.
 struct OptionRow<Label: View>: View {
@@ -181,19 +180,19 @@ struct OptionRow<Label: View>: View {
             HStack(spacing: 12) {
                 if let icon {
                     icon.image(LBOnboard.optionIcon)
-                        .foregroundStyle(selected ? LBColor.accent : LBColor.paperInk)
+                        .foregroundStyle(selected ? LBColor.onPrimary : LBColor.text)
                         .rotationEffect(.degrees(selected ? -10 : 0))
                         .scaleEffect(selected ? 1.18 : 1)
                         .animation(LBMotion.onboard, value: selected)
                 }
                 label
                     .font(.system(size: 17, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(LBColor.paperInk)
+                    .foregroundStyle(selected ? LBColor.onPrimary : LBColor.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let note {
                     Text(note)
                         .font(.system(size: 13.5, weight: .medium))
-                        .foregroundStyle(LBColor.paperMuted)
+                        .foregroundStyle(LBColor.textMuted)
                 } else {
                     PickTick(selected: selected)
                 }
@@ -203,7 +202,7 @@ struct OptionRow<Label: View>: View {
             .frame(minHeight: height)
             .background { PickFill(selected: selected, shape: shape) }
             .contentShape(shape)
-            .opacity(ready ? 1 : 0.55)
+            .opacity(ready ? 1 : 0.78)
         }
         .buttonStyle(PressStyle(scale: 0.98))
         .modifier(Punch(trigger: pops))
@@ -213,20 +212,15 @@ struct OptionRow<Label: View>: View {
     }
 }
 
-/// White, with the pick's red tint growing from the leading edge.
+/// A brief glint follows a pick. Keep the ink and fill on the same transition.
 private struct PickFill<S: Shape>: View {
     let selected: Bool
     let shape: S
 
     var body: some View {
         shape
-            .fill(LBColor.paperCard)
-            .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(LBColor.accent.opacity(0.12))
-                    .scaleEffect(x: selected ? 1 : 0.001, y: 1, anchor: .leading)
-                    .animation(LBMotion.tintFill, value: selected)
-            }
+            .fill(selected ? LBColor.primary : LBColor.card)
+            .overlay { if selected { FrostSweep() } }
             .clipShape(shape)
     }
 }
@@ -237,7 +231,7 @@ private struct PickTick: View {
 
     var body: some View {
         LBIcon.caught.image(20)
-            .foregroundStyle(LBColor.accent)
+            .foregroundStyle(LBColor.onPrimary)
             .opacity(selected ? 1 : 0)
             .scaleEffect(selected ? 1 : 0.3)
             .rotationEffect(.degrees(selected ? 0 : -40))
@@ -255,13 +249,12 @@ struct OptionLabel: View {
             Text(title)
             Text(detail)
                 .font(.system(size: 13.5))
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(.secondary)
         }
     }
 }
 
-/// A topic chip: its kanji, then its name. Picked, the kanji turns red and tips, and the tint fills
-/// in from the left. A topic that is not ready shakes when tapped.
+/// A topic chip: its kanji tips when picked. A topic that is not ready shakes when tapped.
 struct ChoiceChip: View {
     let glyph: String
     let name: String
@@ -280,19 +273,19 @@ struct ChoiceChip: View {
             HStack(spacing: 8) {
                 Text(glyph)
                     .font(LBFont.japanese(18, weight: .bold))
-                    .foregroundStyle(selected ? LBColor.accent : LBColor.paperInk)
+                    .foregroundStyle(selected ? LBColor.onPrimary : LBColor.text)
                     .rotationEffect(.degrees(selected ? -10 : 0))
                     .scaleEffect(selected ? 1.2 : 1)
                     .animation(LBMotion.onboard, value: selected)
                 Text(name)
                     .font(.system(size: 16, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(LBColor.paperInk)
+                    .foregroundStyle(selected ? LBColor.onPrimary : LBColor.text)
             }
             .padding(.horizontal, 18)
             .frame(height: LBOnboard.chip)
             .background { PickFill(selected: selected, shape: Capsule()) }
             .contentShape(Capsule())
-            .opacity(ready ? 1 : 0.55)
+            .opacity(ready ? 1 : 0.78)
         }
         .buttonStyle(PressStyle(scale: 0.96))
         .modifier(Punch(trigger: pops))
@@ -302,7 +295,7 @@ struct ChoiceChip: View {
     }
 }
 
-/// The main button. Awake, it is red glass and moves on; asleep (nothing picked yet) it is gray,
+/// The main button. Awake, it is white and moves on; asleep (nothing picked yet) it is gray,
 /// and a tap on it shakes it and calls `asleep`, so Bang can say "Pick one first". It wakes with
 /// one pop. Asleep it is also disabled, so VoiceOver and the UI tests read it as not available.
 struct MainButton: View {
@@ -336,7 +329,7 @@ struct MainButton: View {
     }
 }
 
-/// The main button's look: a red glass pill, 56 tall. Asleep, it is the flat paper fill.
+/// Match Watch's white actions without changing the onboarding button's size.
 struct BangPillStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric(relativeTo: .body) private var height = LBOnboard.button
@@ -345,15 +338,14 @@ struct BangPillStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 18, weight: .bold))
             .tracking(-0.18)
-            .foregroundStyle(isEnabled ? LBColor.onAccent : LBColor.paperMuted)
+            .foregroundStyle(isEnabled ? LBColor.onPrimary : LBColor.textMuted)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background {
-                // Gray through Liquid Glass reads dark on paper, so only the awake button is glass.
                 if isEnabled {
-                    Capsule().fill(LBColor.accent).glassEffect(cornerRadius: height / 2, tint: LBColor.accent)
+                    Capsule().fill(LBColor.primary).overlay { FrostSweep() }.clipShape(Capsule())
                 } else {
-                    Capsule().fill(LBColor.paperFill)
+                    Capsule().fill(LBColor.inkRaised)
                 }
             }
             .contentShape(Capsule())
@@ -364,11 +356,11 @@ struct BangPillStyle: ButtonStyle {
 }
 
 /// The quiet second choice over the main button: "Not now", "Skip, we just met".
-struct PaperTextButtonStyle: ButtonStyle {
+struct OnboardingTextButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 15, weight: .medium))
-            .foregroundStyle(LBColor.paperMuted)
+            .foregroundStyle(LBColor.textMuted)
             .frame(maxWidth: .infinity, minHeight: LBOnboard.textButton)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
@@ -376,8 +368,7 @@ struct PaperTextButtonStyle: ButtonStyle {
     }
 }
 
-/// The back button on the paper fill, the track filling red as the screens go by, and the flame at its end
-/// warming from gray to red in step. The flame pops once on each new screen.
+/// The flame pops once as the light reaches the next step.
 struct OnboardingTopBar: View {
     let progress: CGFloat
     /// Changes on each new screen, for the flame's pop.
@@ -390,30 +381,21 @@ struct OnboardingTopBar: View {
             Button(action: onBack) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(LBColor.paperInk)
+                    .foregroundStyle(LBColor.text)
                     .frame(width: LBOnboard.back, height: LBOnboard.back)
-                    .background(LBColor.paperFill, in: Circle())
+                    .background(LBColor.inkRaised, in: Circle())
                     .contentShape(Circle())
             }
             .buttonStyle(PressStyle(scale: 0.92))
             .accessibilityLabel(OnboardingCopy.back)
             .accessibilityIdentifier("back")
-            Capsule()
-                .fill(LBColor.paperFill)
+            FrostTrack(progress: max(0.06, progress), trigger: screen)
                 .frame(height: LBOnboard.track)
-                .overlay(alignment: .leading) {
-                    // The fill grows by scale from the leading edge, so the bar animates on transform.
-                    Capsule()
-                        .fill(LBColor.accent)
-                        .scaleEffect(x: max(0.06, progress), y: 1, anchor: .leading)
-                }
-                .clipShape(Capsule())
-                .animation(LBMotion.bangFly, value: progress)
                 .accessibilityElement()
                 .accessibilityLabel("Progress")
                 .accessibilityValue(Text(Double(progress), format: .percent.precision(.fractionLength(0))))
             LBIcon.streak.image(LBOnboard.flame)
-                .foregroundStyle(LBColor.paperMuted.mix(with: LBColor.accent, by: Double(progress)))
+                .foregroundStyle(LBColor.textMuted.mix(with: LBColor.text, by: Double(progress)))
                 .animation(.easeOut(duration: 0.5), value: progress)
                 .phaseAnimator([0.0, 1.0], trigger: reduceMotion ? 0 : screen) { content, pop in
                     content
@@ -469,7 +451,7 @@ struct Shake: ViewModifier {
     }
 }
 
-/// Five small stars in the accent.
+/// Five small stars in the review's ink.
 struct Stars: View {
     var size: CGFloat = 11
 
@@ -479,12 +461,12 @@ struct Stars: View {
                 Image(systemName: "star.fill").font(.system(size: size))
             }
         }
-        .foregroundStyle(LBColor.accent)
+        .foregroundStyle(LBColor.text)
         .accessibilityHidden(true)
     }
 }
 
-/// A review on a white card that floats over paper: title, byline, stars, the text.
+/// A review card: title, byline, stars and text.
 struct ReviewCard: View {
     let review: OnboardingSamples.Review
 
@@ -496,7 +478,7 @@ struct ReviewCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(review.byline)
                     .font(.system(size: 12.5))
-                    .foregroundStyle(LBColor.paperMuted)
+                    .foregroundStyle(LBColor.textMuted)
                     .multilineTextAlignment(.trailing)
             }
             Stars().padding(.top, 5)
@@ -505,14 +487,14 @@ struct ReviewCard: View {
                 .padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(LBColor.text)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: LBOnboard.smallCorner, style: .continuous))
+        .background(LBColor.card, in: RoundedRectangle(cornerRadius: LBOnboard.smallCorner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: LBOnboard.smallCorner, style: .continuous)
-            .strokeBorder(LBColor.paperEdge, lineWidth: 0.5))
-        .shadow(color: LBColor.paperShadow, radius: 14, y: 12)
+            .strokeBorder(LBColor.hairline, lineWidth: 0.5))
+        .shadow(color: LBColor.cardShadow, radius: 14, y: 12)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(review.title), five stars, \(review.byline). \(review.text)")
     }

@@ -6,7 +6,7 @@ import SwiftUI
 /// leans 8 degrees, and the pair sits in the icon's frame (turned -6 degrees, at 92%).
 ///
 /// `BangMark` draws it flat in one colour, where the text "¡!" used to be. `BangFigure` draws it
-/// glossy, each piece with the icon's radial gradient, and can part the two bangs (Bang talking).
+/// in the icon's frosted colours, and can part the two bangs (Bang talking).
 enum BangArt {
     /// One bang's bar, in the SVG's 1024 space before any placement.
     static let bar: Path = {
@@ -59,12 +59,13 @@ enum BangArt {
             .concatenating(CGAffineTransform(translationX: centre.x, y: centre.y))
     }
 
-    /// The icon's gloss: light at (0.38, 0.32) of each piece's own box, red in the middle, deep at
-    /// the edge, the stops of the mock's `shade()`.
-    static let gloss = Gradient(stops: [
-        .init(color: Color(red: 1.0, green: 0.515, blue: 0.44), location: 0),
-        .init(color: Color(red: 0.883, green: 0.037, blue: 0.093), location: 0.55),
-        .init(color: Color(red: 0.474, green: 0.006, blue: 0.037), location: 1),
+    /// A pale centre keeps the silhouette legible on small stamps.
+    static let frost = Gradient(stops: [
+        .init(color: LBColor.spillRed, location: 0),
+        .init(color: .white, location: 0.26),
+        .init(color: Color(white: 0.82), location: 0.55),
+        .init(color: .white, location: 0.68),
+        .init(color: LBColor.spillBlue, location: 1),
     ])
 }
 
@@ -92,6 +93,7 @@ struct BangMark: View {
 /// pushes the two bangs apart and turns them out, the way he talks; 0 is the mark at rest.
 struct BangFigure: View {
     var clap: Double = 0
+    var shine: CGFloat = 1
 
     var body: some View {
         Canvas { context, size in
@@ -109,8 +111,16 @@ struct BangFigure: View {
                         layer.clip(to: piece)
                         layer.concatenate(CGAffineTransform(a: box.width, b: 0, c: 0, d: box.height, tx: box.minX, ty: box.minY))
                         layer.fill(Path(CGRect(x: 0, y: 0, width: 1, height: 1)),
-                                   with: .radialGradient(BangArt.gloss, center: CGPoint(x: 0.38, y: 0.32),
-                                                         startRadius: 0, endRadius: 0.8))
+                                   with: .linearGradient(BangArt.frost, startPoint: CGPoint(x: CGFloat(index), y: 0.5),
+                                                         endPoint: CGPoint(x: CGFloat(1 - index), y: 0.5)))
+                    }
+                    if shine > 0 && shine < 1 {
+                        let x = size.width * shine
+                        let radius = size.width * 0.1
+                        context.fill(piece.applying(toView), with: .linearGradient(
+                            Gradient(colors: FrostSweep.colors),
+                            startPoint: CGPoint(x: x - radius, y: size.height * 0.48),
+                            endPoint: CGPoint(x: x + radius, y: size.height * 0.52)))
                     }
                 }
             }

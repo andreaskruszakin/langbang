@@ -11,7 +11,7 @@ up from Common to Rare, Epic and Legendary as you get its word right.
     <td><img src="Docs/langbang/feed-v2/refinement/clip-lit.jpg" width="160" alt="The word turns white as the speaker says it"></td>
     <td><img src="Docs/langbang/feed-v2/refinement/check.jpg" width="160" alt="Four possible meanings under the paused clip"></td>
     <td><img src="Docs/langbang/feed-v2/refinement/end.jpg" width="160" alt="A round score and five illustrated cards"></td>
-    <td><img src="Docs/langbang/feed-v2/refinement/words.jpg" width="160" alt="Your words and the cards still to collect"></td>
+    <td><img src="Docs/langbang/feed-v2/frost-theme/collection.jpg" width="160" alt="Your words and the cards still to collect"></td>
   </tr>
 </table>
 
@@ -79,13 +79,14 @@ brand agency's system doesn't exist yet.
 4. **Your words.** The collection: every word you have met as a card, the ones you have not as
    face-down backs. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
-5. **Level and progress.** EXP briefly replaces the level label as light crosses the bar
-   (10 for a clip, 20 for a right answer, 50 for a round). The app also tracks
+5. **Level and progress.** EXP briefly replaces the level label as light crosses the whole bar.
+   The white fill shows what you earned (10 for a clip, 20 for a right answer, 50 for a round). The app also tracks
    a count of unique words at the end of the bar, days in a row, a calendar of every day you
-   watched, and a shelf of stickers for milestones. Reset progress in Settings takes you back
+   watched, and a shelf of frosted stickers for milestones. Reset progress in Settings takes you back
    to the level choice and keeps your playback preferences.
 6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
-   words. You answer out loud.
+   words. You answer out loud. Bang uses the [same glass as the welcome screen](Docs/langbang/feed-v2/frost-theme/README.md).
+   A reflection bends around the two strokes and brightens as you speak.
 
 Portrait and landscape clips both play: 45 of the 77 clips are landscape.
 

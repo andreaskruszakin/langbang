@@ -1,14 +1,12 @@
 import SwiftUI
 
 /// Hello: seven rows of words drift across the top, alternate rows in opposite directions, every
-/// seventh pill red, and Bang stands over them as glass. The words come from ten languages, so the
-/// first screen says LangBang is for more than Japanese. A soft paper glow sits behind Bang, so the
-/// pills fade out around him and he reads as the mark at the centre. The pills bend
-/// as they pass through him: `TalkBang.metal` on its light-ground path, the one screen where there
-/// is something behind the glass. The wordmark, the headline (word by word) and the line under it
+/// seventh pill bright, and Bang stands over them as glass. The words come from ten languages.
+/// The pills dim behind Bang and bend through the same glass as Talk.
+/// The wordmark, the headline (word by word) and the line under it
 /// rise in at the bottom. Under Reduce Motion the pills and Bang stand still; the bend stays.
 struct HelloStep: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     let flow: OnboardingFlow
     /// Bang talking for a moment after a tap.
     @State private var poked = false
@@ -25,11 +23,11 @@ struct HelloStep: View {
                 TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion)) { context in
                     let seconds = reduceMotion ? 0 : context.date.timeIntervalSince(start)
                     ZStack {
-                        LBColor.paper
+                        LBColor.ink
                         WordPills(words: Self.pillWords, seconds: seconds)
-                        RadialGradient(stops: [.init(color: LBColor.paper.opacity(0.8), location: 0),
-                                               .init(color: LBColor.paper.opacity(0.62), location: 0.45),
-                                               .init(color: LBColor.paper.opacity(0), location: 1)],
+                        RadialGradient(stops: [.init(color: LBColor.ink.opacity(0.8), location: 0),
+                                               .init(color: LBColor.ink.opacity(0.62), location: 0.45),
+                                               .init(color: LBColor.ink.opacity(0), location: 1)],
                                        center: .center, startRadius: 0,
                                        endRadius: LBOnboard.Place.helloGlow * scale)
                             .frame(width: LBOnboard.Place.helloGlow * 2 * scale,
@@ -39,7 +37,7 @@ struct HelloStep: View {
                     }
                     .modifier(BangGlass(time: seconds.truncatingRemainder(dividingBy: 3600), level: poked ? 0.9 : 0,
                                         listen: 0, speak: poked ? 1 : 0, heat: 1, motion: reduceMotion ? 0 : 1,
-                                        mouth: [1, 1], bend: 22, through: 0.42, light: 1, centre: centre,
+                                        mouth: [1, 1], bend: 22, through: 0.42, centre: centre,
                                         box: LBOnboard.Place.helloBangSize * 840 / 684 * scale))
                 }
                 .overlay {
@@ -58,7 +56,7 @@ struct HelloStep: View {
             Spacer(minLength: 16)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    BangMark(height: 26)
+                    BangMark(height: 26, color: .white).bangLight(height: 26)
                     Text(OnboardingCopy.Hello.wordmark).font(.system(size: 17, weight: .bold))
                 }
                 .padding(.bottom, 14)
@@ -67,7 +65,7 @@ struct HelloStep: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(OnboardingCopy.Hello.subtitle)
                     .font(.system(size: 17))
-                    .foregroundStyle(LBColor.paperMuted)
+                    .foregroundStyle(LBColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 14)
                     .onboardingRise(5)
@@ -134,7 +132,7 @@ private struct WordPills: View {
         guard !words.isEmpty else { return [] }
         return (0..<perRow).map { index in
             let word = words[(row * perRow + index) % words.count]
-            return Pill(written: word.written, meaning: word.meaning, red: (row * perRow + index) % 7 == 3)
+            return Pill(written: word.written, meaning: word.meaning, bright: (row * perRow + index) % 7 == 3)
         }
     }
 
@@ -147,7 +145,7 @@ private struct WordPills: View {
 private struct Pill: Hashable {
     let written: String
     let meaning: String
-    let red: Bool
+    let bright: Bool
 }
 
 /// One row, drawn twice end to end so it loops: the offset wraps at one copy's width.
@@ -188,14 +186,14 @@ private struct PillStrip: View, Equatable {
                 HStack(spacing: 8) {
                     Text(pill.written)
                         .font(LBFont.japanese(19, weight: .bold))
-                        .foregroundStyle(pill.red ? LBColor.onAccent : LBColor.paperInk)
+                        .foregroundStyle(pill.bright ? LBColor.onPrimary : LBColor.text)
                     Text(pill.meaning)
                         .font(.system(size: 14))
-                        .foregroundStyle(pill.red ? LBColor.onAccent.opacity(0.85) : LBColor.paperMuted)
+                        .foregroundStyle(pill.bright ? LBColor.onPrimary.opacity(0.72) : LBColor.textMuted)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: LBOnboard.pill)
-                .background(pill.red ? LBColor.accent : LBColor.paperCard, in: Capsule())
+                .background(pill.bright ? LBColor.primary : LBColor.card, in: Capsule())
             }
         }
     }

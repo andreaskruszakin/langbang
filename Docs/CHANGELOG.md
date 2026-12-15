@@ -2,6 +2,17 @@
 
 ## 15-12-2026
 
+- `FrostTrack` carries the blue, white and orange reflection past the white fill on EXP,
+  onboarding and daily goals. `TalkBang.metal` bends the same band around both strokes and
+  dots. `BangFigure` catches it when the small host reacts. `scripts/check-frost.py` checks
+  that the first gain leaves exactly 10% filled after the light passes.
+- `OnboardingView`, `YourWordsView`, `DictionarySheet` and `MoreSheet` use Watch's dark surfaces
+  so opening a word or changing a setting no longer switches to a bright page. `FrostSweep`
+  lights the active controls.
+- `TalkBang.metal` gives [Hello and Talk](langbang/feed-v2/frost-theme/README.md) the same frosted
+  edges. The highlight follows the existing tilt and voice level. `Sticker` uses the same colours
+  for earned awards in `CelebrationStamp` and `StickerShelf`. `scripts/check-frost.py` checks
+  the level layout, progress light, model colours and Reduce Motion.
 - `FeedView.Deck` shows stills from the next two clips in `FeedViewModel.deck`. A held drag
   pauses playback so hands-free cannot skip a speaker while the picture is frosted.
 - `ClipPage` keeps the first frame from `FrameCache` under the arriving player. This closes

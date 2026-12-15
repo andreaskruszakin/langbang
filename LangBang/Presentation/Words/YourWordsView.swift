@@ -51,7 +51,7 @@ struct YourWordsView: View {
                         .padding(.top, 18)
                     Text(subtitle(collection))
                         .font(.system(size: 15))
-                        .foregroundStyle(LBColor.paperMuted)
+                        .foregroundStyle(LBColor.textMuted)
                         .padding(.top, 2)
                         .accessibilityIdentifier("words-count")
                     if collection.isEmpty {
@@ -60,7 +60,7 @@ struct YourWordsView: View {
                         filters
                         if shown.isEmpty {
                             Text("No \(filter.title) cards yet.")
-                                .foregroundStyle(LBColor.paperMuted)
+                                .foregroundStyle(LBColor.textMuted)
                                 .padding(.top, 24)
                         } else {
                             grid(shown, unmet: filter == .all ? max(0, app.collectible.count - collection.count) : 0)
@@ -71,10 +71,10 @@ struct YourWordsView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
-            .foregroundStyle(LBColor.paperInk)
-            .paperBlur(opened != nil, reduceTransparency: reduceTransparency)
+            .foregroundStyle(LBColor.text)
+            .collectionBlur(opened != nil, reduceTransparency: reduceTransparency)
             .overlay { if let opened { openCard(opened) } }
-            .background(LBColor.paper.ignoresSafeArea())
+            .background(LBColor.ink.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Destination.self) { destination in
                 switch destination {
@@ -110,11 +110,15 @@ struct YourWordsView: View {
                     } label: {
                         Text(option.title)
                             .font(.system(size: 14, weight: option == filter ? .semibold : .medium))
-                            .foregroundStyle(option == filter ? LBColor.paper : LBColor.paperInk)
+                            .foregroundStyle(option == filter ? LBColor.ink : LBColor.text)
                             .padding(.horizontal, 12)
                             .frame(height: 32)
-                            .background(option == filter ? LBColor.paperInk : LBColor.paperFill,
-                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background {
+                                let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                shape.fill(option == filter ? LBColor.primary : LBColor.sheetRow)
+                                    .overlay { if option == filter { FrostSweep() } }
+                                    .clipShape(shape)
+                            }
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityAddTraits(option == filter ? .isSelected : [])
@@ -173,7 +177,7 @@ struct YourWordsView: View {
                 }
                 Spacer(minLength: 0)
                 Button("Open the dictionary") { openDictionary(entry) }
-                    .buttonStyle(CardButtonStyle(dark: true))
+                    .buttonStyle(CardButtonStyle())
                     .padding(.horizontal, 24)
                     .padding(.bottom, 24)
                     .accessibilityIdentifier("open-dictionary")
@@ -192,10 +196,10 @@ struct YourWordsView: View {
             Button { app.tab = .watch } label: {
                 Text("Watch a bang")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(LBColor.paper)
+                    .foregroundStyle(LBColor.ink)
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
-                    .background(LBColor.paperInk, in: Capsule())
+                    .background(LBColor.text, in: Capsule())
             }
             .buttonStyle(PressStyle())
             .accessibilityIdentifier("watch-a-clip")
@@ -254,9 +258,9 @@ private struct HeaderButton<Content: View>: View {
     var body: some View {
         Button(action: action) {
             content()
-                .foregroundStyle(LBColor.paperInk)
+                .foregroundStyle(LBColor.text)
                 .frame(width: 38, height: 38)
-                .background(LBColor.paperFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)

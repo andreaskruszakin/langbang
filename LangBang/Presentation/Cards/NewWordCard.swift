@@ -109,18 +109,15 @@ struct NewWordCard: View {
     }
 }
 
-/// The white button under a card that has the stage, 58pt tall: "Play the bang", "Next word",
-/// "Keep going". `dark` is the ink one, for paper.
+/// The white action under a card opened from the collection.
 struct CardButtonStyle: ButtonStyle {
-    var dark = false
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 18, weight: .bold))
-            .foregroundStyle(dark ? LBColor.paper : LBColor.paperInk)
+            .foregroundStyle(LBColor.onPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 58)
-            .background(dark ? LBColor.paperInk : Color.white, in: Capsule())
+            .background(LBColor.primary, in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(LBMotion.press, value: configuration.isPressed)
     }

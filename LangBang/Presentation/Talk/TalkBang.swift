@@ -6,7 +6,7 @@ import SwiftUI
 /// - Listening: it leans in, the ¡ dot nods toward its bar, and the rim catches light with your voice.
 /// - Speaking: the bars squash and stretch and bounce apart on loud syllables, and the ! dot is the
 ///   mouth: it takes the shape of each vowel Bang says. Without alignment it opens with loudness
-///   alone. The glass lights red from inside with Bang's voice.
+///   alone. The light moves across the glass with Bang's voice.
 ///
 /// While listening, `level` arrives in steps (one per mic chunk) and a loose spring turns each step
 /// into a wobble. While speaking, `voice` is read every frame, so the mouth and the bars follow what
@@ -20,7 +20,7 @@ struct TalkBang: View {
     let level: Double
     /// Bang's voice right now, while speaking.
     let voice: () -> LipSync.Sample?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     @State private var start = Date.now
 
     var body: some View {
@@ -42,10 +42,10 @@ struct TalkBang: View {
         .animation(.spring(response: 0.45, dampingFraction: 0.72), value: mood)
     }
 
-    /// What sits behind the glass and gets bent by it: a soft dark-red light.
+    /// Keep the background neutral so the two edges pick up different colours.
     private var halo: some View {
         RadialGradient(
-            colors: [LBColor.oxblood.opacity(0.95), LBColor.oxblood.opacity(0.35), .clear],
+            colors: [LBColor.inkRaised, .clear],
             center: .center, startRadius: 10, endRadius: 130)
     }
 
@@ -73,7 +73,7 @@ struct TalkBang: View {
         }
     }
 
-    /// Red stays low until Bang speaks, so the colour still means something on this screen.
+    /// Bang is brightest while speaking.
     private func heat(_ loudness: Double) -> Double {
         switch mood {
         case .idle: 0.2
@@ -86,9 +86,7 @@ struct TalkBang: View {
 /// Hands the character's state to the shader. Animatable, so a spring on `level` or a change of
 /// mood is interpolated frame by frame instead of jumping.
 ///
-/// The last five values have Talk's defaults, so Talk draws exactly as before. Onboarding's Hello
-/// sets the light-ground path and its own place: Bang over the drifting word pills, which bend as
-/// they pass through him.
+/// Hello positions the same glass over the drifting word pills.
 struct BangGlass: ViewModifier, Animatable {
     var time: Double
     var level: Double
@@ -102,8 +100,6 @@ struct BangGlass: ViewModifier, Animatable {
     var bend: Double = 14
     /// How much of what is behind shows through, 0...1.
     var through: Double = 0.28
-    /// 1 on a light ground (paper), 0 on Talk's black.
-    var light: Double = 0
     /// Where Bang stands and how tall a box he is drawn in, in points. Nil is the middle of the
     /// view and its full height.
     var centre: CGPoint?
@@ -120,9 +116,8 @@ struct BangGlass: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        content.visualEffect { [time, level, listen, speak, heat, motion, mouth, bend, through, light, centre, box] view, proxy in
-            // Talk keeps its 16; the light path bends further, up to four times `bend` at the rim.
-            let reach = light > 0 ? bend * 4 : 16
+        content.visualEffect { [time, level, listen, speak, heat, motion, mouth, bend, through, centre, box] view, proxy in
+            let reach = bend * 5
             return view.layerEffect(
                 ShaderLibrary.talkBang(
                     .float2(proxy.size),
@@ -135,7 +130,6 @@ struct BangGlass: ViewModifier, Animatable {
                     .float2(mouth.x, mouth.y),
                     .float(bend),
                     .float(through),
-                    .float(light),
                     .float2(centre ?? CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)),
                     .float(box ?? proxy.size.height)),
                 maxSampleOffset: CGSize(width: reach, height: reach))
@@ -265,7 +259,7 @@ extension TalkBang {
     static func warmUp() async {
         let zero = Shader.Argument.float(0)
         let shader = ShaderLibrary.talkBang(.float2(1, 1), zero, zero, zero, zero, zero, zero, .float2(0, 0), zero, zero,
-                                            zero, .float2(0, 0), zero)
+                                            .float2(0, 0), zero)
         try? await shader.compile(as: .layerEffect)
     }
 }

@@ -51,7 +51,7 @@ struct CheckStep: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(OnboardingCopy.Check.counter(index + 1, of: questions.count))
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
                 .padding(.bottom, 8)
             Text("\(OnboardingCopy.Check.question.0)\(Text(question.word.written).font(LBFont.japanese(26, weight: .bold)))\(OnboardingCopy.Check.question.1)")
                 .font(.system(size: 26, weight: .bold))
@@ -69,7 +69,7 @@ struct CheckStep: View {
             .padding(.top, 18)
         }
         .onboardingRise(0)
-        .foregroundStyle(LBColor.paperInk)
+        .foregroundStyle(LBColor.text)
         .animation(.easeOut(duration: 0.2), value: picked)
     }
 
@@ -81,7 +81,7 @@ struct CheckStep: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(state == .wrong ? LBColor.paperMuted : LBColor.paperInk)
+                .foregroundStyle(state == .wrong ? LBColor.textMuted : LBColor.text)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: LBOnboard.answer)
                 .background(state.fill, in: RoundedRectangle(cornerRadius: LBOnboard.optionCorner, style: .continuous))
@@ -102,9 +102,9 @@ struct CheckStep: View {
         case open, right, wrong
         var fill: Color {
             switch self {
-            case .open: LBColor.paperCard
-            case .right: LBColor.rightOnPaper
-            case .wrong: LBColor.paperFill
+            case .open: LBColor.card
+            case .right: LBColor.right.opacity(0.38)
+            case .wrong: LBColor.inkRaised
             }
         }
     }

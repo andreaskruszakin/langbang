@@ -21,7 +21,7 @@ struct ResultStep: View {
                     .onboardingRise(1)
                 Text(OnboardingCopy.ResultStep.fine(flow.goal))
                     .font(.system(size: 14))
-                    .foregroundStyle(LBColor.paperMuted)
+                    .foregroundStyle(LBColor.textMuted)
                     .multilineTextAlignment(.center)
                     .onboardingRise(2)
             }
@@ -72,10 +72,10 @@ struct ResultStep: View {
                             path.move(to: Curve.point(0, y, in: size))
                             path.addLine(to: Curve.point(Curve.box.width, y, in: size))
                         }
-                        .stroke(LBColor.paperEdge, style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
+                        .stroke(LBColor.hairline, style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
                     }
                     Curve(kind: .cramming)
-                        .stroke(LBColor.paperMuted.opacity(0.45), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                        .stroke(LBColor.textMuted.opacity(0.45), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     Curve(kind: .spaced)
                         .trim(from: 0, to: red)
                         .stroke(LBColor.accent, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
@@ -87,23 +87,23 @@ struct ResultStep: View {
                         .position(Curve.point(314, 14, in: size))
                     Text(OnboardingCopy.ResultStep.axis)
                         .font(.system(size: 12))
-                        .foregroundStyle(LBColor.paperMuted)
+                        .foregroundStyle(LBColor.textMuted)
                     Text(OnboardingCopy.ResultStep.span)
                         .font(.system(size: 12))
-                        .foregroundStyle(LBColor.paperMuted)
+                        .foregroundStyle(LBColor.textMuted)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
             }
             .aspectRatio(Curve.box.width / Curve.box.height, contentMode: .fit)
             HStack(spacing: 16) {
                 legend(OnboardingCopy.ResultStep.spaced, color: LBColor.accent)
-                legend(OnboardingCopy.ResultStep.cramming, color: LBColor.paperMuted.opacity(0.45))
+                legend(OnboardingCopy.ResultStep.cramming, color: LBColor.textMuted.opacity(0.45))
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .padding(.bottom, 14)
-        .background(LBColor.paperCard, in: RoundedRectangle(cornerRadius: LBOnboard.cardCorner, style: .continuous))
+        .background(LBColor.card, in: RoundedRectangle(cornerRadius: LBOnboard.cardCorner, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("A sketch: words met again in bangs keep climbing over 30 days, while cramming flattens out.")
     }
@@ -113,7 +113,7 @@ struct ResultStep: View {
             Capsule().fill(color).frame(width: 14, height: 4)
             Text(text)
                 .font(.system(size: 13.5))
-                .foregroundStyle(LBColor.paperMuted)
+                .foregroundStyle(LBColor.textMuted)
         }
     }
 

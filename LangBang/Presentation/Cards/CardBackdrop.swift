@@ -27,13 +27,12 @@ struct ClipBlurBackdrop: View {
 }
 
 extension View {
-    /// Steps a light page back behind a card dealt up over it: the page blurs and a paper tint comes
-    /// over it. Reduce Transparency covers it with paper instead.
-    func paperBlur(_ on: Bool, reduceTransparency: Bool) -> some View {
+    /// Dim the collection behind the open card. Reduce Transparency covers the grid instead.
+    func collectionBlur(_ on: Bool, reduceTransparency: Bool) -> some View {
         blur(radius: on && !reduceTransparency ? LBCard.blurOverPaper : 0)
             .saturation(on && !reduceTransparency ? 1.2 : 1)
             .overlay {
-                LBColor.paper.opacity(on ? (reduceTransparency ? 0.94 : LBCard.tintOverPaper) : 0)
+                LBColor.ink.opacity(on ? (reduceTransparency ? 0.94 : LBCard.tintOverPaper) : 0)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
             }

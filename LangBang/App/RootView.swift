@@ -39,9 +39,6 @@ private struct MainTabs: View {
     let feed: FeedViewModel
     @State private var wordsPath: [YourWordsView.Destination] = LaunchOptions.current.openSettings ? [.settings] : []
 
-    // Settings opens from the paper collection but has the same black background as Watch.
-    private var onPaper: Bool { app.tab == .words && wordsPath.isEmpty }
-
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $app.tab) {
@@ -58,7 +55,7 @@ private struct MainTabs: View {
                         .toolbarVisibility(.hidden, for: .tabBar)
                 }
             }
-            .tint(onPaper ? LBColor.paperInk : .white)
+            .tint(.white)
             if app.tab != .watch || !feed.hidesTabBar {
                 StudyBar(selection: $app.tab)
                     .padding(.horizontal, LBFeed.controlInset)
@@ -66,8 +63,8 @@ private struct MainTabs: View {
                     .transition(.opacity)
             }
         }
-        .background((onPaper ? LBColor.paper : LBColor.ink).ignoresSafeArea())
-        .preferredColorScheme(onPaper ? .light : .dark)
+        .background(LBColor.ink.ignoresSafeArea())
+        .preferredColorScheme(.dark)
         .onChange(of: app.tab) { _, tab in feed.isVisible = tab == .watch }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Building: Bang spins over four lines that roll up every 860 ms, each with one faint tap, while a
-/// red bar fills in step. Then Result opens by itself. Under Reduce Motion the lines cross-fade in
+/// bar fills in step. Then Result opens by itself. Under Reduce Motion the lines cross-fade in
 /// place. The back button still works here; leaving cancels the wait.
 struct BuildingStep: View {
     let onDone: () -> Void
@@ -40,7 +40,7 @@ struct BuildingStep: View {
         return Text(lines[index])
             .font(.system(size: 24, weight: .bold))
             .tracking(-0.24)
-            .foregroundStyle(distance == 0 ? LBColor.paperInk : LBColor.paperMuted)
+            .foregroundStyle(distance == 0 ? LBColor.text : LBColor.textMuted)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, LBOnboard.gutter)
@@ -50,18 +50,10 @@ struct BuildingStep: View {
             .opacity(reduceMotion ? (distance == 0 ? 1 : 0) : (distance == 0 ? 1 : (near ? 0.35 : 0)))
     }
 
-    /// Fills a quarter per line, on the onboarding spring.
+    /// Fills a quarter per line.
     private var bar: some View {
-        Capsule()
-            .fill(LBColor.paperFill)
+        FrostTrack(progress: CGFloat(current + 1) / CGFloat(lines.count), trigger: current)
             .frame(width: LBOnboard.buildingBar.width, height: LBOnboard.buildingBar.height)
-            .overlay(alignment: .leading) {
-                Capsule()
-                    .fill(LBColor.accent)
-                    .scaleEffect(x: CGFloat(current + 1) / CGFloat(lines.count), y: 1, anchor: .leading)
-                    .animation(LBMotion.bangFly, value: current)
-            }
-            .clipShape(Capsule())
             .accessibilityHidden(true)
     }
 
