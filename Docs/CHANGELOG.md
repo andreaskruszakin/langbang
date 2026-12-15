@@ -2,6 +2,11 @@
 
 ## 15-12-2026
 
+- [A v2: one button beside the word](langbang/feed-v2/clip-controls/README.md#one-button-beside-the-word).
+  `HandRow` gives the dots both old tap areas and the gap between them. `ClipTools` now
+  shows Like beside Share and Report. Double-tapping still likes a clip. `StudyBar` moves
+  the ticket cuts with the selected tab. `CoreLoopUITests` taps both ends of the button,
+  undoes a like and checks playback after switching tabs.
 - [B: streak beside the word count](langbang/feed-v2/refracted-light/README.md#b-streak-beside-the-word-count).
   `FeedTopBar` puts a day count and flame beside Words. `Deck` holds the paused clip in
   the swipe glass while `ProgressSheet` opens. `KnowStats` shows the EXP left to the next level.

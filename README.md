@@ -8,10 +8,10 @@ up from Common to Rare, Epic and Legendary as you get its word right.
 <table>
   <tr>
     <td><img src="Docs/langbang/feed-v2/refinement/card.jpg" width="160" alt="The illustrated card for 美味しい"></td>
-    <td><img src="Docs/langbang/feed-v2/refinement/clip-lit.jpg" width="160" alt="The word turns white as the speaker says it"></td>
+    <td><img src="Docs/langbang/feed-v2/clip-controls/ticket-watch.jpg" width="160" alt="A clip with the word card and the dots for clip controls"></td>
     <td><img src="Docs/langbang/feed-v2/refinement/check.jpg" width="160" alt="Four possible meanings under the paused clip"></td>
     <td><img src="Docs/langbang/feed-v2/refinement/end.jpg" width="160" alt="A round score and five illustrated cards"></td>
-    <td><img src="Docs/langbang/feed-v2/frost-theme/collection.jpg" width="160" alt="Your words and the cards still to collect"></td>
+    <td><img src="Docs/langbang/feed-v2/clip-controls/ticket-words.jpg" width="160" alt="Your words and the cards still to collect"></td>
   </tr>
 </table>
 
@@ -45,13 +45,13 @@ brand agency's system doesn't exist yet.
    brand brief names it, and the bangs play hands-free: each plays twice and the next comes by
    itself, so you can watch without touching the phone. The round is a deck: the bang in front is a
    card, swipe it up and it flies off and the next comes forward. The [dots under the clip](Docs/langbang/feed-v2/clip-controls/README.md)
-   pause it and open one menu for Hands-free, Replay, Slower, Subtitles, Share and Report.
+   pause it and open one menu for Hands-free, Replay, Slower, Subtitles, Like, Share and Report.
    Turn Hands-free off to repeat the clip until you swipe. Change topics in Settings.
    The menu and the word preview sit just inside the front card, following its corners.
-   Double tap the picture or tap the star to like a clip. The star flashes once, splitting
-   the light at its tips. Tap the star again to undo the like. Watch, Words and Talk share a
-   bottom bar that steps aside for the opening card, checks and score. If you pause a clip
-   and visit Words, it stays paused when you return.
+   Double tap the picture or choose Like in the menu. A star flashes once, splitting the
+   light at its tips. Tap Liked in the menu to undo it. A white ticket marks the current
+   tab in Watch, Words and Talk. The bar steps aside for the opening card, checks and score.
+   If you pause a clip and visit Words, it stays paused when you return.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
      was said in its clip, then its meaning. A line along the card's top counts five seconds, and
      then the card settles below the clip. Its drawing and Japanese word stay there as the

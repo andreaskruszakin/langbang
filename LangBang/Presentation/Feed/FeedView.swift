@@ -3,7 +3,7 @@ import SwiftUI
 /// The feed as a deck of cards (feed-v2, B v5). The clip in front is a card inset from the screen's
 /// sides, with up to two cards behind it; swipe it up and it flies off the top and the next one comes
 /// forward. Under the deck is your word's card in hand, filling a pip each time the word is heard, the
-/// clip tools and Banger. Cards, checks and the round end hold the deck still until they are done,
+/// clip tools. Cards, checks and the round end hold the deck still until they are done,
 /// and hide the tab bar. Everything is dark.
 struct FeedView: View {
     @Environment(AppModel.self) private var app
@@ -48,8 +48,8 @@ struct FeedView: View {
                 .padding(.horizontal, LBFeed.inset)
                 .padding(.top, LBFeed.deckTop)
 
-            if let clip = model.activePage?.clip {
-                HandRow(model: model, flights: flights, clip: clip, showRound: $showRound)
+            if model.activePage?.clip != nil {
+                HandRow(model: model, flights: flights, showRound: $showRound)
                     .padding(.bottom, model.card == nil ? 0 : LBFeed.barHeight)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .disabled(model.card != nil || model.preview != nil || model.leavingID != nil || model.returningID != nil)
@@ -305,7 +305,6 @@ private struct HandRow: View {
     @Environment(AppModel.self) private var app
     let model: FeedViewModel
     let flights: DotFlights
-    let clip: Clip
     @Binding var showRound: Bool
 
     private var remaining: String {
@@ -328,40 +327,20 @@ private struct HandRow: View {
                 Haptics.tap()
                 model.toolsOpen.toggle()
             } label: {
-                LBIcon.more.image(20)
-                    .frame(width: LBFeed.tools, height: LBFeed.tools)
-                    .studyControl(Circle(), selected: model.toolsOpen)
+                LBIcon.more.image(26)
+                    .foregroundStyle(LBColor.text)
+                    .frame(width: LBFeed.toolsWidth, height: LBFeed.handHeight)
+                    .background(model.toolsOpen ? LBColor.sheetRow : LBColor.handCard, in: LBFeed.controlShape)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(PressStyle(scale: 0.94))
+            .buttonStyle(PressStyle())
             .accessibilityLabel("Clip tools")
             .accessibilityAddTraits(model.toolsOpen ? .isSelected : [])
             .accessibilityIdentifier("clip-tools")
-            banger
         }
         .frame(maxWidth: LBFeed.controlsWidth)
         .padding(.horizontal, LBFeed.controlInset)
         .padding(.bottom, LBFeed.handGap)
-    }
-
-    @ViewBuilder private var banger: some View {
-        let hot = app.isBanger(clip.id)
-        let placement = LBFeed.bangerPlacement
-        Button {
-            model.toolsOpen = false
-            if hot { app.toggleBanger(clip.id) } else { model.bang(clip) }
-        } label: {
-            let side = placement == .button ? LBFeed.banger : LBFeed.bangerIcon
-            let size: CGFloat = placement == .button ? 30 : 26
-            LBIcon.banger.image(size)
-                .padding(4)
-                .refractedMark(phase: 0.46, scale: size / 62, inverted: hot)
-                .iconPress(.banger, trigger: hot ? 1 : 0)
-                .frame(width: side, height: side)
-                .studyControl(Circle(), selected: hot)
-        }
-        .buttonStyle(PressStyle(scale: 0.92))
-        .accessibilityLabel(hot ? "Banger, pressed" : "Banger")
-        .accessibilityIdentifier("banger")
     }
 }
 

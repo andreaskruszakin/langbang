@@ -4,9 +4,7 @@ import SwiftUI
 /// at 16:9 near the card's top on black, with the subtitles under it so they never cover the picture.
 /// The progress line runs along the card's bottom edge, and a finger on it scrubs the clip.
 ///
-/// A double tap wins over the single tap so it never changes playback. With
-/// Banger on a double tap (`LBFeed.bangerPlacement`) it also makes the clip a Banger, the star
-/// catching the light under the finger.
+/// A double tap likes the clip once without toggling playback. The star lands under the finger.
 struct ClipPage: View {
     @Environment(AppModel.self) private var app
     @Environment(\.cardsStill) private var reduceMotion
@@ -210,9 +208,9 @@ struct ClipPage: View {
     }
 
     private func doubleTapped(at location: CGPoint) {
-        guard LBFeed.bangerPlacement == .doubleTap, !app.isBanger(clip.id) else { return }
+        guard !app.isBanger(clip.id) else { return }
         tapPoint = location
-        model.bang(clip)
+        model.toggleLike(clip)
     }
 }
 

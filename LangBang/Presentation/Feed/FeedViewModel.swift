@@ -605,9 +605,8 @@ final class FeedViewModel {
         if let activeID, activePage?.clip != nil { players[activeID]?.repeats = !on }
     }
 
-    /// A double tap on a bang makes it a Banger. It never turns one off; the Banger icon does that.
-    func bang(_ clip: Clip) {
-        guard !app.isBanger(clip.id) else { return }
+    /// Only the menu can undo a like. The picture ignores double taps on a liked clip.
+    func toggleLike(_ clip: Clip) {
         Haptics.tap()
         app.toggleBanger(clip.id)
     }

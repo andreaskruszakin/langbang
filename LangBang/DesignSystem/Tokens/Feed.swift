@@ -27,6 +27,10 @@ enum LBFeed {
     /// The hand and the tab bar share their outside edges.
     static let controlsWidth: CGFloat = 390
     static let controlInset: CGFloat = 20
+    static let controlCorner: CGFloat = 16
+    static var controlShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: controlCorner, style: .continuous)
+    }
     /// In-card panels align with the hand below. Their bottom corners share
     /// the front card's centres, regardless of the depth of the stack.
     static let panelInset = controlInset - inset
@@ -40,14 +44,8 @@ enum LBFeed {
     static let stampWidth: CGFloat = 32
     static let stampHeight: CGFloat = 44
     static let pips = 10
-    /// The Banger button when it is a button, and the icon left in its place when it is a double tap.
-    static let banger: CGFloat = 64
-    static let bangerIcon: CGFloat = 44
-    static let tools: CGFloat = 44
-
-    /// Where Banger lives. A double tap on the clip is the default; the larger button stays for
-    /// comparison.
-    static let bangerPlacement: BangerPlacement = .doubleTap
+    /// The old pair occupied 44 + 12 + 44 points. Keep the word card at its original width.
+    static let toolsWidth: CGFloat = 100
 
     /// The dot's flight from the new word into your card, and how long each trail lasts.
     static let dotFlight = 0.68
@@ -55,14 +53,6 @@ enum LBFeed {
 
     /// The new-word card's dark face: #141415.
     static let cardFace: CardFace = .dark
-}
-
-/// How a clip is marked a Banger.
-enum BangerPlacement {
-    /// A 64pt button at the bottom right.
-    case button
-    /// A double tap on the clip turns it on (never off); a 44pt icon shows it.
-    case doubleTap
 }
 
 /// Which paper a word card is printed on.
