@@ -72,7 +72,7 @@ inline float fade(float t) {
 // The word's spill. The layer is the word with `length` of empty room under it. Under the row
 // `row` of the way down the word (`textHeight` tall), each column reads that row and runs it down,
 // fading: red where a stroke starts to the right, blue where one ended to the left, so each stroke
-// leaves a red and a blue streak and the glyphs' insides leave none. Five taps across soften them.
+// leaves a red and a blue streak and the glyphs' insides leave none. Nine taps across soften them.
 // The word itself gets a thin red and blue edge. `run` is 0...1 of `length`; `tint` scales every red
 // and blue.
 [[ stitchable ]] half4 wordSpill(float2 position, SwiftUI::Layer layer, float textHeight, float length,
@@ -95,17 +95,18 @@ inline float fade(float t) {
     if (position.y > y0 && reach > 0.5) {
         float t = (position.y - y0) / reach;
         if (t < 1.0) {
-            float taps[5] = { -2.0, -1.0, 0.0, 1.0, 2.0 };
-            float weights[5] = { 0.12, 0.22, 0.32, 0.22, 0.12 };
-            for (int i = 0; i < 5; i++) {
-                float x = position.x + taps[i] * 1.1;
+            // Blur the two edges together as they travel. The middle of a broad stroke stays dark.
+            float width = mix(0.7, 1.6, smoothstep(0.0, 0.8, t));
+            float weights[9] = { 0.016, 0.054, 0.12, 0.195, 0.23, 0.195, 0.12, 0.054, 0.016 };
+            for (int i = 0; i < 9; i++) {
+                float x = position.x + float(i - 4) * width;
                 float m = float(layer.sample(float2(x, y0)).a);
                 float l = float(layer.sample(float2(x - 3.0, y0)).a);
                 float r = float(layer.sample(float2(x + 3.0, y0)).a);
                 streakR += clamp(r - m, 0.0, 1.0) * weights[i];
                 streakB += clamp(l - m, 0.0, 1.0) * weights[i];
             }
-            float k = spill::fade(t) * tint;
+            float k = spill::fade(t) * tint * smoothstep(0.0, 0.12, t);
             streakR *= k;
             streakB *= k;
         }
@@ -116,7 +117,9 @@ inline float fade(float t) {
     float3 straightBlue = spill::straight(blue);
     float rA = max(redEdge, streakR);
     float bA = max(blueEdge, streakB);
-    float3 under = straightRed * rA + straightBlue * bA;
+    // A soft white core links the two colours where they meet, as on the edge of the mark.
+    float3 under = mix(straightRed * rA + straightBlue * bA, float3(rA + bA),
+                       0.38 * smoothstep(0.0, 0.65, rA + bA));
     float underA = clamp(rA + bA, 0.0, 1.0);
 
     // The word on top of its spill.

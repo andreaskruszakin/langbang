@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-15",
+  "topic": "Study feed, bottom bar and quiz",
+  "decisions": [
+    {"what": "White buttons with black labels", "why": "The strongest contrast belongs to the current word and the next action. Red and blue light follows the Bang mark."},
+    {"what": "Keep the movie in the quiz", "why": "The speaker gives the learner context. The drawing would reveal the answer, so it waits for the choice."},
+    {"what": "Keep a small Banger control", "why": "A first-time viewer can find it, and someone who double taps by accident can undo the like."},
+    {"what": "Put the count in the hand and repeat the quiz cutouts between tabs", "why": "The count has a home when the video changes. The picture gains 16 points and the bar belongs to the deck."},
+    {"what": "Keep a deliberate pause on return", "why": "A learner who stops to check a word should decide when to listen again."}
+  ],
+  "open": [
+    "Check haptics, tilt and VoiceOver on an iPhone.",
+    "The highest starting level needs more clips repeating the opening word.",
+    "Twenty-eight lines still fall back to the system voice."
+  ],
+  "requests": [
+    "So I would generally like refine the UI elements and effects so it looks more clean, do more research for this, and think if there's the UI is really good on the feed. So check again, Marvin, if this is satisfying what it needs to satisfy from our challenge. And again, refine and make the consistency even better. Follow some good design practices and some nice effects research. I think like I would make the main buttons just white and the buttons that are with the effects, these can be like with certain shimmer, I think. Or the shimmer can be accompanied in maybe LangBang logo more with like better blending and everything else. It doesn't look so gaming, but it's like very more like the previous version I showed you.",
+    "So revamp the menu bar on the bottom to be more fitting the vibe of the new buttons we added in the UI, right? So it's more consistent and more custom, you know, than just typical row on the bottom. So it fits like this, our new custom buttons. It's more different, you know.",
+    "I think some of the new ways to show the UI, especially for the quiz section, I think this could be done differently and more unique. So yeah.",
+    "Continue from here. I picked the wrong model for this. What I meant is that, yeah, again, we have to focus on the main loop with the visuals revamped, as I said before. And again, this exercise is testing my ability to focus. So this sort of feed experience end-to-end tested, like, by synthetic Users and logic should be different, like it already is, and stand out. So again, focus on these visuals, things like that."
+  ]
+}

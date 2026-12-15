@@ -80,6 +80,7 @@ extension CardContent {
 /// drawing's shine. The large face carries the countdown hairline and the hear button when the
 /// moment gives it one.
 struct WordCardFace: View {
+    @Environment(\.cardFace) private var face
     let content: CardContent
     var size: LBCard.Size = .large
     var tilt: CGPoint = CardFinish.stillTilt
@@ -96,11 +97,11 @@ struct WordCardFace: View {
         Group {
             if size == .large { large } else { small }
         }
-        .foregroundStyle(status.ink)
+        .foregroundStyle(ink.ink)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .background(status == .legendary ? LBColor.legendaryCard : LBColor.cardPaper)
-        .cardFinish(status, tilt: tilt)
-        .overlay { CardFrame(status: status, size: size, tilt: tilt) }
+        .background(status == .legendary ? LBColor.legendaryCard : face == .dark ? LBColor.cardDark : LBColor.cardPaper)
+        .modifier(PaperFinish(status: status, tilt: tilt, on: face == .paper))
+        .overlay { CardFrame(status: status, size: size, tilt: tilt, face: face) }
         .clipShape(shape)
         // Clipping only cuts the drawing: the stamped drawing's material is three times its size, and
         // without this a card in the grid caught taps meant for the filters above it.
@@ -112,19 +113,22 @@ struct WordCardFace: View {
         .accessibilityValue(status.title)
     }
 
+    /// The card's inks for its status and the paper it is printed on.
+    private var ink: CardInk { CardInk(status: content.status, face: face) }
+
     private var large: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 content.kindIcon.image(18)
                 Text(content.kind.title)
                 Spacer(minLength: 8)
-                StatusChip(status: content.status)
+                StatusChip(status: content.status, face: face)
             }
             .font(.system(size: LBCard.small, weight: .semibold))
             .frame(height: LBCard.topRow)
 
             // The row spans the card, so the hear button sits at the card's right edge, clear of the drawing.
-            StampedDrawing(art: content.art, status: content.status, size: LBCard.Size.large.drawing, tilt: tilt)
+            StampedDrawing(art: content.art, status: content.status, size: LBCard.Size.large.drawing, tilt: tilt, face: face)
                 .frame(maxWidth: .infinity, minHeight: LBCard.drawingRow, maxHeight: LBCard.drawingRow, alignment: .leading)
                 .padding(.leading, -4)
                 .padding(.top, 10)
@@ -132,7 +136,7 @@ struct WordCardFace: View {
 
             Text(content.reading)
                 .font(.system(size: LBCard.small))
-                .foregroundStyle(content.status.muted)
+                .foregroundStyle(ink.muted)
                 .lineLimit(1)
                 .padding(.top, 10)
             Text(content.written)
@@ -140,27 +144,32 @@ struct WordCardFace: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .padding(.leading, -2)
+                .wordSpill(face == .dark)
                 .accessibilityIdentifier("card-word")
-            Text(content.meaning)
-                .font(.system(size: LBCard.meaning, weight: .heavy))
-                .tracking(-0.48)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if face == .dark {
+                    Text(content.meaning).font(.system(size: 25, weight: .semibold)).minimumScaleFactor(0.7)
+                } else {
+                    Text(content.meaning).font(.system(size: LBCard.meaning, weight: .heavy)).tracking(-0.48)
+                }
+            }
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
 
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
                 GridRow {
-                    Text("Dictionary form").foregroundStyle(content.status.muted)
+                    Text("Dictionary form").foregroundStyle(ink.muted)
                         .frame(width: LBCard.factLabel, alignment: .leading)
                     Text(content.dictionaryForm).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 GridRow {
-                    Text("Means").foregroundStyle(content.status.muted)
+                    Text("Means").foregroundStyle(ink.muted)
                     Text(content.means).lineLimit(2)
                 }
             }
             .font(.system(size: LBCard.small))
             .padding(.top, 12)
-            .overlay(alignment: .top) { Rectangle().fill(content.status.hairline).frame(height: 1) }
+            .overlay(alignment: .top) { Rectangle().fill(ink.hairline).frame(height: 1) }
             .padding(.top, 12)
 
             Spacer(minLength: 8)
@@ -176,7 +185,7 @@ struct WordCardFace: View {
                     Text("No. \(number)")
                         .fontWeight(.regular)
                         .monospacedDigit()
-                        .foregroundStyle(content.status.muted)
+                        .foregroundStyle(ink.muted)
                         .accessibilityIdentifier("card-number")
                 }
             }
@@ -188,7 +197,7 @@ struct WordCardFace: View {
         .padding(.bottom, 16)
         .overlay(alignment: .top) {
             if let countdown {
-                CardCountdown(progress: countdown, status: content.status)
+                CardCountdown(progress: countdown, ink: ink)
             }
         }
     }
@@ -202,7 +211,7 @@ struct WordCardFace: View {
                 LBIcon.hear.image(20)
                     .iconPress(.hear, trigger: hears)
                     .frame(width: LBCard.hear, height: LBCard.hear)
-                    .background(content.status.fill, in: Circle())
+                    .background(ink.fill, in: Circle())
             }
             .buttonStyle(PressStyle(scale: 0.9))
             .accessibilityLabel("Hear it again")
@@ -216,9 +225,9 @@ struct WordCardFace: View {
                 content.kindIcon.image(14)
                 Spacer(minLength: 0)
                 LBIcon(status: content.status).image(14)
-                    .foregroundStyle(content.status.accent)
+                    .foregroundStyle(content.status.accent(on: face))
             }
-            StampedDrawing(art: content.art, status: content.status, size: LBCard.Size.small.drawing, tilt: tilt)
+            StampedDrawing(art: content.art, status: content.status, size: LBCard.Size.small.drawing, tilt: tilt, face: face)
                 .frame(height: 60, alignment: .leading)
                 .padding(.leading, -4)
                 .padding(.top, 5)
@@ -229,7 +238,7 @@ struct WordCardFace: View {
                 .padding(.top, 6)
             Text(content.meaning)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(content.status.muted)
+                .foregroundStyle(ink.muted)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.top, 1)
@@ -246,22 +255,29 @@ struct WordCardFace: View {
     }
 }
 
-/// The back of every card: the red with the white mark raised off it, and a line inside its edge.
+/// The feed's dark back catches light along the Bang mark. Paper cards keep the red back.
 /// `charged` lights that line in the colour of the status the card is about to turn into.
 struct WordCardBack: View {
+    @Environment(\.cardFace) private var face
     var size: LBCard.Size = .large
     var charged: CardStatus?
 
     var body: some View {
         let inset: CGFloat = size == .large ? 8 : 5
         ZStack {
-            LBColor.accent
+            if face == .dark { LBColor.cardDark } else { LBColor.accent }
             RoundedRectangle(cornerRadius: size.corner - inset, style: .continuous)
                 .strokeBorder(charged?.charge ?? Color.white.opacity(0.4), lineWidth: charged == nil ? 1 : 2)
                 .padding(inset)
-            BangMark(height: size == .large ? LBCard.backMark : 44, color: .white)
-                .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.6), radius: 0, x: 1, y: 1.4)
-                .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.28), radius: 2.5, y: 4)
+            let height = size == .large ? LBCard.backMark : 44
+            if face == .dark {
+                BangMark(height: height, color: .white)
+                    .bangLight(height: height)
+            } else {
+                BangMark(height: height, color: .white)
+                    .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.6), radius: 0, x: 1, y: 1.4)
+                    .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.28), radius: 2.5, y: 4)
+            }
         }
         .frame(width: size.width, height: size.height)
         .clipShape(RoundedRectangle(cornerRadius: size.corner, style: .continuous))
@@ -298,11 +314,14 @@ struct StampedDrawing: View {
     let status: CardStatus
     let size: CGFloat
     let tilt: CGPoint
+    var face: CardFace = .paper
 
     var body: some View {
+        // On the dark card a Common drawing is stamped in light ink rather than black.
+        let light = face == .dark && status == .common
         // The mock's material is a 115 degree gradient three times the drawing's size, slid by the tilt.
         let slide = CGSize(width: -tilt.x * LBCard.sway * 0.1 * size, height: tilt.y * LBCard.sway * 0.1 * size)
-        LinearGradient(stops: status.material, startPoint: UnitPoint(x: -0.102, y: 0.219),
+        LinearGradient(stops: light ? CardStatus.lightInk : status.material, startPoint: UnitPoint(x: -0.102, y: 0.219),
                        endPoint: UnitPoint(x: 1.102, y: 0.781))
             .frame(width: size * 3, height: size * 3)
             .offset(slide)
@@ -312,7 +331,7 @@ struct StampedDrawing: View {
             }
             .shadow(color: status.rim, radius: 0, x: -0.7, y: -0.8)
             .shadow(color: status == .legendary ? .black.opacity(0.85) : .black.opacity(0.32), radius: 0, x: 0.8, y: 1)
-            .shadow(color: status == .legendary ? .black.opacity(0.6) : LBColor.paperInk.opacity(0.22),
+            .shadow(color: status == .legendary || light ? .black.opacity(0.6) : LBColor.paperInk.opacity(0.22),
                     radius: status == .legendary ? 2 : 1.5,
                     x: -tilt.x * LBCard.sway * 0.25, y: 3 + tilt.y * LBCard.sway * 0.2)
             .accessibilityHidden(true)
@@ -347,17 +366,18 @@ struct StatusLadder: View {
 /// The status, with its icon, in a chip on the card's top right.
 private struct StatusChip: View {
     let status: CardStatus
+    let face: CardFace
 
     var body: some View {
         HStack(spacing: 5) {
             LBIcon(status: status).image(14)
             Text(status.title).font(.system(size: 13, weight: .semibold))
         }
-        .foregroundStyle(status.accent)
+        .foregroundStyle(status.accent(on: face))
         .padding(.leading, 7)
         .padding(.trailing, 10)
         .frame(height: LBCard.topRow)
-        .background(status.chip, in: Capsule())
+        .background(face == .dark && status != .epic ? Color.white.opacity(0.1) : status.chip, in: Capsule())
         .accessibilityIdentifier("card-status")
     }
 }
@@ -365,13 +385,13 @@ private struct StatusChip: View {
 /// The hairline along the top of a new card that fills as its countdown runs.
 private struct CardCountdown: View {
     let progress: CGFloat
-    let status: CardStatus
+    let ink: CardInk
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(status.hairline)
-                Capsule().fill(status.ink.opacity(0.75)).frame(width: proxy.size.width * progress)
+                Capsule().fill(ink.hairline)
+                Capsule().fill(ink.face == .dark ? LBColor.primary : ink.ink.opacity(0.75)).frame(width: proxy.size.width * progress)
             }
         }
         .frame(height: LBCard.countdownHeight)
@@ -387,14 +407,19 @@ private struct CardFrame: View {
     let status: CardStatus
     let size: LBCard.Size
     let tilt: CGPoint
+    var face: CardFace = .paper
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size.corner, style: .continuous)
         switch status {
         case .common:
-            shape.strokeBorder(LBColor.paperInk, lineWidth: size.frame)
+            if face == .dark {
+                shape.strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+            } else {
+                shape.strokeBorder(LBColor.paperInk, lineWidth: size.frame)
+            }
         case .rare:
-            shape.strokeBorder(LBColor.accent, lineWidth: size.frame)
+            shape.strokeBorder(face == .dark ? .white.opacity(0.32) : LBColor.accent, lineWidth: face == .dark ? 1 : size.frame)
         case .epic:
             shape.strokeBorder(AngularGradient(colors: LBColor.epicFrame, center: .center,
                                                angle: .degrees(210 + tilt.x * LBCard.sway * 0.5 * 5 - 90)),
@@ -424,13 +449,56 @@ extension LBIcon {
     }
 }
 
+/// A card's inks, from its status and the paper it is printed on: its text, its labels' second
+/// gray, its hairlines and the hear button's fill. Legendary's black card and the feed's dark card
+/// share the light inks.
+struct CardInk {
+    let status: CardStatus
+    let face: CardFace
+
+    private var light: Bool { status == .legendary || face == .dark }
+    var ink: Color { light ? .white : LBColor.paperInk }
+    var muted: Color {
+        status == .legendary ? LBColor.legendaryMuted : face == .dark ? .white.opacity(0.55) : LBColor.cardMuted
+    }
+    var hairline: Color { light ? Color.white.opacity(face == .dark ? 0.1 : 0.22) : LBColor.paperInk.opacity(0.1) }
+    var fill: Color { light ? Color.white.opacity(face == .dark ? 0.1 : 0.14) : LBColor.paperInk.opacity(0.06) }
+}
+
+extension EnvironmentValues {
+    /// The paper word cards are printed on: the feed sets `.dark`, everywhere else stays `.paper`.
+    @Entry var cardFace: CardFace = .paper
+}
+
+extension View {
+    /// The word's spill on the dark card: the bottom of the glyphs stretched down in soft red and
+    /// blue streaks (`Spill.metal`). The paper card keeps its plain word.
+    @ViewBuilder func wordSpill(_ on: Bool) -> some View {
+        if on { spill(length: LBCard.spill) } else { self }
+    }
+}
+
+/// The paper's shader finish, on paper cards only: the dark card has no paper grain.
+private struct PaperFinish: ViewModifier {
+    let status: CardStatus
+    let tilt: CGPoint
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on || status != .common { content.cardFinish(status, tilt: tilt) } else { content }
+    }
+}
+
 extension CardStatus {
-    /// The card's text colour, and its labels' second gray.
-    var ink: Color { self == .legendary ? .white : LBColor.paperInk }
-    var muted: Color { self == .legendary ? LBColor.legendaryMuted : LBColor.cardMuted }
-    var hairline: Color { self == .legendary ? Color.white.opacity(0.22) : LBColor.paperInk.opacity(0.1) }
-    /// The hear button's fill.
-    var fill: Color { self == .legendary ? Color.white.opacity(0.14) : LBColor.paperInk.opacity(0.06) }
+    /// The status chip's colour on either paper.
+    func accent(on face: CardFace) -> Color { face == .dark && self == .common ? .white : accent }
+
+    /// A Common drawing on the dark card: light ink with its narrow streak of shine.
+    static let lightInk: [Gradient.Stop] = [
+        .init(color: Color(white: 0.78), location: 0), .init(color: Color(white: 0.9), location: 0.435),
+        .init(color: .white, location: 0.47), .init(color: Color(white: 0.9), location: 0.505),
+        .init(color: Color(white: 0.74), location: 1),
+    ]
 
     /// The status chip's colour and fill.
     var accent: Color {

@@ -202,6 +202,30 @@ final class FeedViewModel {
         activeID = pages[index + 1].id
     }
 
+    /// A card pulled down brings back the clip before it, while there is one this round.
+    func retreat() {
+        guard let index = activeIndex, index > 0, pages[index - 1].clip != nil, !locksScroll else { return }
+        activeID = pages[index - 1].id
+    }
+
+    /// Clips still to come in this round after the one in front, for the hand and the
+    /// cards stacked behind the clip.
+    var clipsLeft: Int {
+        guard let index = activeIndex else { return 0 }
+        return pages[(index + 1)...].prefix { $0.clip != nil }.count
+    }
+
+    /// The round's new word, the one your card in hand belongs to.
+    var handWord: String? { round?.plan.newWords.first }
+
+    /// Your card in hand opens the dictionary on its word, as the opening clip said it.
+    func openHandWord() {
+        guard let word = handWord, let clip = round?.plan.opening, let index = clip.tokenIndex(of: word),
+              let page = activePage else { return }
+        Haptics.tap()
+        dictionary = DictionarySelection(pageID: page.id, clip: clip, tokenIndex: index)
+    }
+
     private func activate(_ id: String?) {
         if didApplyLaunchOptions { holdingFrame = false }
         guard let id, let index = pages.firstIndex(where: { $0.id == id }) else { return }
@@ -224,6 +248,8 @@ final class FeedViewModel {
             }
         }
         start(page, player)
+        // The next clip loads behind the deck, so the cut to it is quick.
+        if index + 1 < pages.count, pages[index + 1].clip != nil { _ = self.player(for: pages[index + 1]) }
     }
 
     /// Plays the page's clip: a test plays its clip once and holds the last frame; a card holds
@@ -251,7 +277,7 @@ final class FeedViewModel {
         player.restart(slow: app.slowByDefault, repeats: !app.handsFree)
         guard app.handsFree, !app.heardHandsFree else { return }
         app.markHeardHandsFree()
-        notice = Notice(title: "Hands-free is on", detail: "Each bang plays twice, then the next one comes. Double-tap the screen or use More to turn it off.", seconds: 5)
+        notice = Notice(title: "Hands-free is on", detail: "Each clip plays twice. Turn it off in More.", seconds: 4)
     }
 
     /// Logs the page in front as viewed, once per visit and only while the feed shows: that is
@@ -265,7 +291,7 @@ final class FeedViewModel {
     private func syncPlayback() {
         guard !holdingFrame, let activeID, let player = players[activeID], card == nil else { return }
         if isVisible, dictionary == nil {
-            if !player.isWaiting { player.play() }
+            if !player.isWaiting && !player.userPaused { player.play() }
         } else {
             player.pause()
         }
@@ -276,7 +302,10 @@ final class FeedViewModel {
     /// A clip played to its end. On the tests page the question comes up; with hands-free on, a
     /// clip page moves the feed on.
     private func clipFinished(_ pageID: String) {
-        if pageID == activeID, activePage?.kind == .tests { return ask() }
+        if pageID == activeID, activePage?.kind == .tests {
+            CardHapticTrace.shared.mark("checkClipEnded")
+            return ask()
+        }
         guard pageID == activeID, activePage?.clip != nil, app.handsFree, dictionary == nil else { return }
         advance()
     }
@@ -481,14 +510,12 @@ final class FeedViewModel {
         if let activeID, activePage?.clip != nil { players[activeID]?.repeats = !on }
     }
 
-    /// A double tap on a bang turns hands-free over and says which way it went.
-    func toggleHandsFree() {
-        let on = !app.handsFree
-        setHandsFree(on)
-        app.markHeardHandsFree()
-        notice = Notice(title: on ? "Hands-free on" : "Hands-free off",
-                        detail: on ? "Each bang plays twice, then the next one comes." : "Bangs repeat until you swipe.",
-                        seconds: 3)
+    /// A double tap on a bang makes it a Banger. It never turns one off; the Banger icon does that.
+    func bang(_ clip: Clip) {
+        guard !app.isBanger(clip.id) else { return }
+        Haptics.tap()
+        app.toggleBanger(clip.id)
+        notice = Notice(title: "Banger!", seconds: 2.2)
     }
 
     func logShare(_ clip: Clip) { app.events.log(.share(clip: clip.id)) }
@@ -512,7 +539,8 @@ final class FeedViewModel {
         self.round = round
         switch jump {
         case "landscape":
-            if let clip = app.library.clipOrder(for: app.topics).first(where: \.isLandscape) {
+            let requested = app.options.clipID.flatMap { app.library.clip($0) }
+            if let clip = requested ?? app.library.clipOrder(for: app.topics).first(where: \.isLandscape) {
                 pages.insert(Page(id: "0-\(clip.id)", kind: .clip(clip)), at: 0)
             }
         case "tests", "end", "legendary":

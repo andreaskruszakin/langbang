@@ -7,16 +7,15 @@ up from Common to Rare, Epic and Legendary as you get its word right.
 
 <table>
   <tr>
-    <td><img src="Docs/langbang/exercise-v1/stills/after-hear-first-card.jpg" width="160" alt="A new word arrives as a card over a blur of its clip"></td>
-    <td><img src="Docs/langbang/exercise-v1/stills/after-flow-4-level-and-counter.jpg" width="160" alt="A clip with its sentence, a reading above each word and its meaning under it"></td>
-    <td><img src="Docs/langbang/exercise-v1/stills/after-flow-3-check-asking.jpg" width="160" alt="A check: the clip has played and four meanings come up"></td>
-    <td><img src="Docs/langbang/exercise-v1/stills/after-cards-2-right-answer.jpg" width="160" alt="A right answer: the word's card moves up to Rare"></td>
-    <td><img src="Docs/langbang/exercise-v1/stills/after-cards-3-round-end-legendary.jpg" width="160" alt="A card that reached Legendary, in gold"></td>
-    <td><img src="Docs/langbang/exercise-v1/stills/after-cards-4-your-words.jpg" width="160" alt="Your words: the collection of cards"></td>
+    <td><img src="Docs/langbang/feed-v2/refinement/card.jpg" width="160" alt="The illustrated card for 美味しい"></td>
+    <td><img src="Docs/langbang/feed-v2/refinement/clip-lit.jpg" width="160" alt="The word turns white as the speaker says it"></td>
+    <td><img src="Docs/langbang/feed-v2/refinement/check.jpg" width="160" alt="Four possible meanings under the paused clip"></td>
+    <td><img src="Docs/langbang/feed-v2/refinement/end.jpg" width="160" alt="A round score and five illustrated cards"></td>
+    <td><img src="Docs/langbang/feed-v2/refinement/words.jpg" width="160" alt="Your words and the cards still to collect"></td>
   </tr>
 </table>
 
-Two recordings from the simulator, both without sound:
+Two silent simulator recordings of the earlier design
 
 - `exports/langbang-full-run-210s.mp4`: the whole app in one take. Onboarding from its first
   screen, the round it leads into, Your words, then a call with Bang.
@@ -43,19 +42,28 @@ brand agency's system doesn't exist yet.
    "Soon"), how much you know, a six-word check that places you, why you are learning, what you
    like watching and a daily goal. Every tap answers back, and the plan is read back at the end.
 2. **A round.** One new word, eleven clips, five checks. In the app a clip is called a bang, as the
-   brand brief names it, and the bangs play hands-free: each plays once and the next comes by
-   itself, so you can watch without touching the phone. More on a bang turns that off, and then a
-   bang repeats until you swipe.
+   brand brief names it, and the bangs play hands-free: each plays twice and the next comes by
+   itself, so you can watch without touching the phone. The round is a deck: the bang in front is a
+   card, swipe it up and it flies off and the next comes forward. More, in the tools under the
+   dots, turns hands-free off, and then a bang repeats until you throw it. A double tap on a bang
+   makes it a Banger. The small Bang button also turns it off. Watch, Words and Talk share a
+   bottom bar that steps aside for the opening card, checks and score. If you pause a clip
+   and visit Words, it stays paused when you return.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
      was said in its clip, then its meaning. A line along the card's top counts five seconds, and
-     then the card flies into the words counter and its clip plays.
+     then the card flies into the words counter and its clip plays. In the feed the card is the
+     dark one, its drawing stamped in light ink.
    - **The clips.** The first clip has the one new word in it. The ten after it are made of words
      you already know, and they keep saying the new one: in round 1, 美味しい is in all ten.
-     Subtitles light each word as it is said, with the reading above it and its meaning under it,
-     and the English sentence below.
-   - **The checks.** Five clips you have just watched come back. Each plays once with nothing over
-     it, and when it ends four meanings come up. A right answer moves the word's card up one
-     status and gives 20 EXP.
+     Subtitles are chips: the word being said turns white, with the reading above it and its
+     meaning under it, and the English sentence below. Each time the new word is said a red dot
+     flies from it into your card in hand, under the clip, and fills one of its ten pips.
+     The card also tells you how many clips are left. Swipe too soon and the clip comes
+     back once if there's still room before the checks.
+   - **The checks.** Five clips you have watched come back, one at a time. Japanese subtitles
+     follow the speaker. When the clip ends, the tested word stays lit and four meanings appear
+     under the picture. You can play the clip again. A right answer earns 20 EXP and moves the
+     card up one status until it reaches Legendary.
    - **The round end.** The score, and the round's cards dealt into a hand. A card that reached
      Legendary this round comes forward and turns to gold.
 3. **The dictionary.** Tap any word in a subtitle and the clip pauses under a sheet with every line
@@ -68,8 +76,8 @@ brand agency's system doesn't exist yet.
    face-down backs. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
 5. **Level and progress.** A level with EXP (10 for a clip, 20 for a right answer, 50 for a round),
-   "Unique words seen" under it, days in a row, a calendar of every day you watched, and a shelf
-   of stickers for milestones.
+   a count of unique words at the end of the bar, days in a row, a calendar of every day you
+   watched, and a shelf of stickers for milestones.
 6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
    words. You answer out loud.
 
@@ -92,16 +100,16 @@ Portrait and landscape clips both play: 45 of the 77 clips are landscape.
   and no key.
 - **Talk.** A live ElevenLabs conversational agent over a WebSocket. It needs a network connection
   and a microphone, and nothing is kept in the app.
-- **Storage.** Everything stays on the phone. No account and no backend.
+- **Storage.** Study progress, Bangers and reports stay on the phone. Likes and reports have
+  no effect on what other people see.
 
 ## What is cut or rough in this build
 
 - 88 of the 224 words have no pitch accent in Kanjium, so their dictionary entry has no pitch row.
 - A learner placed at the top level gets a first round whose new word no later clip says. The
   first three rounds are tuned for the two lower placements.
-- While a check's clip plays, the lower half of the screen is plain black until the answers come up.
+- The content check flags 28 missing recordings. The system voice reads those lines.
 - From round 2 on, the ten clips after a card can include one you have already watched.
-- On an iPhone 17e, a landscape clip's bottom edge touches the top button of the side rail.
 - Haptics and the card's tilt have not been felt on a phone. On the simulator the cards sway on a
   slow loop, since it has no motion sensor.
 - No VoiceOver pass on the new card moments.
@@ -140,6 +148,8 @@ Launch arguments are listed at the top of `LangBang/App/LaunchOptions.swift`. Us
 - `-topics food` skips onboarding with that topic.
 - `-jump clip`, `tests`, `end` or `legendary` starts the feed at that point of a round. `legendary`
   ends a round with a card going gold.
+- `-jump landscape -clipID real-15 -freezeAt 2.05` shows a long English translation under a wide clip.
+- `-manual` starts with hands-free off.
 - `-seedWords` fills Your words, and `-words` opens on it.
 - `-dictionary` opens the dictionary on the first clip's first word. `-dictionaryAt real-12:4` opens
   it on that clip's fifth token, and `-dictionaryTab kanji` on that tab.

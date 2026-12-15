@@ -113,7 +113,7 @@ private struct WordSpill: ViewModifier, Animatable {
                         .float(style.tint),
                         .color(style.red),
                         .color(style.blue)),
-                    maxSampleOffset: CGSize(width: 6, height: length + 4))
+                    maxSampleOffset: CGSize(width: 11, height: length + (proxy.size.height - length) * (1 - style.row) + 4))
             }
             .padding(.bottom, -length)
     }

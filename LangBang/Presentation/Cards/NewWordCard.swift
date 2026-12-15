@@ -3,7 +3,7 @@ import SwiftUI
 /// The new-word moment over the opening clip (CARDS.md, "What moves", New word). The clip's paused
 /// frame blurs behind; the word's card is dealt in face down, lands and turns over. Face up, it
 /// speaks: the word as it was said in the clip, then its meaning. Then the five second countdown runs
-/// along its top. At zero, or on "Play the bang", the card flies into the words counter, the counter
+/// along its top. At zero, or on "Play the clip", the card flies into the words counter, the counter
 /// counts it, the blur clears and the clip plays. A finger on the card holds the countdown; a tap
 /// turns it over; the hear button says both again and starts the countdown over.
 struct NewWordCard: View {
@@ -27,6 +27,7 @@ struct NewWordCard: View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
                 ClipBlurBackdrop(url: app.library.videoURL(for: clip), seconds: (token?.start ?? 0) + 0.05)
+                    .overlay(Color.black.opacity(0.34))
                     .opacity(taken ? 0 : 1)
                     .animation(LBMotion.backdrop, value: taken)
                 if let content = app.card(for: wordID, token: token) {
@@ -36,8 +37,8 @@ struct NewWordCard: View {
                             .onChanged { _ in held = true }
                             .onEnded { _ in held = false })
                         .padding(.top, LBCard.newWordTop)
-                    Button("Play the bang", action: take)
-                        .buttonStyle(CardButtonStyle())
+                    Button("Play the clip", action: take)
+                        .buttonStyle(PrimaryPillStyle())
                         .padding(.horizontal, 24)
                         .padding(.bottom, 8)
                         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -57,11 +58,11 @@ struct NewWordCard: View {
         .accessibilityIdentifier("new-word-card")
     }
 
-    /// The words counter's centre, from the card's resting centre: the "Unique words seen" pill under
-    /// the level pill in the top bar.
+    /// The words counter's centre, from the card's resting centre: "128 words seen" at the end of the
+    /// top bar's row.
     private func counter(in size: CGSize) -> CGSize {
-        CGSize(width: size.width / 2 - DSSpacing.screenPadding - 78,
-               height: LBLayout.feedTopBar - 15 - LBCard.newWordTop - LBCard.Size.large.height / 2)
+        CGSize(width: size.width / 2 - 22 - 45,
+               height: LBLayout.feedTopBar / 2 - LBCard.newWordTop - LBCard.Size.large.height / 2)
     }
 
     private func arrived() {

@@ -1,5 +1,6 @@
 import AVFoundation
 import Observation
+import UIKit
 
 /// Plays one clip: over and over until the learner swipes on, or `plays` times with hands-free on,
 /// then tells the feed. Publishes the playhead so subtitles can light the spoken word, remembers how far the
@@ -34,6 +35,9 @@ final class ClipPlayer {
     @ObservationIgnored private var marked = false
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
+    /// Grabs the frame on screen for the glass smear on the cut: a shader can't read the player.
+    @ObservationIgnored private let grab = FrameGrab()
+    @ObservationIgnored private var cutStill: UIImage?
 
     init(url: URL, muted: Bool) {
         let item = AVPlayerItem(url: url)
@@ -41,6 +45,7 @@ final class ClipPlayer {
         player = AVPlayer(playerItem: item)
         player.actionAtItemEnd = .pause
         player.isMuted = muted
+        grab.attach(to: item)
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
                 guard let self, !self.isScrubbing else { return }
@@ -63,6 +68,15 @@ final class ClipPlayer {
             if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
             player.pause()
         }
+    }
+
+    /// The frame a cut smears: grabbed once when the cut starts (`cutting` turns true) and kept for
+    /// the whole cut, so the glass bends one still rather than a new grab every frame. Nil when no
+    /// frame has decoded yet; the card then moves without the smear.
+    func stillForCut(_ cutting: Bool) -> UIImage? {
+        guard cutting else { cutStill = nil; return nil }
+        if cutStill == nil { cutStill = grab.still(of: player) }
+        return cutStill
     }
 
     func play() {

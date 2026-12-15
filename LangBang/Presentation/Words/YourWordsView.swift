@@ -10,7 +10,7 @@ struct YourWordsView: View {
     @Bindable var app: AppModel
     @Environment(\.cardsStill) private var still
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var path: [Destination] = LaunchOptions.current.startPath
+    @Binding var path: [Destination]
     @State private var filter: Filter = .all
     @State private var opened: CollectedWord?
     @State private var dealt = false
@@ -83,8 +83,6 @@ struct YourWordsView: View {
                 }
             }
         }
-        // The bar sits over paper here, so it takes the light look.
-        .toolbarColorScheme(.light, for: .tabBar)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("your-words")
         .onAppear { withAnimation { dealt = true } }
@@ -263,12 +261,5 @@ private struct HeaderButton<Content: View>: View {
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
-    }
-}
-
-private extension LaunchOptions {
-    /// `-settings` opens Your words with Settings already pushed.
-    var startPath: [YourWordsView.Destination] {
-        openSettings ? [.settings] : []
     }
 }

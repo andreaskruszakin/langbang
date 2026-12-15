@@ -15,6 +15,8 @@ import Foundation
 ///   -dictionaryTab kanji   open the dictionary on this tab: meaning, japanese, kanji or grammar
 ///   -seed 7                fix the order of test answers
 ///   -freezeAt 2.2          pause the first clip at this second (deterministic stills)
+///   -clipID real-15        choose the clip for -jump landscape
+///   -manual                start with hands-free off, so a gesture stays on the same clip
 ///   -muted                 no sound
 ///   -onboardingStep 2      open onboarding on this step: 0 hello, 1 language, 2 level, 3 check,
 ///                          4 why, 5 good news, 6 how it works, 7 topics, 8 daily, 9 building,
@@ -48,6 +50,8 @@ struct LaunchOptions {
     let openMore: Bool
     let seed: UInt64?
     let freezeAt: Double?
+    let clipID: String?
+    let manual: Bool
     let muted: Bool
     let onboardingStep: Int?
     let seedDays: Int?
@@ -85,6 +89,8 @@ struct LaunchOptions {
         openMore = arguments.contains("-more")
         seed = value("-seed").flatMap(UInt64.init)
         freezeAt = value("-freezeAt").flatMap(Double.init)
+        clipID = value("-clipID")
+        manual = arguments.contains("-manual")
         muted = arguments.contains("-muted")
         onboardingStep = value("-onboardingStep").flatMap(Int.init)
         seedDays = value("-seedDays").flatMap(Int.init)

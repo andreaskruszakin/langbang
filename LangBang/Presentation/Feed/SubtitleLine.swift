@@ -1,23 +1,27 @@
 import SwiftUI
 
-/// The line being said, centred, one column per word: reading in romaji, the word, its level mark
-/// and its meaning, with the whole line in English under the columns. Words light as they are said
-/// and upcoming words stay dim, so brightness only ever shows time. The mark under a word is the
-/// only colour: a red bar for the round's new word, four pips for a word being learned, nothing for
-/// a known word. A long press shows every row while the subtitles are set to fewer. During a check
-/// no English shows at all, not even on a long press, since the meaning is the answer.
+/// The line being said, centred, one chip per word on dark glass: reading in romaji, the word and
+/// its meaning, with the whole line in English under the chips. The word being said turns into a
+/// white chip. A small dot marks the new word between mentions. Each time it is said `onSaid`
+/// gets its frame so a dot can fly from it into your card. A long press shows every row while the
+/// subtitles are set to fewer. During a check no English shows at all, not even on a long press,
+/// since the meaning is the answer.
 struct SubtitleLine: View {
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let clip: Clip
     let time: Double
-    /// During a test: the tested word is lit and the rest dimmed, whatever the time.
-    var focus: Int?
+    /// Follow the speaker until the question arrives. Only then hold on the tested word.
+    var testedWord: Int?
+    private var focus: Int? { model.round?.asking == true ? testedWord : nil }
+    /// The new word started being said, at this frame in `DotFlights.space`.
+    var onSaid: ((CGRect) -> Void)?
     @State private var peeking = false
 
     var body: some View {
         let line = currentLine
         let range = line.from..<max(line.from, min(line.to, clip.tokens.count))
+        let dense = range.count > 8
         VStack(spacing: 10) {
             switch mode {
             case .off:
@@ -26,24 +30,26 @@ struct SubtitleLine: View {
                     .foregroundStyle(LBColor.text)
                     .padding(.horizontal, 14)
                     .frame(height: 40)
-                    .background(LBColor.pill, in: Capsule())
+                    .studyControl(Capsule())
             case .all, .japanese:
-                FlowLayout(spacing: 5, lineSpacing: 8) {
+                FlowLayout(spacing: dense ? 4 : 6, lineSpacing: dense ? 4 : 6) {
                     ForEach(range, id: \.self) { index in
                         let token = clip.tokens[index]
                         WordColumn(token: token, mark: model.mark(for: token), timing: timing(of: index),
-                                   rows: mode == .all, gloss: mode == .all && focus == nil ? model.gloss(for: token) : nil) {
+                                   rows: mode == .all, gloss: mode == .all && testedWord == nil ? model.gloss(for: token) : nil,
+                                   showGloss: testedWord == nil, dense: dense, onSaid: testedWord == nil ? onSaid : nil) {
                             model.openDictionary(tokenIndex: index, in: page)
                         }
                     }
                 }
                 .frame(maxWidth: .infinity)
-                if mode == .all, focus == nil {
+                if mode == .all, testedWord == nil {
                     Text(line.english)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(LBColor.text)
                         .multilineTextAlignment(.center)
                         .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                         .transition(.opacity)
                         .accessibilityIdentifier("english-line")
@@ -72,12 +78,12 @@ struct SubtitleLine: View {
     private func timing(of index: Int) -> WordColumn.Timing {
         if let focus { return index == focus ? .speaking : .off }
         let token = clip.tokens[index]
-        if time >= token.start && time < token.end { return .speaking }
+        if token.isSpoken(at: time) { return .speaking }
         return time >= token.end ? .spoken : .upcoming
     }
 }
 
-/// One word of the subtitle line, as a column of four rows.
+/// One word of the subtitle line, as a chip: romaji over the word, its meaning under it.
 private struct WordColumn: View {
     enum Timing { case upcoming, speaking, spoken, off }
 
@@ -87,42 +93,60 @@ private struct WordColumn: View {
     /// Reading and meaning rows on, as in "All rows".
     let rows: Bool
     let gloss: String?
+    let showGloss: Bool
+    let dense: Bool
+    var onSaid: ((CGRect) -> Void)?
     let onTap: () -> Void
+    @State private var frame: CGRect = .zero
+
+    private var lit: Bool { timing == .speaking }
+    private var isNew: Bool { mark == .newWord }
 
     var body: some View {
+        let chip = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let column = VStack(spacing: 0) {
             if rows {
                 Text(token.romaji ?? " ")
                     .font(.system(size: 12, weight: .medium))
-                    .opacity((token.romaji == nil ? 0 : 0.82) * dim(0.5))
+                    .opacity((token.romaji == nil ? 0 : 0.82) * dim(0.88))
                     .lineLimit(1)
                     .fixedSize()
             }
             Text(token.plain)
-                .font(LBFont.japanese(30, weight: .bold))
-                .opacity(dim(0.58))
+                .font(LBFont.japanese(dense ? 20 : 24, weight: .bold))
+                .opacity(dim(0.86))
                 .fixedSize()
-                .scaleEffect(timing == .speaking && rows ? 1.07 : 1, anchor: .bottom)
-            WordMark(mark: mark)
-                .padding(.top, 3)
-                .opacity(timing == .off ? 0.32 : 1)
-            if rows {
+            if rows && showGloss {
                 Text(gloss ?? " ")
                     .font(.system(size: 12, weight: .medium))
-                    .opacity((gloss == nil ? 0 : 0.88) * dim(0.5))
+                    .opacity(0.88 * dim(0.88))
                     .lineLimit(1)
                     .fixedSize()
-                    .padding(.top, 4)
+                    .padding(.top, 1)
             }
         }
-        .foregroundStyle(LBColor.text)
-        .animation(LBMotion.press, value: timing)
+        .foregroundStyle(lit ? LBColor.onPrimary : LBColor.text)
+        .padding(.horizontal, dense ? 6 : 9)
+        .padding(.vertical, 4)
+        .frame(minWidth: token.word == nil ? 0 : 44, minHeight: 44)
+        .background(lit ? LBColor.primary : LBColor.chip, in: chip)
+        .overlay(alignment: .topTrailing) {
+            if isNew && !lit && timing != .off {
+                Circle().fill(LBColor.accentText).frame(width: 5, height: 5).padding(5)
+            }
+        }
+        // Cross-fading both inks through gray briefly hides the spoken word.
+        .animation(nil, value: timing)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(DotFlights.space)) } action: { frame = $0 }
+        .onChange(of: lit) { _, now in
+            if now, isNew { onSaid?(frame) }
+        }
 
         if let word = token.word {
             Button(action: onTap) { column }
                 .buttonStyle(.plain)
                 .accessibilityLabel([token.plain, gloss].compactMap { $0 }.joined(separator: ", "))
-                .accessibilityHint(mark == .newWord ? "New word" : "")
+                .accessibilityHint(isNew ? "New word" : "")
                 .accessibilityIdentifier("token-\(word)")
         } else {
             column.accessibilityHidden(true)
@@ -134,27 +158,7 @@ private struct WordColumn: View {
         switch timing {
         case .speaking, .spoken: 1
         case .upcoming: upcoming
-        case .off: 0.32
-        }
-    }
-}
-
-/// The mark under a word: the red bar for the round's new word, four pips for a word being
-/// learned with one filled per level, and an empty row for a known word so the columns line up.
-struct WordMark: View {
-    let mark: TokenMark
-    var onPaper = false
-
-    var body: some View {
-        switch mark {
-        case .newWord:
-            Capsule().fill(LBColor.accent).frame(height: 4)
-                .accessibilityLabel("New word")
-        case .learning(let level):
-            Pips(level: level, onPaper: onPaper, width: 7, height: 3)
-                .frame(height: 4)
-        case .none:
-            Color.clear.frame(width: 1, height: 4)
+        case .off: 0.85
         }
     }
 }

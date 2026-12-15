@@ -27,6 +27,7 @@ struct RoundEndPage: View {
             LBColor.ink
             if let clip = round?.counted.last {
                 ClipBlurBackdrop(url: app.library.videoURL(for: clip), seconds: (clip.tokens.first?.start ?? 0) + 0.05)
+                    .overlay(Color.black.opacity(0.52))
             }
             VStack(spacing: 0) {
                 VStack(spacing: 4) {
@@ -34,7 +35,8 @@ struct RoundEndPage: View {
                         .font(.system(size: 15, weight: .semibold))
                         .opacity(0.8)
                     Text("\(right) of \(total) right")
-                        .font(.system(size: 52, weight: .heavy))
+                        .font(.system(size: 42, weight: .bold))
+                        .accessibilityLabel("\(right) of \(total) right")
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                         .accessibilityIdentifier("round-score")
@@ -59,7 +61,7 @@ struct RoundEndPage: View {
                             .clipShape(Capsule())
                     }
                     Button("Next word") { model.nextRound() }
-                        .buttonStyle(CardButtonStyle())
+                        .buttonStyle(PrimaryPillStyle())
                         .accessibilityIdentifier("next-word")
                 }
                 .padding(.horizontal, 24)
@@ -177,7 +179,7 @@ private struct LegendaryShowcase: View {
             }
             Spacer(minLength: 0)
             Button("Keep going", action: onClose)
-                .buttonStyle(CardButtonStyle())
+                .buttonStyle(PrimaryPillStyle())
                 .padding(.horizontal, 24)
                 .padding(.bottom, 40)
                 .opacity(closable ? 1 : 0)
@@ -233,7 +235,7 @@ private struct CountdownLine: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Rectangle().fill(Color.white.opacity(0.22))
-                Rectangle().fill(LBColor.accent).frame(width: proxy.size.width * progress)
+                Rectangle().fill(.white).frame(width: proxy.size.width * progress)
             }
         }
         .frame(height: 3)

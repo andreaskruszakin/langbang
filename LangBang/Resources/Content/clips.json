@@ -1465,7 +1465,7 @@
     {
      "text": "{本当|ほんとう}に",
      "start": 1.34,
-     "end": 2.22,
+     "end": 1.62,
      "word": "hontouni",
      "role": "other",
      "romaji": "hontō ni",
@@ -1473,8 +1473,8 @@
     },
     {
      "text": "これ",
-     "start": 2.22,
-     "end": 2.22,
+     "start": 1.76,
+     "end": 2.12,
      "word": "kore",
      "role": "topic",
      "romaji": "kore",
