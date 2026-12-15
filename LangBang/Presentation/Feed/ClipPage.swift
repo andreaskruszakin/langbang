@@ -18,8 +18,8 @@ struct ClipPage: View {
     var cover: CGFloat = 0
     /// The new word started being said, at this frame in `DotFlights.space`.
     var onSaid: ((CGRect) -> Void)?
-    /// Bang marks popping where a double tap landed.
-    @State private var pops: [BangPop] = []
+    @State private var tapPoint: CGPoint?
+    @State private var pop: BangPop?
     @Environment(\.cutProgress) private var cut
     private var preview: DictionarySelection? { isActive ? model.preview : nil }
 
@@ -64,10 +64,20 @@ struct ClipPage: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                 }
 
-                ForEach(pops) { pop in
-                    BangPopView(still: reduceMotion) { pops.removeAll { $0.id == pop.id } }
+                if let pop {
+                    BangPopView(still: reduceMotion) {
+                        if self.pop?.id == pop.id { self.pop = nil }
+                    }
+                        .id(pop.id)
                         .position(pop.at)
                 }
+            }
+            .onChange(of: app.isBanger(clip.id)) { _, liked in
+                guard isActive else { return }
+                // A button like lands above the controls, clear of the subtitles.
+                let point = tapPoint ?? CGPoint(x: proxy.size.width * 0.5, y: proxy.size.height * 0.42)
+                pop = liked ? BangPop(at: point) : nil
+                tapPoint = nil
             }
         }
         // The paused frame, captions and controls share one Metal pass. Keep the live
@@ -188,8 +198,8 @@ struct ClipPage: View {
     }
 
     private func doubleTapped(at location: CGPoint) {
-        guard LBFeed.bangerPlacement == .doubleTap else { return }
-        pops.append(BangPop(at: location))
+        guard LBFeed.bangerPlacement == .doubleTap, !app.isBanger(clip.id) else { return }
+        tapPoint = location
         model.bang(clip)
     }
 }
@@ -210,28 +220,34 @@ private struct ClipScrim: View {
     }
 }
 
-/// One Bang mark popping where a double tap landed.
+/// One reaction per new like, whether it came from the button or the picture.
 private struct BangPop: Identifiable {
     let id = UUID()
     let at: CGPoint
 }
 
-/// The Bang mark, white with a faint red and blue split, popping up under the finger and fading.
+/// The glass catches the light as the mark lands, then clears as it fades.
 private struct BangPopView: View {
     let still: Bool
     let onDone: () -> Void
     @State private var phase = 0
 
     var body: some View {
-        BangMark(height: 54, color: .white)
-            .bangLight(height: 54, run: still ? 0 : phase == 1 ? 0.6 : 1)
+        BangMark(height: 62, color: .white)
+            .padding(7)
+            .keyframeAnimator(initialValue: CGFloat.zero, trigger: phase > 0) { mark, progress in
+                mark.refractedMark(phase: still ? 0.52 : progress)
+            } keyframes: { _ in
+                LinearKeyframe(1, duration: still ? 0 : 0.64)
+            }
             .scaleEffect(still ? 1 : [0.4, 1.15, 1, 0.9][phase])
             .rotationEffect(.degrees(still ? 0 : [-14, 6, 0, 0][phase]))
             .opacity([0, 1, 1, 0][phase])
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .task {
-                withAnimation(.spring(duration: 0.32, bounce: 0.5)) { phase = 1 }
+                CardHapticTrace.shared.mark("likePop")
+                withAnimation(still ? LBMotion.press : .spring(duration: 0.32, bounce: 0.5)) { phase = 1 }
                 try? await Task.sleep(for: .milliseconds(240))
                 withAnimation(.easeOut(duration: 0.2)) { phase = 2 }
                 try? await Task.sleep(for: .milliseconds(420))

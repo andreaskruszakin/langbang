@@ -62,6 +62,10 @@ final class FeedViewModel {
     var activeID: String?
     private(set) var round: Round?
     var subtitleMode: SubtitleMode = .japanese
+    /// The tools hold the current frame without changing the learner's own pause.
+    var toolsOpen = false {
+        didSet { if oldValue != toolsOpen { syncPlayback() } }
+    }
     // Both lookup depths hold the player. Going deeper never releases the pause.
     private enum Lookup {
         case preview(DictionarySelection)
@@ -168,7 +172,7 @@ final class FeedViewModel {
 
     /// Cards, tests and the round end hold the feed still until they are done.
     var locksScroll: Bool {
-        lookup != nil || leavingID != nil || card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
+        toolsOpen || lookup != nil || leavingID != nil || card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
     }
 
     /// Starts the feed over for the current topics. The first time, nothing is on screen yet to
@@ -179,6 +183,7 @@ final class FeedViewModel {
         players.values.forEach { $0.pause() }
         players = [:]
         pages = []
+        toolsOpen = false
         lookup = nil
         round = nil
         startRound()
@@ -317,7 +322,7 @@ final class FeedViewModel {
             pendingStart = page.id
             return
         }
-        guard lookup == nil else { return }
+        guard lookup == nil, !toolsOpen else { return }
         if let word = card, let clip = page.clip {
             showCard(word, in: clip, player)
             return
@@ -335,7 +340,7 @@ final class FeedViewModel {
         player.restart(slow: app.slowByDefault, repeats: !app.handsFree)
         guard app.handsFree, !app.heardHandsFree else { return }
         app.markHeardHandsFree()
-        notice = Notice(title: "Hands-free is on", detail: "Each clip plays twice. Turn it off in More.", seconds: 4)
+        notice = Notice(title: "Hands-free is on", detail: "Each clip plays twice. Tap the dots to turn it off.", seconds: 4)
     }
 
     /// Logs the page in front as viewed, once per visit and only while the feed shows: that is
@@ -348,7 +353,7 @@ final class FeedViewModel {
 
     private func syncPlayback() {
         guard !holdingFrame, leavingID == nil, let activeID, let player = players[activeID], card == nil else { return }
-        if isVisible, lookup == nil, !holdingDeck {
+        if isVisible, app.tab == .watch, lookup == nil, !holdingDeck, !toolsOpen {
             if !player.isPlaying && !player.isWaiting && !player.userPaused { player.play() }
         } else {
             player.pause()
@@ -538,31 +543,20 @@ final class FeedViewModel {
         lookup = nil
     }
 
-    // MARK: More
+    // MARK: Clip tools
 
     func replay(_ page: Page) {
         guard let clip = page.clip else { return }
         app.events.log(.replay(clip: clip.id))
-        players[page.id]?.restart(repeats: !app.handsFree)
+        guard let player = players[page.id] else { return }
+        player.restart(slow: player.isSlow, repeats: !app.handsFree)
     }
 
-    /// Slower starts the sentence over at 0.75; pressed again, it plays on at full speed from
-    /// where it is.
+    /// Only Replay rewinds the sentence. Changing speed keeps the playhead and any pause.
     func slow(_ page: Page) {
         guard let clip = page.clip, let player = players[page.id] else { return }
-        if player.isSlow {
-            player.setSlow(false)
-        } else {
-            app.events.log(.slow(clip: clip.id))
-            player.restart(slow: true, repeats: !app.handsFree)
-        }
-    }
-
-    /// The rail's subtitles button: all rows, Japanese only, off, and round again.
-    func cycleSubtitles() {
-        let modes = SubtitleMode.allCases
-        let index = modes.firstIndex(of: subtitleMode) ?? 0
-        setSubtitles(modes[(index + 1) % modes.count])
+        if !player.isSlow { app.events.log(.slow(clip: clip.id)) }
+        player.setSlow(!player.isSlow)
     }
 
     func setSubtitles(_ mode: SubtitleMode) {
@@ -573,7 +567,6 @@ final class FeedViewModel {
     func setHandsFree(_ on: Bool) {
         app.setHandsFree(on)
         app.events.log(.handsFree(on))
-        // The clip on screen follows the switch from its next end.
         if let activeID, activePage?.clip != nil { players[activeID]?.repeats = !on }
     }
 

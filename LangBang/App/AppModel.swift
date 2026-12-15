@@ -57,7 +57,7 @@ final class AppModel {
     @ObservationIgnored weak var feed: FeedViewModel?
     /// True while something else has the feed: a card, a check or the round end, or the learner is
     /// on another tab. The day banner and stickers wait for it to clear.
-    var stageTaken: Bool { tab != .watch || (feed?.hidesTabBar ?? false) }
+    var stageTaken: Bool { tab != .watch || feed?.hidesTabBar == true || feed?.toolsOpen == true }
     /// True while the day banner is on screen. EXP waits for it, because it covers the top bar.
     var bannerUp = false
     /// True while the day banner waits for the stage. Stickers wait for this too, so the banner
@@ -323,7 +323,7 @@ final class AppModel {
         }
     }
 
-    /// Report from the More sheet writes one line to the local event log and nothing else.
+    /// Reporting a clip writes one line to the local event log and nothing else.
     func report(_ clipID: String, reason: String) {
         events.log(.report(clip: clipID, reason: reason))
     }

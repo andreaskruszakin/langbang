@@ -9,11 +9,8 @@ struct FeedView: View {
     @Environment(AppModel.self) private var app
     @Bindable var model: FeedViewModel
     let onWords: () -> Void
-    @State private var showTopics = false
     @State private var showProgress = false
-    @State private var more: Clip?
     @State private var openedMore = false
-    @State private var showTools = false
     @State private var showRound = false
     @State private var flights = DotFlights()
     @State private var deckTarget: CGPoint?
@@ -43,12 +40,13 @@ struct FeedView: View {
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: LBFeed.corner, topTrailingRadius: LBFeed.corner))
                 .padding(.horizontal, LBFeed.inset)
                 .padding(.top, LBFeed.deckTop)
+                .accessibilityHidden(model.toolsOpen)
 
             if let clip = model.activePage?.clip {
-                HandRow(model: model, flights: flights, clip: clip, showTools: $showTools, showRound: $showRound)
+                HandRow(model: model, flights: flights, clip: clip, showRound: $showRound)
                     .padding(.bottom, model.card == nil ? 0 : LBFeed.barHeight)
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .disabled(model.card != nil || model.preview != nil)
+                    .disabled(model.card != nil || model.preview != nil || model.leavingID != nil)
                     .accessibilityHidden(model.card != nil || model.preview != nil)
                     .transition(.opacity)
             }
@@ -59,48 +57,41 @@ struct FeedView: View {
             }
 
             FeedTopBar(deckTarget: $deckTarget, onProgress: { showProgress = true }, onWords: onWords)
+                .accessibilityHidden(model.toolsOpen)
             NoticeView(model: model)
             CelebrationStamp()
-            if showTools, let clip = model.activePage?.clip, model.card == nil {
-                ToolsMenu(model: model, clip: clip, onTopics: { showTools = false; showTopics = true },
-                          onMore: { showTools = false; more = clip }, onClose: { showTools = false })
-            }
             if model.preview == nil { DotFlightLayer(flights: flights) }
+            if model.toolsOpen, let clip = model.activePage?.clip {
+                ClipTools(model: model, clip: clip)
+                    .transition(.opacity)
+            }
         }
         .coordinateSpace(name: DotFlights.space)
         .animation(LBMotion.press, value: model.card == nil)
         .onChange(of: model.activeID) { old, new in
-            showTools = false
             model.activeChanged(from: old, to: new)
+        }
+        .onChange(of: app.tab) { _, tab in
+            if tab != .watch { model.toolsOpen = false }
         }
         .onChange(of: model.round?.number) { _, _ in flights.reset() }
         .onChange(of: model.exampleCount) { previous, count in
             guard count > previous, let clip = model.round?.counted.last else { return }
             flights.launch(clipID: clip.id, index: count - 1, still: still)
         }
-        // Topics change here or in Settings; either way the feed starts over.
+        // Changing topics in Settings restarts the round.
         .onChange(of: app.topics) { _, topics in if !topics.isEmpty { model.restart() } }
         .sheet(item: $model.dictionary) { selection in
             DictionarySheet(selection: selection)
         }
-        .task(id: model.activePage?.id) {
-            guard app.options.openMore, !openedMore, let clip = model.activePage?.clip else { return }
+        .task(id: model.card) {
+            guard app.options.openMore, !openedMore, model.card == nil, model.activePage?.clip != nil else { return }
             openedMore = true
-            more = clip
-        }
-        .sheet(item: $more) { clip in
-            MoreSheet(model: model, clip: clip)
-        }
-        .sheet(isPresented: $showTopics) {
-            TopicPickerView { topics in
-                app.setTopics(topics)
-                showTopics = false
-            }
-            .presentationBackground(LBColor.ink)
+            model.toolsOpen = true
         }
         .sheet(isPresented: $showProgress) { ProgressSheet() }
         .sheet(isPresented: $showRound) { RoundSummary(model: model) }
-        .onChange(of: showTopics || showProgress || showRound || more != nil) { _, covered in
+        .onChange(of: showProgress || showRound) { _, covered in
             model.isVisible = !covered && app.tab == .watch
         }
         .task {
@@ -277,7 +268,6 @@ private struct HandRow: View {
     let model: FeedViewModel
     let flights: DotFlights
     let clip: Clip
-    @Binding var showTools: Bool
     @Binding var showRound: Bool
 
     private var remaining: String {
@@ -293,15 +283,20 @@ private struct HandRow: View {
             HandCard(content: model.handWord.flatMap { app.card(for: $0) }, remaining: remaining,
                      count: model.exampleCount, flights: flights) {
                 Haptics.tap()
+                model.toolsOpen = false
                 showRound = true
             }
-            Button { showTools.toggle() } label: {
+            Button {
+                Haptics.tap()
+                model.toolsOpen.toggle()
+            } label: {
                 LBIcon.more.image(20)
                     .frame(width: LBFeed.tools, height: LBFeed.tools)
-                    .studyControl(Circle(), selected: showTools)
+                    .studyControl(Circle(), selected: model.toolsOpen)
             }
             .buttonStyle(PressStyle(scale: 0.94))
             .accessibilityLabel("Clip tools")
+            .accessibilityAddTraits(model.toolsOpen ? .isSelected : [])
             .accessibilityIdentifier("clip-tools")
             banger
         }
@@ -314,8 +309,8 @@ private struct HandRow: View {
         let hot = app.isBanger(clip.id)
         let placement = LBFeed.bangerPlacement
         Button {
-            if !hot { Haptics.tap() }
-            withAnimation(LBMotion.press) { app.toggleBanger(clip.id) }
+            model.toolsOpen = false
+            if hot { app.toggleBanger(clip.id) } else { model.bang(clip) }
         } label: {
             let side = placement == .button ? LBFeed.banger : LBFeed.bangerIcon
             LBIcon.banger.image(placement == .button ? 30 : 26)
@@ -431,73 +426,6 @@ struct WordStamp: View {
         .overlay(shape.strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
         .rotationEffect(.degrees(LBCard.restLean))
         .accessibilityHidden(true)
-    }
-}
-
-/// The tools under the dots: replay, slower, subtitles, share, topics and More (hands-free and
-/// report). It grows out of the tools button; a tap anywhere else closes it. Replay, Slower and
-/// Subtitles keep it open, so a second press on Slower turns it off.
-private struct ToolsMenu: View {
-    @Environment(\.feedBottomInset) private var bottomInset
-    let model: FeedViewModel
-    let clip: Clip
-    let onTopics: () -> Void
-    let onMore: () -> Void
-    let onClose: () -> Void
-    @State private var shown = false
-
-    var body: some View {
-        let player = model.activePage.flatMap(model.player(for:))
-        ZStack(alignment: .bottomTrailing) {
-            Color.black.opacity(0.001)
-                .ignoresSafeArea()
-                .onTapGesture(perform: onClose)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                row(.replay, "Replay", id: "rail-replay") { if let page = model.activePage { model.replay(page) } }
-                row(.slow, "Slower, 0.75×", id: "rail-slow", on: player?.isSlow ?? false) {
-                    if let page = model.activePage { model.slow(page) }
-                }
-                row(.subtitles, "Subtitles: \(model.subtitleMode.short)", id: "rail-subtitles") {
-                    withAnimation(LBMotion.press) { model.cycleSubtitles() }
-                }
-                ShareLink(item: model.shareText(clip)) { label(.share, "Share", on: false) }
-                    .simultaneousGesture(TapGesture().onEnded { model.logShare(clip) })
-                    .accessibilityIdentifier("rail-share")
-                row(.level, "Topics", id: "tools-topics", action: onTopics)
-                row(.more, "More", id: "more", action: onMore)
-            }
-            .padding(6)
-            .background(Color(white: 0.118), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5) }
-            .shadow(color: .black.opacity(0.6), radius: 16, y: 12)
-            .scaleEffect(shown ? 1 : 0.96, anchor: .bottomTrailing)
-            .offset(y: shown ? 0 : 4)
-            .opacity(shown ? 1 : 0)
-            .padding(.trailing, LBFeed.controlInset)
-            .padding(.bottom, LBFeed.handGap + LBFeed.handHeight + 10)
-        }
-        .onAppear { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.22)) { shown = true } }
-    }
-
-    private func row(_ icon: LBIcon, _ title: String, id: String, on: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) { label(icon, title, on: on) }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(title)
-            .accessibilityAddTraits(on ? .isSelected : [])
-            .accessibilityIdentifier(id)
-    }
-
-    private func label(_ icon: LBIcon, _ title: String, on: Bool) -> some View {
-        HStack(spacing: 10) {
-            icon.image(20)
-            Text(title).font(.system(size: 15, weight: .medium))
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(on ? LBColor.accentText : .white)
-        .padding(.horizontal, 14)
-        .frame(width: 210, height: 44)
-        .contentShape(Rectangle())
     }
 }
 

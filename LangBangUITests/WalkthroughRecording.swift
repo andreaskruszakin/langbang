@@ -157,12 +157,10 @@ final class WalkthroughRecording: XCTestCase {
                 hold(1)
             }
             if clips == 2 {
-                // The tools under the dots, then the More sheet with the hands-free switch.
+                // One menu holds the hands-free switch and the other playback controls.
                 onScreen("clip-tools").tap()
-                hold(1)
-                onScreen("more").tap()
                 hold(3)
-                app.swipeDown(velocity: .fast)
+                onScreen("clip-tools").tap()
                 hold(1)
             }
             // Hands-free: the bang moves on when it ends.

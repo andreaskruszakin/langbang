@@ -253,7 +253,7 @@ struct FrostBurst: View {
                         }
                     }
                 }
-                .layerEffect(ShaderLibrary.frostFragments(.float(phase)), maxSampleOffset: CGSize(width: 5, height: 6))
+                .refractedMark(phase: phase)
             }
         } keyframes: { _ in
             LinearKeyframe(1, duration: 0.88)
@@ -307,6 +307,11 @@ struct HeatFlash: ViewModifier {
 }
 
 extension View {
+    /// The sticker fragments and the Like mark share the same split and sampling bounds.
+    nonisolated func refractedMark(phase: CGFloat) -> some View {
+        layerEffect(ShaderLibrary.frostFragments(.float(phase)), maxSampleOffset: CGSize(width: 5, height: 6))
+    }
+
     func bangBurst(trigger: Int, pieces: Int = 14, reach: CGFloat = 110,
                    colours: (Color, Color)? = nil) -> some View {
         modifier(BangBurst(trigger: trigger, pieces: pieces, reach: reach, colours: colours))

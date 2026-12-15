@@ -149,7 +149,7 @@ final class CoreLoopUITests: XCTestCase {
             || front.waitForExistence(timeout: 5))
     }
 
-    /// Hands-free starts on, so the first bang moves on by itself; turned off in the More sheet, the
+    /// Hands-free starts on, so the first bang moves on by itself; turned off under the dots, the
     /// bang in front repeats and waits for a swipe.
     func testHandsFreeStartsOnAndMoreTurnsItOff() {
         let app = XCUIApplication()
@@ -165,14 +165,16 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(other(than: first).waitForExistence(timeout: 20), "The first bang never moved on by itself")
         XCTAssertTrue(app.staticTexts["haptic-trace"].label.contains("frost"), "Hands-free skipped the glass cut")
 
-        openMore(app)
+        openTools(app)
         let handsFree = app.switches["more-hands-free"]
         XCTAssertTrue(handsFree.waitForExistence(timeout: 3))
         XCTAssertEqual(handsFree.value as? String, "1", "Hands-free should start on")
         // The switch itself sits at the row's right end.
         handsFree.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(handsFree.waitForNonExistence(timeout: 3))
+        openTools(app)
         XCTAssertEqual(handsFree.value as? String, "0")
-        app.swipeDown(velocity: .fast)
+        app.buttons["clip-tools"].tap()
         XCTAssertTrue(handsFree.waitForNonExistence(timeout: 3))
         let held = active.label
         // Bangs run five seconds at most, so twelve would have moved on twice.
@@ -186,7 +188,7 @@ final class CoreLoopUITests: XCTestCase {
         app.launch()
         // The label is matched inside the wait: a playing feed slows every query, and a notice read
         // afterwards can be gone already. It waits for the day banner, up for about three seconds.
-        let parts = ["Hands-free is on", "twice", "Turn it off in More"].map { NSPredicate(format: "label CONTAINS %@", $0) }
+        let parts = ["Hands-free is on", "twice", "Tap the dots"].map { NSPredicate(format: "label CONTAINS %@", $0) }
         let notice = app.descendants(matching: .any).matching(NSCompoundPredicate(andPredicateWithSubpredicates:
             [NSPredicate(format: "identifier == 'notice'")] + parts)).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 10), "The first bang didn't explain hands-free")
@@ -201,7 +203,7 @@ final class CoreLoopUITests: XCTestCase {
     /// The mark and the button answer a double tap without covering the clip with a notice.
     func testADoubleTapIsABangerAndOneTapPauses() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-traceHaptics"]
         app.launch()
         let active = app.descendants(matching: .any)["active-clip"].firstMatch
         XCTAssertTrue(active.waitForExistence(timeout: 5))
@@ -225,6 +227,11 @@ final class CoreLoopUITests: XCTestCase {
 
         banger.tap()
         XCTAssertEqual(banger.label, "Banger")
+        let trace = app.staticTexts["haptic-trace"]
+        XCTAssertEqual(trace.label.components(separatedBy: "likePop@").count - 1, 1)
+        banger.tap()
+        XCTAssertEqual(banger.label, "Banger, pressed")
+        XCTAssertEqual(trace.label.components(separatedBy: "likePop@").count - 1, 2)
         active.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
         XCTAssertTrue(paused.waitForExistence(timeout: 2), "One tap didn't pause the clip")
     }
@@ -420,20 +427,47 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(app.buttons["level-pill"].label.hasSuffix(", 10 EXP"))
     }
 
-    func testSubtitleModesFromMore() {
+    func testSubtitleModesFromTools() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "2.05"]
         app.launch()
         // English is on by default, with a short label under each word.
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForExistence(timeout: 5))
-        openMore(app)
+        openTools(app)
         app.buttons["more-subtitles-off"].tap()
-        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.buttons["rail-replay"].waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Ears only. Brave."].firstMatch.waitForExistence(timeout: 3))
-        openMore(app)
+        openTools(app)
         app.buttons["more-subtitles-japanese"].tap()
-        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.buttons["rail-replay"].waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForNonExistence(timeout: 3))
+    }
+
+    func testToolsKeepTheClipPausedThroughAReport() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-reduceMotion"]
+        app.launch()
+        let front = app.descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(front.waitForExistence(timeout: 6))
+        front.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38)).tap()
+        let paused = app.descendants(matching: .any)["clip-paused"].firstMatch
+        XCTAssertTrue(paused.waitForExistence(timeout: 3))
+        openTools(app)
+        XCTAssertFalse(app.buttons["more"].exists)
+        XCTAssertFalse(app.buttons["tools-topics"].exists)
+        XCTAssertTrue(app.buttons["rail-share"].isHittable)
+        for id in ["rail-replay", "rail-slow", "more-subtitles-both", "more-subtitles-japanese",
+                   "more-subtitles-off", "rail-share", "more-report"] {
+            XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 44, id)
+        }
+        app.buttons["more-report"].tap()
+        app.buttons["report-back"].tap()
+        app.buttons["more-report"].tap()
+        app.buttons["report-Wrong subtitle"].tap()
+        XCTAssertEqual(app.staticTexts["report-title"].label, "Saved on this phone.")
+        app.buttons["report-back"].tap()
+        XCTAssertTrue(app.buttons["report-back"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(paused.exists)
     }
 
     // A full-height white card and an undecoded video both passed the label checks.
@@ -623,8 +657,13 @@ final class CoreLoopUITests: XCTestCase {
         let slow = app.buttons["rail-slow"]
         XCTAssertTrue(slow.waitForExistence(timeout: 2))
         slow.tap()
+        XCTAssertTrue(slow.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(percent(line), after, accuracy: 1)
+        openTools(app)
         XCTAssertTrue(slow.isSelected, "Slower didn't turn on")
         slow.tap()
+        XCTAssertTrue(slow.waitForNonExistence(timeout: 3))
+        openTools(app)
         XCTAssertFalse(slow.isSelected, "A second press on Slower didn't turn it off")
     }
 
@@ -632,12 +671,9 @@ final class CoreLoopUITests: XCTestCase {
         Int((element.value as? String ?? "").split(separator: " ").first ?? "") ?? -1
     }
 
-    /// The tools under the dots, then More in them.
-    private func openMore(_ app: XCUIApplication) {
+    private func openTools(_ app: XCUIApplication) {
         onScreen(app, "clip-tools").tap()
-        let more = app.buttons["more"]
-        XCTAssertTrue(more.waitForExistence(timeout: 2))
-        more.tap()
+        XCTAssertTrue(app.buttons["rail-replay"].waitForExistence(timeout: 3))
     }
 
     /// A control that can show more than once while the deck moves; this is the copy in view.

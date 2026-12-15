@@ -44,9 +44,11 @@ brand agency's system doesn't exist yet.
 2. **A round.** One new word, eleven clips, five checks. In the app a clip is called a bang, as the
    brand brief names it, and the bangs play hands-free: each plays twice and the next comes by
    itself, so you can watch without touching the phone. The round is a deck: the bang in front is a
-   card, swipe it up and it flies off and the next comes forward. More, in the tools under the
-   dots, turns hands-free off, and then a bang repeats until you throw it. A double tap on a bang
-   makes it a Banger. The small Bang button also turns it off. Watch, Words and Talk share a
+   card, swipe it up and it flies off and the next comes forward. The [dots under the clip](Docs/langbang/feed-v2/clip-controls/README.md)
+   pause it and open one menu for Hands-free, Replay, Slower, Subtitles, Share and Report.
+   Turn Hands-free off to repeat the clip until you swipe. Change topics in Settings.
+   Double tap the picture or tap the small Bang button to like a clip. The glass mark
+   flashes once. Tap the button again to undo the like. Watch, Words and Talk share a
    bottom bar that steps aside for the opening card, checks and score. If you pause a clip
    and visit Words, it stays paused when you return.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
