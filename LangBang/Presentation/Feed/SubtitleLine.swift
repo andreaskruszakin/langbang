@@ -10,7 +10,7 @@ struct SubtitleBounds: PreferenceKey {
 
 /// The line being said, centred, one chip per word on dark glass: reading in romaji, the word and
 /// its meaning, with the whole line in English under the chips. The word being said turns into a
-/// white chip. A small dot marks the new word between mentions. Each time it is said `onSaid`
+/// white chip. The new word's dot flips ink with the chip. Each time it is said `onSaid`
 /// gets its frame so a dot can fly from it into your card. A long press shows every row while the
 /// subtitles are set to fewer. During a check no English shows at all, not even on a long press,
 /// since the meaning is the answer.
@@ -141,8 +141,9 @@ private struct WordColumn: View {
         .frame(minWidth: token.word == nil ? 0 : 44, minHeight: 44)
         .background(lit ? LBColor.primary : LBColor.chip, in: chip)
         .overlay(alignment: .topTrailing) {
-            if isNew && !lit && timing != .off {
-                RefractedDot(size: RefractedDot.markerSize).padding(RefractedDot.markerPadding)
+            if isNew && timing != .off && showGloss {
+                RefractedDot(size: RefractedDot.markerSize, inverted: lit)
+                    .padding(RefractedDot.markerPadding)
             }
         }
         // Cross-fading both inks through gray briefly hides the spoken word.

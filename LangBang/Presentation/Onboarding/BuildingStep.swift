@@ -53,7 +53,7 @@ struct BuildingStep: View {
     /// Fills a quarter per line.
     private var bar: some View {
         FrostTrack(progress: CGFloat(current + 1) / CGFloat(lines.count), trigger: current)
-            .frame(width: LBOnboard.buildingBar.width, height: LBOnboard.buildingBar.height)
+            .onboardingRail()
             .accessibilityHidden(true)
     }
 

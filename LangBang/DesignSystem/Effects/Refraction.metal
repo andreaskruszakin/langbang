@@ -14,10 +14,14 @@ using namespace metal;
     float lens = fract(x * panes + 0.14 * sin(uv.y * 3.14 + x * 5.0)) - 0.5;
     float3 tint = mix(float3(0.10, 0.44, 1.0), float3(1.0, 0.29, 0.085),
                       smoothstep(0.36, 0.64, x));
-    float3 ice = frost::light(float2(x, uv.y * 0.36 + 0.32), panes, 0.5, 1.1);
+    // Bend the sticker's reflection through the whole fill as the light passes.
+    // Both ends of the sweep settle on the same facets.
+    float crest = 0.48 + 0.14 * sin(6.283185 * phase);
+    float3 ice = frost::light(float2(x, uv.y * 0.36 + 0.32), panes, crest, 1.5);
     float intensity = smoothstep(0.0, 0.37, abs(x - 0.50));
     float3 glass = mix(0.81 + ice * 0.23, tint, intensity * (0.76 + lens * 0.36));
     glass += (ice - 0.68) * 0.35 + 0.18 * lens + 0.08 * (bevel - 0.5);
+    glass = mix(glass, ice, 0.54 * (1.0 - intensity));
     float r = size.y * 0.5;
     float end = 1.0 - smoothstep(r - 0.2, r + 0.2, length(float2(max(0.0, p.x - width + r), p.y - r)));
     float4 base = mix(float4(0.18), float4(saturate(glass), 1.0), end * step(0.001, fraction));

@@ -480,11 +480,11 @@ private struct FeedTopBar: View {
     let onWords: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: LBLayout.wordsGap) {
             LevelPill(onProgress: onProgress)
             wordsSeen
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, LBLayout.headerInset)
         .frame(height: LBLayout.feedTopBar)
     }
 
@@ -504,7 +504,9 @@ private struct FeedTopBar: View {
             }
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(.white.opacity(0.85))
-            .frame(height: LBLayout.feedTopBar)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(width: LBLayout.wordsWidth, height: LBLayout.feedTopBar, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -550,19 +552,18 @@ private struct LevelPill: View {
     let onProgress: () -> Void
     @State private var gain: AppModel.ExpGain?
     @State private var pulse: UUID?
-    private let labelWidth: CGFloat = 58
 
     var body: some View {
         Button(action: onProgress) {
-            HStack(spacing: 10) {
+            HStack(spacing: LBLayout.levelGap) {
                 Text("Lv \(app.expLevel)")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .monospacedDigit()
-                    .frame(width: labelWidth, alignment: .leading)
+                    .frame(width: LBLayout.levelWidth, alignment: .leading)
                     .opacity(gain == nil ? 1 : 0)
                 FrostTrack(progress: app.expProgress, trigger: pulse)
-                    .frame(height: 3)
+                    .frame(height: LBLayout.trackHeight)
                     .frame(maxWidth: .infinity)
             }
             .frame(height: LBLayout.feedTopBar)
@@ -579,7 +580,7 @@ private struct LevelPill: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .foregroundStyle(.white)
-                    .frame(width: labelWidth, alignment: .leading)
+                    .frame(width: LBLayout.levelWidth, alignment: .leading)
                     .allowsHitTesting(false)
                     .accessibilityLabel("Plus \(gain.amount) EXP")
                     .accessibilityIdentifier("exp-pop")
