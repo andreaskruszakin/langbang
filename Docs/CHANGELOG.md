@@ -2,6 +2,19 @@
 
 ## 15-12-2026
 
+- `SubtitleLine` gives `ClipPage` the position of each word. `SpokenWordPreview` opens
+  there so the picture stays still. Swipe sideways to read nearby words or down to
+  return. `FeedView` keeps flying dots off the open card.
+  `Token.previewNote` in `Content.swift` carries six short explanations from
+  `content/real.source.json` into the rice ball clip in `clips.json`. `CoreLoopUITests`
+  checks both gestures, the visible speaker and whether playback resumes.
+- `ClipPage` and `FeedViewModel` pause on a tapped subtitle. `SpokenWordPreview` shows
+  the form the speaker used, with pronunciation and meaning. Full dictionary keeps the
+  four tabs. `TestPage` gives answers their own space below the video. `FeedTopBar` adds
+  a mini deck to the unique word count and a double tap likes the clip without a banner.
+- `FrostTrack` now colours the full earned length, including with Reduce Motion.
+  `TalkBang.metal` softens the rim and `HelloStep` fits whole rows above the wordmark.
+  `scripts/check-frost.py` catches a white fill and a clipped bottom row.
 - `FrostTrack` carries the blue, white and orange reflection past the white fill on EXP,
   onboarding and daily goals. `TalkBang.metal` bends the same band around both strokes and
   dots. `BangFigure` catches it when the small host reacts. `scripts/check-frost.py` checks

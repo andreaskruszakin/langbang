@@ -23,7 +23,7 @@ struct FrostSweep: View {
     }
 }
 
-/// The white fill records progress. One reflection crosses the whole track per gain.
+/// Each fill carries the full spectrum, even on the first gain. A reflection crosses it once.
 struct FrostTrack<Trigger: Equatable>: View {
     let progress: CGFloat
     let trigger: Trigger
@@ -37,9 +37,10 @@ struct FrostTrack<Trigger: Equatable>: View {
                 GeometryReader { proxy in
                     let width = proxy.size.width
                     ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(LBColor.primary)
-                            .offset(x: width * (fraction - 1))
+                        LinearGradient(colors: [LBColor.spillBlue, .white, LBColor.spillRed],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .scaleEffect(x: fraction, anchor: .leading)
+                            .mask { Capsule().offset(x: width * (fraction - 1)) }
                             .animation(still ? nil : LBMotion.tintFill, value: fraction)
                         if !still {
                             let band = min(58, width * 0.32)

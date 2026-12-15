@@ -16,12 +16,12 @@
  "duration": 4.6,
  "crop": null,
  "tokens": [
-   ["{最高|さいこう}に", "saikou", "other", 0.35, 1.24, "supremely, as good as it gets", {"romaji": "saikō ni", "gloss": "supremely", "form": {"label": "adverb form", "rule": "最高 + に"}}],
-   ["{美味|おい}しそうな", "oishii", "other", 1.24, 2.38, "delicious-looking (〜そう = looks)", {"romaji": "oishisō na", "gloss": "tasty-looking", "form": {"label": "looks like", "rule": "美味しい + そう"}}],
-   ["{塩|しお}むすび", "shiomusubi", "subject", 2.38, 2.9, {"romaji": "shio musubi", "gloss": "salt rice ball"}],
-   ["が", "ga", "subject", 2.9, 2.96, {"romaji": "ga", "gloss": "(subject)"}],
-   ["できました", "dekiru", "verb", 2.96, 3.48, "came out, is ready (polite past)", {"romaji": "dekimashita", "gloss": "is ready", "form": {"label": "polite past", "rule": "できる + ました"}}],
-   ["よ", "yo", "verb", 3.48, 3.9, {"romaji": "yo", "gloss": "(you know)"}],
+   ["{最高|さいこう}に", "saikou", "other", 0.35, 1.24, "supremely, as good as it gets", {"romaji": "saikō ni", "gloss": "supremely", "form": {"label": "adverb form", "rule": "最高 + に"}, "previewNote": "に makes 最高 describe how good it looks."}],
+   ["{美味|おい}しそうな", "oishii", "other", 1.24, 2.38, "delicious-looking (〜そう = looks)", {"romaji": "oishisō na", "gloss": "tasty-looking", "form": {"label": "looks like", "rule": "美味しい + そう"}, "previewNote": "美味しい means \"tasty\". Here, そうな tells you how it looks."}],
+   ["{塩|しお}むすび", "shiomusubi", "subject", 2.38, 2.9, {"romaji": "shio musubi", "gloss": "salt rice ball", "previewNote": "塩 means \"salt\". むすび is a rice ball."}],
+   ["が", "ga", "subject", 2.9, 2.96, {"romaji": "ga", "gloss": "(subject)", "previewNote": "が marks the rice ball as the thing that's ready."}],
+   ["できました", "dekiru", "verb", 2.96, 3.48, "came out, is ready (polite past)", {"romaji": "dekimashita", "gloss": "is ready", "form": {"label": "polite past", "rule": "できる + ました"}, "previewNote": "The speaker has just finished making it."}],
+   ["よ", "yo", "verb", 3.48, 3.9, "you know", {"romaji": "yo", "gloss": "(you know)", "previewNote": "よ adds emphasis at the end of the sentence."}],
    ["!", null, null, 3.9, 3.95]
  ]
 },

@@ -151,7 +151,7 @@ using namespace talkbang;
     float side = (hit.local.x - 436.0) * (hit.which == 0 ? 1.0 : -1.0);
     half3 fringe = mix(warm, cool, half(smoothstep(-32.0, 32.0, side)));
     half4 behind = layer.sample(position);
-    float glowAmount = exp(-max(d, 0.0) / 19.0) * (0.12 + 0.1 * heat + 0.14 * speak * level);
+    float glowAmount = exp(-max(d, 0.0) / 12.0) * (0.035 + 0.04 * heat + 0.06 * speak * level);
     float2 edge = min(position, size - position);
     half glow = half(glowAmount * smoothstep(0.0, 38.0, min(edge.x, edge.y)));
     // Blend the two rim lights in the space between the bars.
@@ -186,9 +186,9 @@ using namespace talkbang;
     half3 reflection = mix(half3(1.0), tint, half(smoothstep(0.0, 0.5, abs(band))));
     float rib = cos(side * 0.115 + 0.9 * sin(y * 0.013) + 2.0 * n.x);
     half3 ice = half3(0.84, 0.89, 1.0) * half(0.69 + heat * 0.31 + rib * 0.055);
-    half3 body = mix(ice, fringe, half(0.85 * (1.0 - inside) + 0.08));
+    half3 body = mix(ice, fringe, half(0.62 * (1.0 - inside) + 0.04));
     half3 glass = mix(body, refracted.rgb, half(through * 0.65));
-    glass = mix(glass, reflection, half(shine * (0.68 + 0.25 * voice) * (0.5 + 0.5 * inside)));
+    glass = mix(glass, reflection, half(shine * (0.52 + 0.24 * voice) * (0.5 + 0.5 * inside)));
 
     // Light from up and to the left, like the icon's gloss.
     float3 light = normalize(float3(-0.55, -0.7, 0.9));

@@ -65,13 +65,16 @@ brand agency's system doesn't exist yet.
      still room before the checks. The quiz starts when the deck ends, even with empty dots.
    - **The checks.** Five clips you have watched come back, one at a time. Japanese subtitles
      follow the speaker. The card waits face down. When the clip ends, the tested word stays lit
-     and the card turns over to show four meanings. Its drawing stays hidden until you answer.
-     You can play the clip again. A right answer earns 20 EXP and moves the
-     card up one status until it reaches Legendary.
+     and the card turns over to show four meanings below the video. Its drawing stays hidden until
+     you answer. You can play the clip again. A right answer earns 20 EXP and moves the
+     card up one status until it reaches Legendary. The card flies back to the mini deck
+     without adding to the word count.
    - **The round end.** The score, and the round's cards dealt into a hand. A card that reached
      Legendary this round comes forward and turns to gold.
-3. **The dictionary.** Tap any word in a subtitle and the clip pauses under a sheet with every line
-   of the clip along the top, the current one in ink, and four tabs. Meaning has the reading, the
+3. **The dictionary.** Tap a subtitle to pause the clip. The [word as spoken](Docs/langbang/feed-v2/spoken-words/README.md)
+   opens into a card with its pronunciation and meaning in that sentence. Swipe sideways or tap
+   an arrow for the next word. Swipe down, tap the picture or tap Done to return to the clip.
+   Full dictionary opens the headword with the clip's lines and four tabs. Meaning has the reading, the
    kind of word, how common it is, where its pitch falls, the senses and a hear button. 日本語 has
    the same rows with a Japanese definition. Kanji has each kanji's strokes in order, its radical,
    how common it is, the kanji it is part of and words written with it. Grammar cuts the line into
@@ -80,8 +83,9 @@ brand agency's system doesn't exist yet.
    face-down backs. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
 5. **Level and progress.** EXP briefly replaces the level label as light crosses the whole bar.
-   The white fill shows what you earned (10 for a clip, 20 for a right answer, 50 for a round). The app also tracks
-   a count of unique words at the end of the bar, days in a row, a calendar of every day you
+   The blue, white and orange fill shows what you earned (10 for a clip, 20 for a right answer,
+   50 for a round). The mini deck beside the bar counts unique words and opens Your words.
+   The app also tracks days in a row, a calendar of every day you
    watched, and a shelf of frosted stickers for milestones. Reset progress in Settings takes you back
    to the level choice and keeps your playback preferences.
 6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
@@ -158,8 +162,9 @@ Launch arguments are listed at the top of `LangBang/App/LaunchOptions.swift`. Us
 - `-jump landscape -clipID real-15 -freezeAt 2.05` shows a long English translation under a wide clip.
 - `-manual` starts with hands-free off.
 - `-seedWords` fills Your words, and `-words` opens on it.
-- `-dictionary` opens the dictionary on the first clip's first word. `-dictionaryAt real-12:4` opens
-  it on that clip's fifth token, and `-dictionaryTab kanji` on that tab.
+- `-dictionary` previews the first word of the active clip. `-dictionaryAt real-12:4` opens
+  the full entry on that clip's fifth token, and `-dictionaryTab kanji` opens that tab.
+  Combine `-dictionary` and `-dictionaryAt` to preview that token when its clip is playing.
 - `-reduceMotion` plays the cards the way Reduce Motion does.
 - `-muted` turns off sound.
 

@@ -115,9 +115,10 @@ final class CardGameUITests: XCTestCase {
         XCTAssertTrue(right.waitForExistence(timeout: 10), "No answers after the clip")
         // The clip page before the checks stays loaded above it, so only words on screen count.
         let screen = app.windows.firstMatch.frame
-        let tokens = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
+        let tokens = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'token-'"))
             .allElementsBoundByIndex.filter { screen.intersects($0.frame) }
         XCTAssertGreaterThan(tokens.count, 0, "The check shows no subtitle")
+        XCTAssertFalse(tokens.contains { $0.elementType == .button }, "A lookup could reveal the answer")
         let glossed = tokens.map(\.label).filter { $0.contains(", ") }
         XCTAssertEqual(glossed, [], "The check showed English under its words")
         let english = app.staticTexts.matching(identifier: "english-line").allElementsBoundByIndex
@@ -178,7 +179,7 @@ final class CardGameUITests: XCTestCase {
 
     /// A check plays its clip first with no question on screen; when the clip ends the four answers
     /// come up. A right answer then pops the word's card with its status pill, buzzes yes, and
-    /// "+20 EXP" shows as the card lands in the level pill.
+    /// "+20 EXP" shows as the card returns to the deck. The answer earns no new word.
     func testACheckPlaysItsClipThenAsks() {
         let app = launch(["-jump", "tests", "-markRight"])
         XCTAssertTrue(app.descendants(matching: .any)["test-page"].firstMatch.waitForExistence(timeout: 5))
@@ -203,6 +204,7 @@ final class CardGameUITests: XCTestCase {
         XCTAssertFalse(app.buttons["tab-watch"].exists)
         replay.tap()
         XCTAssertEqual(answers.count, 4)
+        let seen = app.buttons["words-seen"].label
         right.tap()
         let pill = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == 'status-pill' AND label CONTAINS ' is '")).firstMatch
@@ -212,6 +214,7 @@ final class CardGameUITests: XCTestCase {
         let marks = traced(app).map(\.name)
         XCTAssertTrue(marks.contains("expShown-20"), "\(marks)")
         XCTAssertTrue(app.buttons["level-pill"].label.contains("130 EXP"))
+        XCTAssertEqual(app.buttons["words-seen"].label, seen)
         XCTAssertTrue(app.staticTexts["haptic-trace"].label.contains("yes"))
     }
 

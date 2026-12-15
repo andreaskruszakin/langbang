@@ -7,6 +7,7 @@ struct TestPage: View {
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let isActive: Bool
+    let deckTarget: CGPoint?
     @Environment(\.cardsStill) private var still
     @State private var pop: RightAnswerPop.Moment?
 
@@ -24,11 +25,21 @@ struct TestPage: View {
                             .padding(.horizontal, 12)
                             .padding(.bottom, 20)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                            .background(alignment: .top) {
+                                if let player = model.player(for: page) {
+                                    PlayerLayerView(player: player.player, fill: !test.clip.isLandscape)
+                                        .id(test.id)
+                                        .frame(height: asking && !test.clip.isLandscape
+                                               ? (proxy.size.height - LBFeed.deckTop - 8) * 0.82 : nil)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .clipped()
                         } else {
                             Spacer()
                         }
                         if asking, let test = model.test {
-                            TestSheet(model: model, test: test)
+                            TestSheet(model: model, test: test, availableHeight: proxy.size.height - LBFeed.deckTop - 8)
                                 .onAppear { CardHapticTrace.shared.mark("checkShown") }
                                 .id(test.id)
                                 .transition(still ? .opacity : .asymmetric(
@@ -40,15 +51,6 @@ struct TestPage: View {
                                 .transition(.opacity.animation(LBMotion.press))
                         }
                     }
-                    .background(alignment: .top) {
-                        if let test = model.test, let player = model.player(for: page) {
-                            // Keep the speaker framed as the subtitle lifts and the answers turn over.
-                            PlayerLayerView(player: player.player, fill: !test.clip.isLandscape)
-                                .id(test.id)
-                                .frame(maxHeight: test.clip.isLandscape ? proxy.size.height * 0.52 : .infinity)
-                                .accessibilityHidden(true)
-                        }
-                    }
                     .background(LBColor.cardDark)
                     .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
                     .padding(.horizontal, LBFeed.inset)
@@ -56,7 +58,9 @@ struct TestPage: View {
                     .padding(.bottom, 8)
                 }
                 if let pop {
-                    RightAnswerPop(moment: pop, page: proxy.size) { if self.pop?.id == pop.id { self.pop = nil } }
+                    RightAnswerPop(moment: pop, page: proxy.size, deckTarget: deckTarget) {
+                        if self.pop?.id == pop.id { self.pop = nil }
+                    }
                         .id(pop.id)
                 }
             }
@@ -127,6 +131,7 @@ private struct RecallTurn: AnimatableModifier {
 private struct TestSheet: View {
     let model: FeedViewModel
     let test: TestQuestion
+    let availableHeight: CGFloat
     @State private var presses = 0
 
     private var round: FeedViewModel.Round? { model.round }
@@ -171,6 +176,7 @@ private struct TestSheet: View {
         }
         .padding(12)
         .padding(.top, 6)
+        .frame(minHeight: min(330, availableHeight * 0.46))
         .foregroundStyle(.white)
         .background(LBColor.cardDark)
         .overlay(alignment: .top) {
@@ -249,8 +255,8 @@ private struct AnswerButton: View {
 }
 
 /// A test answered: the word's small card pops up over the sheet. Right, it turns over into its next
-/// status, a pill names it ("美味しい is Rare now", "Right once"), and the card flies into the level
-/// pill. Wrong, the pill reads "Needs a refresh" and the card drops
+/// status, a pill names it ("美味しい is Rare now", "Right once"), and the card flies into the mini
+/// deck. Wrong, the pill reads "Needs a refresh" and the card drops
 /// back.
 struct RightAnswerPop: View {
     struct Moment: Identifiable {
@@ -263,6 +269,7 @@ struct RightAnswerPop: View {
     @Environment(\.cardsStill) private var still
     let moment: Moment
     let page: CGSize
+    let deckTarget: CGPoint?
     let onDone: () -> Void
 
     @State private var shown = false
@@ -273,9 +280,12 @@ struct RightAnswerPop: View {
 
     /// Where the pill and the card stand together, over the top of the sheet.
     private var rest: CGPoint { CGPoint(x: page.width / 2, y: page.height * 0.34) }
-    /// The level sits at the left of the progress row.
-    private var levelPill: CGSize {
-        CGSize(width: 44 - rest.x, height: 22 - rest.y - 24)
+    /// The status pill and gap put the centre of the card 24 points below the stack's centre.
+    private var exitOffset: CGSize {
+        guard !still, gone else { return .zero }
+        guard moment.right else { return CGSize(width: 0, height: 60) }
+        guard let deckTarget else { return .zero }
+        return CGSize(width: deckTarget.x - rest.x, height: deckTarget.y - rest.y - 24)
     }
 
     var body: some View {
@@ -287,8 +297,13 @@ struct RightAnswerPop: View {
                 .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: LBCard.perspective)
                 .shadow(color: LBColor.cardShadow, radius: 14, y: 10)
                 .scaleEffect(still ? 1 : gone ? 0.2 : (shown ? 1 : 0.7))
-                .offset(still ? .zero : gone && moment.right ? levelPill : CGSize(width: 0, height: gone ? 60 : (shown ? 0 : 36)))
-                .opacity(gone ? 0 : (shown ? 1 : 0))
+                .offset(still || shown ? exitOffset : CGSize(width: 0, height: 36))
+                .opacity(shown ? 1 : 0)
+                .animation(moment.right && !still
+                           ? .easeIn(duration: LBCard.Time.popLeave * 0.35).delay(LBCard.Time.popLeave * 0.65)
+                           : .easeIn(duration: LBCard.Time.popLeave)) { card in
+                    card.opacity(gone ? 0 : 1)
+                }
         }
         .position(x: rest.x, y: rest.y)
         .allowsHitTesting(false)

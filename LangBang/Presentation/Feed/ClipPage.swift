@@ -9,7 +9,7 @@ import SwiftUI
 /// catching the light under the finger.
 struct ClipPage: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     let model: FeedViewModel
     let page: FeedViewModel.Page
     let clip: Clip
@@ -26,6 +26,7 @@ struct ClipPage: View {
         GeometryReader { proxy in
             // A wide clip shares the available height with its translation. On short screens or
             // long lines the movie scales down, keeping all the words above the scrubber.
+            let reading = model.preview != nil
             let layout = clip.isLandscape
                 ? AnyLayout(VStackLayout(spacing: 16))
                 : AnyLayout(ZStackLayout(alignment: .bottom))
@@ -34,6 +35,7 @@ struct ClipPage: View {
                     movie(player, still: still)
                         .frame(maxHeight: clip.isLandscape ? proxy.size.width * 9 / 16 : .infinity)
                         .anchorPreference(key: MovieBounds.self, value: .bounds) { $0 }
+                    // The hidden line still reserves its space and anchors the return flight.
                     if model.card == nil || !isActive {
                         PlayerClock(player: isActive ? player : nil) { time in
                             SubtitleLine(model: model, page: page, clip: clip, time: time, onSaid: onSaid)
@@ -41,20 +43,26 @@ struct ClipPage: View {
                         .padding(.horizontal, 12)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, clip.isLandscape ? 0 : 30)
+                        .opacity(reading ? 0 : 1)
+                        .accessibilityElement(children: reading ? .ignore : .contain)
+                        .accessibilityHidden(reading)
+                        .animation(reduceMotion ? nil : LBMotion.press, value: reading)
                     }
                 }
                 .padding(.top, clip.isLandscape ? 12 : 0)
                 .padding(.bottom, clip.isLandscape ? 32 : 0)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .coordinateSpace(name: "clip")
-                PlayerClock(player: isActive ? player : nil) { time in
-                    ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
-                }
+                if !reading {
+                    PlayerClock(player: isActive ? player : nil) { time in
+                        ScrubLine(player: isActive ? player : nil, duration: clip.duration, time: time)
+                    }
                     .padding(.horizontal, 18)
                     .frame(maxHeight: .infinity, alignment: .bottom)
+                }
 
                 ForEach(pops) { pop in
-                    BangPopView(still: reduceMotion || LaunchOptions.current.reduceMotion) { pops.removeAll { $0.id == pop.id } }
+                    BangPopView(still: reduceMotion) { pops.removeAll { $0.id == pop.id } }
                         .position(pop.at)
                 }
             }
@@ -90,6 +98,30 @@ struct ClipPage: View {
             .accessibilityHidden(true)
         }
         .background(LBColor.ink)
+        .allowsHitTesting(model.preview == nil)
+        .accessibilityHidden(model.preview != nil)
+        .overlayPreferenceValue(SubtitleBounds.self) { bounds in
+            GeometryReader { proxy in
+                if model.preview != nil {
+                    Button(action: model.closePreview) {
+                        Color.black.opacity(0.08).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Back to clip")
+                }
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    if let selection = model.preview {
+                        let origin = bounds[selection.tokenIndex].map { proxy[$0] }
+                        SpokenWordPreview(model: model, page: page, selection: selection)
+                            .transition(WordExpansion(origin: reduceMotion ? nil : origin, size: proxy.size))
+                    }
+                }
+                .padding(12)
+            }
+            .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: model.preview == nil ? 0.15 : 0.28),
+                       value: model.preview != nil)
+        }
         .clipShape(RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
@@ -119,19 +151,23 @@ struct ClipPage: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
-                if !clip.isLandscape { ClipScrim().allowsHitTesting(false) }
-                Color.clear
-                    .contentShape(Rectangle())
-                    .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("clip"))
-                        .exclusively(before: SpatialTapGesture())
-                        .onEnded { tap in
-                            switch tap {
-                            case .first(let value): doubleTapped(at: value.location)
-                            case .second: player.togglePlay()
-                            }
-                        })
-                    .accessibilityHidden(true)
-                if player.userPaused, isActive, model.card == nil {
+                if !clip.isLandscape {
+                    ClipScrim().opacity(model.preview == nil ? 1 : 0.25).allowsHitTesting(false)
+                }
+                if model.preview == nil {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("clip"))
+                            .exclusively(before: SpatialTapGesture())
+                            .onEnded { tap in
+                                switch tap {
+                                case .first(let value): doubleTapped(at: value.location)
+                                case .second: player.togglePlay()
+                                }
+                            })
+                        .accessibilityHidden(true)
+                }
+                if player.userPaused, isActive, model.card == nil, model.preview == nil {
                     LBIcon.watch.image(52)
                         .foregroundStyle(.white.opacity(0.85))
                         .allowsHitTesting(false)
@@ -181,9 +217,8 @@ private struct BangPopView: View {
     @State private var phase = 0
 
     var body: some View {
-        BangMark(height: 96, color: .white)
-            .bangLight(height: 96, run: still ? 0 : phase == 1 ? 0.6 : 1)
-            .shadow(color: .black.opacity(0.45), radius: 9, y: 8)
+        BangMark(height: 54, color: .white)
+            .bangLight(height: 54, run: still ? 0 : phase == 1 ? 0.6 : 1)
             .scaleEffect(still ? 1 : [0.4, 1.15, 1, 0.9][phase])
             .rotationEffect(.degrees(still ? 0 : [-14, 6, 0, 0][phase]))
             .opacity([0, 1, 1, 0][phase])
