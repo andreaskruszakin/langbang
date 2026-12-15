@@ -18,8 +18,7 @@ final class AppModel {
         let amount: Int
     }
 
-    /// The tab bar's three tabs. The words seen pill over the feed opens Words too.
-    enum Tab: Int, CaseIterable { case watch, words, talk }
+    enum Tab: Int, CaseIterable { case watch, talk, settings }
     var tab: Tab = .watch
     private(set) var choosingLevelAgain = false
 
@@ -36,8 +35,9 @@ final class AppModel {
         var state = store.load()
         if options.manual { state.preferences.handsFree = false }
         if let topics = options.topics { state.topics = topics }
+        if options.reset && options.afterIntro { Self.finishIntro(&state, library: library) }
         self.state = state
-        if options.openWords { tab = .words }
+        if options.openSettings { tab = .settings }
         if options.openTalk { tab = .talk }
         if options.seedWords { seedWords() }
         if let count = options.seedDays { seedDays(count) }
@@ -91,8 +91,7 @@ final class AppModel {
     var longestStreak: Int { PracticeCalendar.longest(practisedDays) }
     var today: PracticeDay { state.days[PracticeCalendar.key(.now)] ?? PracticeDay() }
     var goal: DailyGoal { state.preferences.goal }
-    /// Words met that are at the top level.
-    var wordsKnown: Int { state.metWords.filter { levelOf($0) == StudyRules.topLevel }.count }
+    var wordsRecalled: Int { state.recalledCount }
     var minutesListened: Int {
         Int((state.days.values.reduce(0) { $0 + $1.seconds } / 60).rounded())
     }
@@ -236,7 +235,7 @@ final class AppModel {
     var exp: Int { state.exp }
     var expLevel: Int { Exp.level(for: state.exp) }
     var expProgress: Double { Exp.progress(for: state.exp) }
-    var wordsSeen: Int { state.seenWords.count }
+    var wordsSeen: Int { state.seenWords.count { library.words[$0]?.isName == false } }
     var missed: [String] { state.missed }
     var watched: Set<String> { state.watched }
 
@@ -332,7 +331,24 @@ final class AppModel {
 
     /// Grammar enters the collection only when the learner received a card for it.
     private func canCollect(_ word: Word) -> Bool {
-        !word.isGrammar || state.words[word.id]?.number != nil
+        !word.isName && (!word.isGrammar || state.words[word.id]?.number != nil)
+    }
+
+    /// Replay the first round through the scoring rules for second-round simulator checks.
+    private static func finishIntro(_ state: inout LearnerState, library: ContentLibrary) {
+        state.placementBand = 0
+        let levels = { [state] (id: String) in state.level(of: id, in: library.words, defaultBand: 0) }
+        let plan = RoundPlanner.plan(clips: library.clips, words: library.words, levels: levels, watched: [])
+        guard let opening = plan.opening, let word = plan.newWords.first else { return }
+        state.collect(word, from: opening.id)
+        let clips = [opening] + plan.clips
+        for clip in clips { state.countClip(clip) }
+        var seed = SeededGenerator(seed: 7)
+        let planner = RoundPlanner(clips: library.clips, words: library.words, levels: levels)
+        for check in planner.tests(newWords: plan.newWords, missed: [], counted: clips, using: &seed) {
+            _ = state.answer(check.wordID, right: true, current: levels(check.wordID), in: check.clip.id)
+        }
+        state.finishRound(missed: [])
     }
 
     var collectible: [Word] { library.words.values.filter { canCollect($0) }.sorted { $0.id < $1.id } }

@@ -4,20 +4,17 @@ import SwiftUI
 /// rows of three, then under All every word not met yet face down in gray. Chips filter by status.
 /// The grid deals itself in 45ms apart. A tap deals that card up large over a blur of the grid, where
 /// it sways and turns like any large card; "Open the dictionary" opens it on the clip the word came
-/// from, and a tap outside puts it back. Settings opens from the header. It is the Words tab, which
-/// the words seen pill over the feed also opens.
+/// from, and a tap outside puts it back. The drawer keeps the paused speaker underneath.
 struct YourWordsView: View {
-    @Bindable var app: AppModel
+    let app: AppModel
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.cardsStill) private var still
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Binding var path: [Destination]
     @State private var filter: Filter = .all
     @State private var opened: CollectedWord?
     @State private var dealt = false
     @State private var gridWidth: CGFloat = 0
     @State private var selection: DictionarySelection?
-
-    enum Destination: Hashable { case settings }
 
     enum Filter: Hashable, Identifiable {
         case all
@@ -40,19 +37,15 @@ struct YourWordsView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        Group {
             let collection = app.collection
             let shown = collection.filter { filter.holds($0.status) }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    header
-                    Text("Your words")
-                        .font(.system(size: 32, weight: .bold))
-                        .padding(.top, 18)
                     Text(subtitle(collection))
                         .font(.system(size: 15))
-                        .foregroundStyle(LBColor.textMuted)
-                        .padding(.top, 2)
+                        .foregroundStyle(LBColor.text)
+                        .padding(.top, 12)
                         .accessibilityIdentifier("words-count")
                     if collection.isEmpty {
                         empty
@@ -72,33 +65,20 @@ struct YourWordsView: View {
             }
             .scrollIndicators(.hidden)
             .foregroundStyle(LBColor.text)
+            .accessibilityHidden(opened != nil)
             .collectionBlur(opened != nil, reduceTransparency: reduceTransparency)
             .overlay { if let opened { openCard(opened) } }
-            .background(LBColor.ink.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: Destination.self) { destination in
-                switch destination {
-                case .settings:
-                    SettingsView().tint(.white)
-                }
-            }
+            .background { ProgressGlass().ignoresSafeArea() }
+            .navigationTitle("Your cards")
+            .navigationBarTitleDisplayMode(.inline)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("your-words")
         .onAppear { withAnimation { dealt = true } }
+        .onDisappear { WordVoice.shared.stop() }
         .sheet(item: $selection, onDismiss: { WordVoice.shared.stop() }) { selection in
             DictionarySheet(selection: selection)
         }
-    }
-
-    private var header: some View {
-        HStack {
-            Spacer()
-            HeaderButton(label: "Settings", id: "open-settings") { path.append(.settings) } content: {
-                LBIcon.settings.image(20)
-            }
-        }
-        .padding(.top, 8)
     }
 
     private var filters: some View {
@@ -112,13 +92,15 @@ struct YourWordsView: View {
                             .font(.system(size: 14, weight: option == filter ? .semibold : .medium))
                             .foregroundStyle(option == filter ? LBColor.ink : LBColor.text)
                             .padding(.horizontal, 12)
-                            .frame(height: 32)
+                        .frame(height: 32)
                             .background {
                                 let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 shape.fill(option == filter ? LBColor.primary : LBColor.sheetRow)
                                     .overlay { if option == filter { FrostSweep() } }
                                     .clipShape(shape)
                             }
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityAddTraits(option == filter ? .isSelected : [])
@@ -127,7 +109,7 @@ struct YourWordsView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .padding(.top, 16)
+        .padding(.top, 10)
     }
 
     /// The cards in rows of three, scaled to the width so three fit on the smallest iPhone, then the
@@ -170,10 +152,10 @@ struct YourWordsView: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel("Close")
                 .accessibilityIdentifier("close-card")
-            VStack(spacing: 0) {
+            VStack(spacing: 12) {
+                Spacer(minLength: 0)
                 if let content = app.card(for: entry.word.id) {
                     StageCard(content: content, arrival: .rise, fresh: false)
-                        .padding(.top, LBCard.stageTop)
                 }
                 Spacer(minLength: 0)
                 Button("Open the dictionary") { openDictionary(entry) }
@@ -193,7 +175,7 @@ struct YourWordsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Every word you meet in a bang lands here, as a card.")
                 .font(.system(size: 17))
-            Button { app.tab = .watch } label: {
+            Button { dismiss() } label: {
                 Text("Watch a bang")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(LBColor.ink)
@@ -245,25 +227,5 @@ private extension View {
             .rotationEffect(.degrees(dealt || still ? 0 : -4))
             .animation(still ? .easeOut(duration: 0.2)
                        : LBMotion.cardArrive.delay(Double(min(index, 18)) * LBCard.Time.gridGap), value: dealt)
-    }
-}
-
-/// A 38pt square button on a gray fill, for the header.
-private struct HeaderButton<Content: View>: View {
-    let label: String
-    let id: String
-    let action: () -> Void
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        Button(action: action) {
-            content()
-                .foregroundStyle(LBColor.text)
-                .frame(width: 38, height: 38)
-                .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
     }
 }

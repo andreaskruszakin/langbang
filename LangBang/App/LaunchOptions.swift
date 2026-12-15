@@ -5,7 +5,8 @@ import Foundation
 ///   -reset                 start from a clean device: no topics, no words
 ///   -topics food,tokyo     skip the picker with these topics
 ///   -seedWords             a few words at every level and some EXP, so Your words has content
-///   -words                 open on the Words tab, Your words
+///   -afterIntro            begin with the first です round completed, for second-round checks
+///   -words                 open the word cards over Watch
 ///   -talk                  open on the Talk tab
 ///   -jump tests            start the feed at one state of the round: clip (past the cards),
 ///                          landscape, tests, end, or legendary (end, with the first tested word
@@ -22,7 +23,7 @@ import Foundation
 ///                          4 why, 5 good news, 6 how it works, 7 topics, 8 daily, 9 building,
 ///                          10 result, 11 reviews, 12 reminder, 13 ready
 ///   -seedDays 4            practised 4 days in a row up to yesterday, plus an older run
-///   -settings              open Settings from Your words, on the Words tab
+///   -settings              open the Settings tab
 ///   -days                  open the calendar of days from Progress (with -progress)
 ///   -progress              open Progress over the feed
 ///   -seedAwards            put a few stickers on the shelf
@@ -38,6 +39,7 @@ struct LaunchOptions {
     let reset: Bool
     let topics: [String]?
     let seedWords: Bool
+    let afterIntro: Bool
     let openWords: Bool
     let openTalk: Bool
     let openProgress: Bool
@@ -75,7 +77,8 @@ struct LaunchOptions {
         reset = arguments.contains("-reset")
         topics = value("-topics")?.split(separator: ",").map(String.init)
         seedWords = arguments.contains("-seedWords")
-        openWords = arguments.contains("-words") || arguments.contains("-settings")
+        afterIntro = arguments.contains("-afterIntro")
+        openWords = arguments.contains("-words")
         openTalk = arguments.contains("-talk")
         openProgress = arguments.contains("-progress") || arguments.contains("-days")
         jump = value("-jump")

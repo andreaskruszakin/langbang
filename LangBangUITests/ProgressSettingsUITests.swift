@@ -33,6 +33,12 @@ final class ProgressSettingsUITests: XCTestCase {
         let level = all["progress-level"].firstMatch
         XCTAssertTrue(level.label.contains("360 EXP to level 4"), level.label)
         XCTAssertTrue(all["shelf-threeDays"].firstMatch.label.contains(", earned "))
+        let recalled = all["stat-recalled"].firstMatch
+        XCTAssertTrue(recalled.label.contains("5"), recalled.label)
+        app.buttons["progress-cards"].tap()
+        XCTAssertTrue(app.staticTexts["words-count"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 4))
         card.tap()
         let calendar = all["days-sheet"].firstMatch
         XCTAssertTrue(calendar.waitForExistence(timeout: 4))

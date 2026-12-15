@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Onboarding on first run, then the feed, Your words and Talk in the tab bar.
+/// Cards stay over the clip. Only Watch, Talk and Settings change the main view.
 struct RootView: View {
     @Environment(AppModel.self) private var app
 
@@ -27,7 +27,7 @@ private struct MainView: View {
         }
         .onAppear {
             guard feed == nil else { return }
-            feed = FeedViewModel(app: app, visible: app.tab == .watch)
+            feed = FeedViewModel(app: app, visible: app.tab == .watch && !app.options.openWords)
         }
     }
 }
@@ -37,21 +37,20 @@ private struct MainView: View {
 private struct MainTabs: View {
     @Bindable var app: AppModel
     let feed: FeedViewModel
-    @State private var wordsPath: [YourWordsView.Destination] = LaunchOptions.current.openSettings ? [.settings] : []
 
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $app.tab) {
                 Tab(AppModel.Tab.watch.title, image: AppModel.Tab.watch.icon.name, value: AppModel.Tab.watch) {
-                    FeedView(model: feed, onWords: { app.tab = .words })
-                        .toolbarVisibility(.hidden, for: .tabBar)
-                }
-                Tab(AppModel.Tab.words.title, image: AppModel.Tab.words.icon.name, value: AppModel.Tab.words) {
-                    YourWordsView(app: app, path: $wordsPath)
+                    FeedView(model: feed)
                         .toolbarVisibility(.hidden, for: .tabBar)
                 }
                 Tab(AppModel.Tab.talk.title, image: AppModel.Tab.talk.icon.name, value: AppModel.Tab.talk) {
                     TalkView()
+                        .toolbarVisibility(.hidden, for: .tabBar)
+                }
+                Tab(AppModel.Tab.settings.title, image: AppModel.Tab.settings.icon.name, value: AppModel.Tab.settings) {
+                    NavigationStack { SettingsView() }
                         .toolbarVisibility(.hidden, for: .tabBar)
                 }
             }
@@ -73,16 +72,16 @@ private extension AppModel.Tab {
     var title: String {
         switch self {
         case .watch: "Watch"
-        case .words: "Words"
         case .talk: "Talk"
+        case .settings: "Settings"
         }
     }
 
     var icon: LBIcon {
         switch self {
         case .watch: .watch
-        case .words: .saved
         case .talk: .talk
+        case .settings: .settings
         }
     }
 }
@@ -158,7 +157,7 @@ private struct StudyBar: View {
     private func label(_ tab: AppModel.Tab) -> some View {
         HStack(spacing: 6) {
             tab.icon.image(18)
-            Text(tab.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+            Text(tab.title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.88)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 44)

@@ -248,14 +248,16 @@ final class CoreLoopUITests: XCTestCase {
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-freezeAt", "2.05", "-reduceMotion"]
         app.launch()
         let watch = app.buttons["tab-watch"]
-        let words = app.buttons["tab-words"]
         let talk = app.buttons["tab-talk"]
+        let settings = app.buttons["tab-settings"]
         XCTAssertTrue(watch.waitForExistence(timeout: 5))
         XCTAssertTrue(watch.isSelected)
-        for tab in [watch, words, talk] {
+        for tab in [watch, talk, settings] {
             XCTAssertGreaterThanOrEqual(tab.frame.height, 44)
             XCTAssertTrue(tab.isHittable)
         }
+        XCTAssertLessThan(watch.frame.midX, talk.frame.midX)
+        XCTAssertLessThan(talk.frame.midX, settings.frame.midX)
         let hand = app.buttons["hand-card"].frame
         let tools = app.buttons["clip-tools"]
         XCTAssertEqual(tools.frame.width, 100, accuracy: 1)
@@ -273,9 +275,9 @@ final class CoreLoopUITests: XCTestCase {
         }
         let clip = app.descendants(matching: .any)["active-clip"].firstMatch
         let first = clip.label
-        words.tap()
-        XCTAssertTrue(app.staticTexts["words-count"].waitForExistence(timeout: 4))
-        XCTAssertTrue(words.isSelected)
+        settings.tap()
+        XCTAssertTrue(app.buttons["settings-goal"].waitForExistence(timeout: 4))
+        XCTAssertTrue(settings.isSelected)
         talk.tap()
         let call = app.buttons["talk-button"]
         XCTAssertTrue(call.waitForExistence(timeout: 4))
@@ -287,7 +289,7 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(watch.isSelected)
     }
 
-    func testPauseSurvivesAVisitToWords() {
+    func testPauseSurvivesTheCardsDrawer() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual"]
         app.launch()
@@ -298,14 +300,53 @@ final class CoreLoopUITests: XCTestCase {
         let picture = clip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         picture.tap()
         XCTAssertTrue(paused.waitForExistence(timeout: 3))
-        app.buttons["tab-words"].tap()
+        app.buttons["words-seen"].tap()
         XCTAssertTrue(app.staticTexts["words-count"].waitForExistence(timeout: 4))
-        app.buttons["tab-watch"].tap()
+        app.buttons["close-words"].tap()
+        XCTAssertTrue(app.staticTexts["words-count"].waitForNonExistence(timeout: 4))
         XCTAssertTrue(clip.waitForExistence(timeout: 4))
         XCTAssertEqual(clip.label, first)
         XCTAssertTrue(paused.exists, "Returning to Watch overrode the learner's pause")
         picture.tap()
         XCTAssertTrue(paused.waitForNonExistence(timeout: 3))
+    }
+
+    func testEarlierWordJoinsThisRoundAndReturnsWithoutGivingAwayTheAnswer() {
+        let app = XCUIApplication()
+        let base = ["-reset", "-muted", "-topics", "food", "-manual", "-afterIntro", "-traceHaptics"]
+        app.launchArguments = base + ["-jump", "clip"]
+        app.launch()
+        let clip = app.descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(clip.waitForExistence(timeout: 6))
+        clip.swipeUp()
+        let trace = app.staticTexts["haptic-trace"]
+        expectation(for: NSPredicate(format: "label CONTAINS 'comeback@'"), evaluatedWith: trace)
+        waitForExpectations(timeout: 10)
+        XCTAssertEqual(app.staticTexts["english-line"].firstMatch.label, "It's delicious.")
+        for id in ["desu", "oishii"] {
+            app.buttons["token-\(id)"].firstMatch.tap()
+            let close = app.buttons["close-preview"]
+            XCTAssertTrue(close.waitForExistence(timeout: 4))
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 4))
+        }
+        XCTAssertEqual(trace.label.components(separatedBy: "comeback@").count - 1, 1)
+
+        app.launchArguments = base + ["-jump", "tests", "-markRight", "-reduceMotion", "-seed", "7"]
+        app.launch()
+        let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
+        XCTAssertTrue(right.waitForExistence(timeout: 10))
+        right.tap()
+        expectation(for: NSPredicate(format: "label CONTAINS 'です'"), evaluatedWith: app.staticTexts["test-question"])
+        waitForExpectations(timeout: 12)
+        XCTAssertFalse(app.staticTexts["english-line"].exists)
+        XCTAssertFalse(trace.label.contains("comeback@"))
+        let result = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'status-pill' AND label CONTAINS 'You remembered です'")
+        ).firstMatch
+        XCTAssertFalse(result.exists)
+        right.tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 3))
     }
 
     func testNextVideoIsReadyBeforeTheSwipeFinishes() throws {
@@ -643,10 +684,8 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(tokens.firstMatch.waitForExistence(timeout: 3))
     }
 
-    /// The words seen pill opens the Words tab: Your words filters by status, a card deals up large
-    /// and opens the dictionary, Settings sits in its header, and the bar reaches Talk and back to
-    /// Watch.
-    func testWordsTabFiltersAndHoldsSettings() {
+    /// The grid and dictionary share a paused visit, even when the learner opens a filter.
+    func testCardsDrawerFiltersAndOpensDictionary() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords", "-jump", "clip"]
         app.launch()
@@ -675,20 +714,14 @@ final class CoreLoopUITests: XCTestCase {
         let dictionary = app.buttons["open-dictionary"]
         XCTAssertTrue(dictionary.waitForExistence(timeout: 3), "The card never dealt up")
         dictionary.tap()
-        // The dictionary's first tab; the sheet over Words keeps the grid's identifier.
         XCTAssertTrue(app.buttons["Meaning"].waitForExistence(timeout: 3))
-        app.swipeDown(velocity: .fast)
+        let handle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38))
+        handle.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(app.buttons["Meaning"].waitForNonExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["open-talk"].exists, "Talk is a tab now, not a header button")
-        let settings = app.buttons["open-settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 3))
-        settings.tap()
-        XCTAssertTrue(app.buttons["settings-goal"].waitForExistence(timeout: 3))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons["tab-talk"].tap()
-        XCTAssertTrue(app.buttons["talk-button"].waitForExistence(timeout: 3))
-        app.buttons["tab-watch"].tap()
+        app.buttons["close-words"].tap()
+        XCTAssertTrue(count.waitForNonExistence(timeout: 3))
         XCTAssertTrue(seen.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["tab-watch"].isSelected)
     }
 
     /// Waits for a filtered grid to hold the count it should, so the next tap lands on settled cards.

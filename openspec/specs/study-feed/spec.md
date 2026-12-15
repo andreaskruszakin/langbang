@@ -7,7 +7,7 @@ Let a learner watch Japanese clips, look up individual words and check what they
 ## Requirements
 
 ### Requirement: Keep the study palette across the app
-Onboarding, Watch, Your words, dictionary sheets and clip controls SHALL use dark surfaces. Lookups inside a clip SHALL keep the white paper of the subtitle preview. The fourteen onboarding steps MUST keep their layout, wording and actions.
+Onboarding, Watch, Your cards, dictionary sheets and clip controls SHALL use dark surfaces. Lookups inside a clip SHALL keep the white paper of the subtitle preview. The fourteen onboarding steps MUST keep their layout, wording and actions.
 
 #### Scenario: Choose a level
 - **WHEN** the learner selects a level
@@ -85,18 +85,18 @@ The feed SHALL preview the first frames of up to two upcoming clips in playback 
 - **THEN** no clip appears behind the last speaker
 
 ### Requirement: Keep the clip when changing tabs
-The app SHALL keep the active clip when the learner switches between Watch, Words and Talk. Every tab SHALL expose its selection and a rectangular tap area at least 44 points high. Only the white selection SHALL have a cutout on each short side.
+The app SHALL keep the active clip when the learner switches between Watch, Talk and Settings, in that order. Every tab SHALL expose its selection and a rectangular tap area at least 44 points high. Only the white selection SHALL have a cutout on each short side.
 
 #### Scenario: Switch tabs
-- **WHEN** the learner selects Words or Talk
+- **WHEN** the learner selects Talk or Settings
 - **THEN** the ticket and its cutouts follow the selection inside a fixed bar. Reduce Motion switches the selection without a slide or glint.
 
 #### Scenario: Look up a word between clips
-- **WHEN** a learner visits Words and Talk, then returns to Watch
+- **WHEN** a learner visits Talk and Settings without changing topics, then returns to Watch
 - **THEN** the same clip is in front and the bar leaves the study and call controls clear
 
 #### Scenario: Leave a paused clip
-- **WHEN** a learner pauses the picture, visits Words and returns to Watch
+- **WHEN** a learner pauses the picture, opens the card collection and returns to Watch
 - **THEN** the clip stays paused until the learner taps it again
 
 #### Scenario: Show a word or a question
@@ -129,8 +129,26 @@ The card under the clip SHALL show round details on tap, with the word, meaning,
 - **WHEN** the learner opens the dictionary from round details
 - **THEN** playback stays paused until both sheets close, and a deliberate pause survives dismissal
 
+### Requirement: Keep cards in the learning loop
+The word counter and Your progress SHALL both open Your cards over the paused feed. Both views SHALL use the same glass background and preserve the clip's playback state.
+
+#### Scenario: Follow a word from a clip to its dictionary entry
+- **WHEN** a learner opens the counter, filters cards, picks one and opens the dictionary
+- **THEN** closing the dictionary returns to the filtered drawer, and closing that drawer returns to the same clip
+
+#### Scenario: Find cards from the streak
+- **WHEN** a learner opens the flame and selects Your cards
+- **THEN** the grid opens in the same drawer and Back returns to progress
+
+### Requirement: Separate exposure from recall
+Words seen SHALL count distinct words encountered, excluding proper names. Words recalled SHALL count each word answered correctly at least once. Placement, seeing a word and marking it known MUST NOT earn recall credit.
+
+#### Scenario: Start from zero
+- **WHEN** a learner watches all eleven introductory clips without answering a check
+- **THEN** the five distinct terms count as seen, none as recalled, and the eleven names count towards neither total
+
 ### Requirement: Show EXP in the level row
-The level row SHALL show the full award in place. Its mini deck SHALL open Your words and count each distinct word once. EXP and onboarding SHALL blend the sticker's warm and cool edges into a pale centre without stripes. A reflection SHALL cross only the completed part once per gain. Reduce Motion SHALL skip the sweep and preserve the colours.
+The level row SHALL show the full award in place. Its mini deck SHALL open Your cards. EXP and onboarding SHALL blend the sticker's warm and cool edges into a pale centre without stripes. A reflection SHALL cross only the completed part once per gain. Reduce Motion SHALL skip the sweep and preserve the colours.
 
 #### Scenario: Finish a clip
 - **WHEN** a clip earns 10 EXP
@@ -233,6 +251,17 @@ The clip SHALL distinguish a tap to pause or resume from a double tap to mark a 
 #### Scenario: Undo a like
 - **WHEN** the learner opens the dots and taps Liked
 - **THEN** the menu closes without another star, playback returns to its previous state and the next visit shows Like
+
+### Requirement: Bring back a word in a new sentence
+After the introductory round, the planner SHALL alternate examples of the new word with review, aiming for five of each in the ten follow-ups. It SHALL prefer unwatched clips with no unknown words, favouring missed cards and cards heard less recently. When one group runs short the other MAY fill the remaining places.
+
+#### Scenario: Hear two words together
+- **WHEN** the learner has met です, then meets 美味しい and hears 美味しいです
+- **THEN** each drawing appears as its word is spoken and the two words join above “It's delicious.” Both words remain individually tappable. The moment adds no extra EXP, examples or pauses.
+
+#### Scenario: Recognise the earlier word
+- **WHEN** the learner reaches the checks after watching the paired clip
+- **THEN** the new word comes first and an earlier card may return even after a correct answer last round. The clip MUST hide the drawings, glosses and translation until the learner answers. A correct answer acknowledges the return, and a miss stays marked for review.
 
 ### Requirement: Ask about a clip after it plays
 Each check SHALL play a familiar clip with its card face down before showing exactly four meanings, one correct. The subtitle SHALL omit English during the check. The card MUST hide its illustration until the learner answers.

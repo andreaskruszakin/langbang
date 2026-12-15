@@ -37,6 +37,8 @@ final class FeedViewModel {
     struct Round {
         let number: Int
         let plan: RoundPlan
+        let reviewWords: [String]
+        let bridge: (clip: Clip, word: String)?
         /// The page the opening clip plays on, where the cards show.
         let openingPageID: String?
         /// New words whose card has not shown yet. The first one is on screen.
@@ -214,11 +216,16 @@ final class FeedViewModel {
     /// tests page.
     private func startRound() {
         rounds += 1
-        let plan = RoundPlanner.plan(clips: app.library.clipOrder(for: app.topics), words: app.library.words,
-                                     levels: app.levelOf, watched: app.watched)
+        let review = app.state.reviewWords
+        let ordered = app.library.clipOrder(for: app.topics)
+        let planner = RoundPlanner(clips: ordered, words: app.library.words, levels: app.levelOf)
+        let plan = RoundPlanner.plan(clips: ordered, words: app.library.words,
+                                     levels: app.levelOf, watched: app.watched, reviewWords: review)
+        let bridge = planner.bridge(in: plan.clips, newWords: plan.newWords, reviewWords: review)
         let clips = [plan.opening].compactMap { $0 } + plan.clips
         let added = clips.map { Page(id: "\(rounds)-\($0.id)", kind: .clip($0)) }
-        round = Round(number: rounds, plan: plan, openingPageID: plan.opening == nil ? nil : added.first?.id,
+        round = Round(number: rounds, plan: plan, reviewWords: review, bridge: bridge,
+                      openingPageID: plan.opening == nil ? nil : added.first?.id,
                       cardsLeft: plan.newWords)
         pages += added
         pages.append(Page(id: "\(rounds)-tests", kind: .tests))
@@ -293,6 +300,17 @@ final class FeedViewModel {
     /// The round's new word, the one your card in hand belongs to.
     var handWord: String? { round?.plan.newWords.first }
 
+    /// Match a single spoken line. Preloaded cards reserve the same space as the active clip.
+    func comeback(in page: Page, line: ClipLine) -> [Int]? {
+        guard resumeID == nil, let bridge = round?.bridge,
+              page.clip?.id == bridge.clip.id, let handWord else { return nil }
+        let tokens = bridge.clip.tokens
+        let range = line.from..<min(line.to, tokens.count)
+        guard let new = range.first(where: { tokens[$0].word == handWord }),
+              let old = range.first(where: { tokens[$0].word == bridge.word }) else { return nil }
+        return [min(old, new), max(old, new)]
+    }
+
     var exampleCount: Int {
         guard let round, let handWord else { return 0 }
         return round.plan.examples(of: handWord, in: round.counted)
@@ -312,7 +330,7 @@ final class FeedViewModel {
         let planner = RoundPlanner(clips: app.library.clips, words: app.library.words, levels: app.levelOf)
         var preview = generator
         return planner.tests(newWords: round.plan.newWords, missed: app.missed,
-                             counted: round.counted + remaining, using: &preview).count
+                             counted: round.counted + remaining, reviewWords: round.reviewWords, using: &preview).count
     }
 
     private func activate(_ id: String?) {
@@ -480,7 +498,7 @@ final class FeedViewModel {
         guard var round, round.tests.isEmpty else { return }
         let planner = RoundPlanner(clips: app.library.clips, words: app.library.words, levels: app.levelOf)
         round.tests = planner.tests(newWords: round.plan.newWords, missed: app.missed, counted: round.counted,
-                                    using: &generator)
+                                    reviewWords: round.reviewWords, using: &generator)
         self.round = round
         if round.tests.isEmpty { finishTests() }
     }
@@ -627,7 +645,10 @@ final class FeedViewModel {
     private func applyJump() {
         guard let jump = app.options.jump else { return openDictionaryOnLaunch() }
         guard var round else { return }
-        for word in round.cardsLeft { app.collect(word, from: round.plan.opening?.id ?? "") }
+        for word in round.cardsLeft {
+            app.collect(word, from: round.plan.opening?.id ?? "")
+            app.see(word)
+        }
         round.cardsLeft = []
         self.round = round
         switch jump {
