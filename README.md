@@ -53,13 +53,15 @@ brand agency's system doesn't exist yet.
      was said in its clip, then its meaning. A line along the card's top counts five seconds, and
      then the card flies into the words counter and its clip plays. In the feed the card is the
      dark one, its drawing stamped in light ink.
-   - **The clips.** The first clip has the one new word in it. The ten after it are made of words
-     you already know, and they keep saying the new one: in round 1, 美味しい is in all ten.
+   - **The clips.** "We just met" starts with です in eleven short introductions and everyday
+     phrases. The next round teaches 美味しい. Learners at placement 1 or 2 start there directly.
+     As you pull a clip up, a band of frosted glass passes over it. Let go early and it clears.
      Subtitles are chips: the word being said turns white, with the reading above it and its
-     meaning under it, and the English sentence below. Each time the new word is said a red dot
-     flies from it into your card in hand, under the clip, and fills one of its ten pips.
-     The card also tells you how many clips are left. Swipe too soon and the clip comes
-     back once if there's still room before the checks.
+     meaning under it, and the English sentence below. Watch 80% of a clip containing the word
+     and one dot lights on the card. Replays and repeated mentions count once per clip per round.
+     The card shows the first ten dots. Tap it for the exact count, the remaining clips, the
+     upcoming quiz and the dictionary. Swipe too soon and the clip comes back once if there's
+     still room before the checks. The quiz starts when the deck ends, even with empty dots.
    - **The checks.** Five clips you have watched come back, one at a time. Japanese subtitles
      follow the speaker. When the clip ends, the tested word stays lit and four meanings appear
      under the picture. You can play the clip again. A right answer earns 20 EXP and moves the
@@ -75,9 +77,11 @@ brand agency's system doesn't exist yet.
 4. **Your words.** The collection: every word you have met as a card, the ones you have not as
    face-down backs. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
-5. **Level and progress.** A level with EXP (10 for a clip, 20 for a right answer, 50 for a round),
+5. **Level and progress.** EXP briefly replaces the level label as light crosses the bar
+   (10 for a clip, 20 for a right answer, 50 for a round). The app also tracks
    a count of unique words at the end of the bar, days in a row, a calendar of every day you
-   watched, and a shelf of stickers for milestones.
+   watched, and a shelf of stickers for milestones. Reset progress in Settings takes you back
+   to the level choice and keeps your playback preferences.
 6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
    words. You answer out loud.
 

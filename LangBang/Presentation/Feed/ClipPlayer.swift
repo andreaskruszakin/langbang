@@ -18,6 +18,8 @@ final class ClipPlayer {
     /// A finger is on the progress line. The playhead follows it and the clip holds still.
     private(set) var isScrubbing = false
     @ObservationIgnored private var playsAfterScrub = false
+    /// A seek across unwatched footage must not earn credit, even on a one-second clip.
+    @ObservationIgnored private var skippedAhead = false
     /// The furthest the playhead got since the last restart, in seconds. A full play counts as the
     /// whole duration.
     private(set) var furthest: Double = 0
@@ -49,9 +51,7 @@ final class ClipPlayer {
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
                 guard let self, !self.isScrubbing else { return }
-                // Only play that runs on from the furthest point counts toward it, so a scrub
-                // ahead never marks a clip watched.
-                if self.time <= self.furthest + 0.5 { self.furthest = max(self.furthest, time.seconds) }
+                if self.isPlaying && !self.skippedAhead { self.furthest = max(self.furthest, time.seconds) }
                 self.time = time.seconds
                 self.checkMark()
             }
@@ -105,6 +105,7 @@ final class ClipPlayer {
         isSlow = slow
         time = 0
         furthest = 0
+        skippedAhead = false
         player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
         play()
     }
@@ -125,6 +126,7 @@ final class ClipPlayer {
             player.pause()
         }
         let seconds = min(max(share, 0), 1) * duration
+        skippedAhead = seconds > furthest
         time = seconds
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
@@ -139,7 +141,7 @@ final class ClipPlayer {
     func freeze(at seconds: Double) {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         time = seconds
-        furthest = max(furthest, seconds)
+        skippedAhead = seconds > furthest
         pause()
     }
 
@@ -152,10 +154,12 @@ final class ClipPlayer {
 
     private func handleEnd() {
         isSlow = false
-        if time <= furthest + 0.5 { furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest) }
+        guard isPlaying, !isScrubbing else { return }
+        if !skippedAhead { furthest = max(furthest, player.currentItem?.duration.seconds ?? furthest) }
         checkMark()
         if repeats || playsLeft > 1 {
             playsLeft -= 1
+            skippedAhead = false
             player.seek(to: .zero)
             time = 0
             play()

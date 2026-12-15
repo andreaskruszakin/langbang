@@ -2,6 +2,17 @@
 
 ## 15-12-2026
 
+- `StudyProgress` and `RoundPlanner` give "We just met" a full round on です. The old placement
+  could leave the learner with one clip and no quiz. `AppModel.resetProgress` clears placement
+  and opens the level choice. `WordCard` and `ReadyStep` use the starter meaning.
+- `FeedViewModel` counts a word once per distinct clip at 80%. `ClipPlayer` excludes skipped
+  footage. `DotFlights` handles the animation. `RoundSummary` shows the count, what comes next
+  and a dictionary link without restarting the clip.
+- `Deck`, `ClipPage` and `Spill.metal` pull frost across the frame during the swipe. `LevelPill`
+  shows EXP in the level row with a single sweep of light, leaving the picture clear.
+- `StudyRoundTests` covers repeated mentions, replays and the first two decks. The simulator
+  checks in `CoreLoopUITests`, `OnboardingUITests` and `ProgressSettingsUITests` cover the drag,
+  lookup, EXP, reset and first round.
 - `SubtitleLine` uses `Token.isSpoken` to keep punctuation dark. In `real-12` the start and
   end of これ both read 2.22 seconds. `real.source.json` and `clips.json` now give it the
   estimated speech interval at 1.76 to 2.12 seconds. `StudyRoundTests` checks every token.

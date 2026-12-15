@@ -11,7 +11,7 @@ final class AppModel {
     private let store: LocalStore
 
     private(set) var state: LearnerState { didSet { store.save(state) } }
-    /// Set when EXP is earned. The top bar pops "+10 EXP" under the level pill and clears it.
+    /// Set when EXP is earned. The level bar shows the gain once.
     var expGain: ExpGain?
     struct ExpGain: Equatable {
         let id = UUID()
@@ -21,6 +21,7 @@ final class AppModel {
     /// The tab bar's three tabs. The words seen pill over the feed opens Words too.
     enum Tab: Int, CaseIterable { case watch, words, talk }
     var tab: Tab = .watch
+    private(set) var choosingLevelAgain = false
 
     init(library: ContentLibrary = .bundled(), store: LocalStore = .standard, events: EventLog = EventLog(),
          options: LaunchOptions = .current) {
@@ -177,18 +178,23 @@ final class AppModel {
             .flatMap { library.words[$0.key] }
     }
 
-    /// Clears what the learner has learned and the days they watched. Settings and the placement
-    /// result stay.
+    /// Clearing topics unmounts the old deck. Onboarding will plan a new one after placement.
     func resetProgress() {
-        state.words = [:]
-        state.watched = []
-        state.seenWords = []
-        state.missed = []
-        state.exp = 0
-        state.bangers = []
-        state.days = [:]
-        state.awards = [:]
+        var fresh = LearnerState()
+        fresh.language = state.language
+        fresh.preferences = state.preferences
+        fresh.preferences.heardHandsFree = false
+        choosingLevelAgain = true
+        state = fresh
+        tab = .watch
+        expGain = nil
+        celebration = nil
+        dayStart = nil
+        bannerWaiting = false
+        bannerUp = false
+        sessionClips = 0
         lastClip = nil
+        if let reminder = preferences.reminder { Reminders.schedule(reminder, word: nil) }
     }
 
     /// Onboarding ends by picking topics, so a learner with topics has finished it.
@@ -201,6 +207,7 @@ final class AppModel {
 
     func finishOnboarding(language: String, level: Level, topics: [String], reasons: [LearningReason],
                           goal: DailyGoal) {
+        choosingLevelAgain = false
         state.language = language
         state.level = level
         state.preferences.reasons = reasons
@@ -231,10 +238,10 @@ final class AppModel {
     var missed: [String] { state.missed }
     var watched: Set<String> { state.watched }
 
-    /// Every word met, newest first, for Your words. Grammar words make no card.
+    /// Every word met, newest first, including an explicitly taught です.
     var collection: [CollectedWord] {
         state.metWords.compactMap { id -> CollectedWord? in
-            guard let word = library.words[id], !word.isGrammar, let level = levelOf(id) else { return nil }
+            guard let word = library.words[id], canCollect(word), let level = levelOf(id) else { return nil }
             let record = state.words[id]
             let clipID = record?.clipID ?? library.clips.first { $0.contains(id) }?.id
             return CollectedWord(word: word, level: level, status: record?.status ?? .common, number: record?.number,
@@ -321,8 +328,12 @@ final class AppModel {
         events.log(.report(clip: clipID, reason: reason))
     }
 
-    /// Every word a card can be made of: all but grammar. Your words counts against it.
-    var collectible: [Word] { library.words.values.filter { !$0.isGrammar }.sorted { $0.id < $1.id } }
+    /// Grammar enters the collection only when the learner received a card for it.
+    private func canCollect(_ word: Word) -> Bool {
+        !word.isGrammar || state.words[word.id]?.number != nil
+    }
+
+    var collectible: [Word] { library.words.values.filter { canCollect($0) }.sorted { $0.id < $1.id } }
 
     /// A few words at every level and status, one needing a refresh, so Your words and the cards
     /// have something to show. めちゃくちゃ and konbini are the awkward ones: the longest word a card

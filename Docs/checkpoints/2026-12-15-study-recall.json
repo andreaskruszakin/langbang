@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-15",
+  "topic": "First round, clip credit and swipe feedback",
+  "decisions": [
+    {"what": "Start We just met with です", "why": "The old first word could leave the learner without a second clip. The tagged introductions give the word eleven contexts."},
+    {"what": "Count each clip once at 80%", "why": "Repeating a sentence on a loop filled the hand. The quiz still follows the deck even with fewer than ten examples."},
+    {"what": "Frost the picture during the drag and show gains in place", "why": "Most of the old shimmer happened offscreen. The old EXP badge covered the speaker."},
+    {"what": "Open round details before the dictionary", "why": "The learner can check the number of examples and remaining clips without losing their place."}
+  ],
+  "open": [
+    "Check swipe feel, haptics and VoiceOver on a physical phone.",
+    "The highest placement still needs more examples and 28 recordings still use the system voice."
+  ],
+  "evidence": "Docs/langbang/feed-v2/recall/README.md"
+}

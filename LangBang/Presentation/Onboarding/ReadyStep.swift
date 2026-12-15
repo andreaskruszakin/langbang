@@ -24,7 +24,7 @@ struct ReadyStep: View {
             guard flipped else { return }
             flow.act(.hop)
             if let first = firstWord {
-                flow.say(OnboardingCopy.Ready.flipped(word: first.word.written, meaning: first.word.shortMeaning))
+                flow.say(OnboardingCopy.Ready.flipped(word: first.word.written, meaning: first.word.cardMeaning(in: nil)))
             }
         }
     }
@@ -64,7 +64,7 @@ struct ReadyStep: View {
         .onTapGesture { flow.turnCard(charged: 0.4) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(!flow.flipped ? "Your first word, face down"
-                            : firstWord.map { "\($0.word.written), \($0.word.shortMeaning)" } ?? "")
+                            : firstWord.map { "\($0.word.written), \($0.word.cardMeaning(in: nil))" } ?? "")
         .accessibilityAddTraits(flow.flipped ? [] : .isButton)
         .accessibilityIdentifier("ready-card")
     }

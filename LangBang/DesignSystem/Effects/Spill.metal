@@ -40,10 +40,16 @@ inline float fade(float t) {
 [[ stitchable ]] half4 glassSmear(float2 position, SwiftUI::Layer layer, float2 size, float p,
                                   float ribs, float refract, float blur, float disperse, float sheen,
                                   float tint) {
-    float f = fract(position.x / max(size.x, 1.0) * max(ribs, 1.0));
+    // A curved front rises through the frame as the finger pulls. Each side
+    // of the crest refracts a slightly different part of the original picture.
+    float2 uv = position / max(size, float2(1.0));
+    float wave = uv.y - (1.12 - p * 1.26) + 0.09 * sin(uv.x * 5.0 + p * 3.2);
+    float crest = exp(-wave * wave * 32.0) * smoothstep(0.0, 0.22, p);
+    float f = fract(uv.x * max(ribs, 1.0) + crest * 0.38 + p * 0.32);
     float s = ribs > 0.0 ? f - 0.5 : 0.0;
-    float bend = s * refract * p;
-    float d = disperse * p * (1.0 + abs(s)) * tint;
+    float frost = min(1.0, p + crest * 0.44);
+    float bend = sin(s * 4.2) * 0.5 * refract * frost;
+    float d = disperse * frost * (1.0 + abs(s)) * tint;
     float spread = 0.2 * tint;
 
     float3 c = float3(0.0);
@@ -52,7 +58,7 @@ inline float fade(float t) {
     for (int i = 0; i < 24; i++) {
         float k = float(i) / 23.0 * 2.0 - 1.0;
         float w = 1.05 - abs(k);
-        float dy = k * blur * p;
+        float dy = k * blur * frost;
         half4 g = spill::tap(layer, position + float2(bend, dy), size);
         half4 r = spill::tap(layer, position + float2(bend * (1.0 + spread), dy + d), size);
         half4 b = spill::tap(layer, position + float2(bend * (1.0 - spread), dy - d), size);
@@ -65,7 +71,13 @@ inline float fade(float t) {
 
     float edge = ribs > 0.0 ? smoothstep(0.38, 0.5, abs(s)) : 0.0;
     float light = (edge * sheen + (0.5 - abs(s)) * sheen * 0.25 * step(0.5, ribs)) * p;
-    c += light * alpha;
+    float3 fringe = mix(float3(0.12, 0.46, 1.0), float3(1.0, 0.25, 0.10),
+                        smoothstep(-0.3, 0.3, s));
+    float filaments = 0.5 + 0.5 * cos(uv.x * 31.0 + p * 6.0 + wave * 2.0);
+    float3 milk = float3(0.88, 0.91, 0.96) * alpha;
+    c = mix(c, milk, 0.13 * p + 0.16 * crest);
+    c += (light + crest * (0.07 + 0.13 * filaments) + fringe * tint *
+          (0.09 * p + 0.48 * crest) * (0.35 + 0.65 * filaments)) * alpha;
     return half4(half3(clamp(c, 0.0, 1.0)), half(alpha));
 }
 

@@ -7,6 +7,54 @@ final class CoreLoopUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    private func capture(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testFrostFollowsTheFingerAndClearsOnCancel() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-freezeAt", "0.48", "-traceHaptics"]
+        app.launch()
+        let clip = app.descendants(matching: .any)["active-clip"].firstMatch
+        XCTAssertTrue(clip.waitForExistence(timeout: 5))
+        let first = clip.label
+        XCTAssertTrue(app.descendants(matching: .any)["day-banner"].firstMatch.waitForNonExistence(timeout: 8))
+        let finger = clip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        let top = clip.frame.minY
+        finger.press(forDuration: 0.1, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: -68)),
+                     withVelocity: .slow, thenHoldForDuration: 1.8)
+        XCTAssertEqual(clip.label, first)
+        XCTAssertEqual(clip.frame.minY, top, accuracy: 2)
+        capture("After cancel")
+        XCTAssertTrue(app.staticTexts["haptic-trace"].label.contains("frost"))
+    }
+
+    func testRoundSummaryAndDictionaryKeepTheClip() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-freezeAt", "0.48"]
+        app.launch()
+        let hand = app.buttons["hand-card"]
+        XCTAssertTrue(hand.waitForExistence(timeout: 5))
+        let clip = app.descendants(matching: .any)["active-clip"].firstMatch
+        let first = clip.label
+        hand.tap()
+        let dictionary = app.buttons["round-dictionary"]
+        let ready = dictionary.waitForExistence(timeout: 3)
+        capture("Clips left")
+        XCTAssertTrue(ready)
+        XCTAssertTrue(app.staticTexts["5 questions"].exists)
+        dictionary.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["dictionary"].firstMatch.waitForExistence(timeout: 4))
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(dictionary.waitForExistence(timeout: 4))
+        app.buttons["round-done"].tap()
+        XCTAssertTrue(dictionary.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(clip.label, first)
+    }
+
     /// One round from end to end as the app starts, hands-free on: the cards, then each bang plays
     /// twice and the next comes with nobody touching the phone, five tests answered, and the round
     /// end counting down into the next round's card by itself.
@@ -14,6 +62,20 @@ final class CoreLoopUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seed", "7", "-markRight"]
         app.launch()
+        finishRound(app)
+    }
+
+    func testFirstRoundFromZero() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-seed", "7", "-markRight"]
+        app.launch()
+        app.walkOnboarding(level: "level-justMet", reason: "reason-anime", topics: ["anime"], goal: "goal-1")
+        XCTAssertEqual(app.staticTexts["card-word"].label, "です")
+        capture("First word")
+        finishRound(app)
+    }
+
+    private func finishRound(_ app: XCUIApplication) {
         XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 5))
         playPastCards(app)
 
@@ -231,9 +293,7 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertEqual(seen.frame.midY, level.frame.midY, accuracy: 2, "The count is not on the level's row")
     }
 
-    /// EXP arrives at the level: a "+10 EXP" chip hangs just under the level row, clear of the words
-    /// seen count, and the level's EXP is up by ten once the chip has gone in.
-    /// LANGBANG_STILLS, when set, gets a still of the chip out.
+    /// The gain replaces the level label in place, clear of both video and word count.
     func testExpArrivesBesideTheLevelPill() {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "-muted", "-topics", "food,anime", "-jump", "clip", "-manual"]
@@ -255,14 +315,15 @@ final class CoreLoopUITests: XCTestCase {
         }
         let wait = XCTNSPredicateExpectation(predicate: visible, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 15), .completed)
+        capture("EXP")
         guard let snapshot = found else { return XCTFail("No EXP chip snapshot") }
         let label = snapshot.label
         let frame = snapshot.frame
         let level = app.buttons["level-pill"]
         let seen = app.buttons["words-seen"]
         XCTAssertEqual(label, "Plus 10 EXP")
-        XCTAssertGreaterThan(frame.minY, level.frame.midY, "The chip covers the level")
-        XCTAssertLessThan(frame.maxY, level.frame.maxY + 40, "The chip isn't at the level row")
+        XCTAssertEqual(frame.midY, level.frame.midY, accuracy: 2)
+        XCTAssertLessThanOrEqual(frame.maxY, level.frame.maxY)
         XCTAssertFalse(frame.intersects(seen.frame), "The chip covers the words seen count")
         if let folder = ProcessInfo.processInfo.environment["LANGBANG_STILLS"] {
             try? XCUIScreen.main.screenshot().pngRepresentation
@@ -271,6 +332,26 @@ final class CoreLoopUITests: XCTestCase {
         let landed = NSPredicate(format: "label ENDSWITH ', 10 EXP'")
         expectation(for: landed, evaluatedWith: level)
         waitForExpectations(timeout: 3)
+    }
+
+    func testReplayDoesNotFillASecondDot() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-jump", "clip", "-manual", "-traceHaptics"]
+        app.launch()
+        let hand = app.buttons["hand-card"]
+        let counted = NSPredicate(format: "value == '1 clip with this word'")
+        expectation(for: counted, evaluatedWith: hand)
+        waitForExpectations(timeout: 12)
+        app.buttons["clip-tools"].tap()
+        let replay = app.buttons["rail-replay"]
+        XCTAssertTrue(replay.waitForExistence(timeout: 3))
+        replay.tap()
+        // The final 20% of the first clip lasts just 400ms. Check the player's event instead.
+        expectation(for: NSPredicate(format: "label CONTAINS 'replayReachedThreshold'"),
+                    evaluatedWith: app.staticTexts["haptic-trace"])
+        waitForExpectations(timeout: 10)
+        XCTAssertEqual(hand.value as? String, "1 clip with this word")
+        XCTAssertTrue(app.buttons["level-pill"].label.hasSuffix(", 10 EXP"))
     }
 
     func testSubtitleModesFromMore() {

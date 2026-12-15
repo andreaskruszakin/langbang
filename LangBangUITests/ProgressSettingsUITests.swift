@@ -7,6 +7,23 @@ final class ProgressSettingsUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testResetReturnsToPlacement() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords", "-settings"]
+        app.launch()
+        XCTAssertTrue(app.buttons["settings-reset"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        app.buttons["settings-reset"].tap()
+        let reset = app.alerts.buttons["Reset"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 3))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Reset"
+        shot.lifetime = .keepAlways
+        add(shot)
+        reset.tap()
+        XCTAssertTrue(app.buttons["level-justMet"].waitForExistence(timeout: 5))
+    }
+
     /// Onboarding to the feed with a goal of one round: travel picks food and Tokyo life, the feed
     /// opening makes day one, and Progress shows the goal in rounds.
     func testOnboardingGoalCountsInRoundsAndDayOneCounts() {

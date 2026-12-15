@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The red dot that leaves the new word each time it is said and flies on an arc into the next empty
+/// The red dot that leaves the new word when a distinct clip counts and flies into the next empty
 /// pip on your card in hand, trailing red on one side of its path and blue on the other. Frames are in
 /// the feed's `DotFlights.space`. A pip lights when its dot lands, not before.
 @Observable
@@ -14,34 +14,27 @@ final class DotFlights {
 
     static let space = "feed"
 
-    /// Pips lit on your card this round, and dots still in the air.
-    private(set) var landed = 0
+    /// The round owns credit. The animation only tracks dots still in the air.
     private(set) var flights: [Flight] = []
+    @ObservationIgnored var origins: [String: CGRect] = [:]
     /// Where each pip on your card is, as the card reports it.
     @ObservationIgnored var pips: [Int: CGRect] = [:]
 
-    /// The new word was said, at `from`. With every pip lit, or Reduce Motion on, the pip just lights.
-    func launch(from: CGRect, still: Bool) {
-        let index = landed + flights.count
-        guard index < LBFeed.pips else { return }
-        guard !still, let pip = pips[index] else {
-            landed += 1
-            return
-        }
+    func launch(clipID: String, index: Int, still: Bool) {
+        guard !still, let from = origins[clipID], !from.isEmpty, let pip = pips[index] else { return }
         let flight = Flight(from: CGPoint(x: from.midX, y: from.minY), to: CGPoint(x: pip.midX, y: pip.midY), start: .now)
         flights.append(flight)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(LBFeed.dotFlight))
             guard let self, self.flights.contains(where: { $0.id == flight.id }) else { return }
             self.flights.removeAll { $0.id == flight.id }
-            self.landed += 1
             Haptics.tap()
         }
     }
 
     /// A new round starts the card's pips over.
     func reset() {
-        landed = 0
+        origins = [:]
         flights = []
     }
 }

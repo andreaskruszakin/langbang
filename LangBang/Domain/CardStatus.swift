@@ -44,13 +44,15 @@ enum CardStatus: Int, CaseIterable, Comparable, Codable {
 /// The content sets it per word as `cardKind`; a word without one is Doing or Describing from its part
 /// of speech, else Thing.
 enum CardKind: String, CaseIterable {
-    case food, place, thing, feeling, doing, describing, time
+    case food, place, thing, feeling, doing, describing, time, ending
 
-    var title: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+    var title: String { self == .ending ? "Polite ending" : rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 
     init(word: Word) {
         if let set = word.cardKind.flatMap(CardKind.init(rawValue:)) {
             self = set
+        } else if word.id == "desu" {
+            self = .ending
         } else if word.pos.contains("verb"), !word.pos.contains("adverb") {
             self = .doing
         } else if word.pos.contains("adjective") {

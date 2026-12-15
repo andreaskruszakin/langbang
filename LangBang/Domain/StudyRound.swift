@@ -57,6 +57,11 @@ struct RoundPlan: Equatable {
     /// Unknown words in the opening clip, in the order they are said. One card each.
     let newWords: [String]
     let clips: [Clip]
+
+    /// A replay, a requeued page and a second mention in one sentence share the clip's ID.
+    func examples(of word: String, in counted: [Clip]) -> Int {
+        Set(counted.filter { $0.contains(word) }.map(\.id)).count
+    }
 }
 
 /// One test: replay `clip`, then ask what the word at `tokenIndex` means.
@@ -139,6 +144,23 @@ struct RoundPlanner {
     /// since a clip holding the round's new word only stops having unknown words once it has one.
     static func plan(clips: [Clip], words: [String: Word], levels: @escaping (String) -> Int?,
                      watched: Set<String>) -> RoundPlan {
+        // Alternate names and short phrases so the first round covers five meanings
+        // even if the learner chose a topic with no introductory clips.
+        if words["desu"] != nil, levels("desu") == nil {
+            let starters = clips.filter { $0.newWord == "desu" && $0.contains("desu") }
+                .sorted { $0.id.compare($1.id, options: .numeric) == .orderedAscending }
+            let groups = Dictionary(grouping: starters) { clip in
+                clip.wordIDs.allSatisfy { $0 == "desu" || words[$0]?.isName == true }
+            }
+            let names = groups[true] ?? [], phrases = groups[false] ?? []
+            let order = (0..<max(names.count, phrases.count)).flatMap { index in
+                [names, phrases].compactMap { $0.indices.contains(index) ? $0[index] : nil }
+            }
+            if let first = order.first, order.count > StudyRules.clipsPerRound {
+                return RoundPlan(opening: first, newWords: ["desu"],
+                                 clips: Array(order.dropFirst().prefix(StudyRules.clipsPerRound)))
+            }
+        }
         let before = RoundPlanner(clips: clips, words: words, levels: levels)
         let opening = before.opening(watched: watched)
         let newWords = opening.map(before.unknownWords) ?? []
@@ -157,9 +179,9 @@ struct RoundPlanner {
         var order: [String] = []
         for clip in counted {
             for (index, token) in clip.tokens.enumerated() {
-                // Particles, the copula and auxiliaries hold a sentence together and mean nothing on
-                // their own, so "What does を mean?" has no fair answer; names have one meaning, themselves.
-                guard let id = token.word, let word = words[id], !word.isGrammar, !word.isName,
+                // Only the starter lesson explicitly teaches a grammar word.
+                guard let id = token.word, let word = words[id], !word.isName,
+                      !word.isGrammar || (id == "desu" && (newWords.contains(id) || missed.contains(id))),
                       !word.shortMeaning.isEmpty, whereSaid[id] == nil else { continue }
                 whereSaid[id] = (clip, index)
                 order.append(id)
@@ -180,9 +202,10 @@ struct RoundPlanner {
             guard let place = whereSaid[id], let word = words[id] else { return nil }
             let wrong = distractors(for: word, using: &generator)
             guard wrong.count == 3 else { return nil }
-            let choices = ([word.shortMeaning] + wrong).shuffled(using: &generator)
+            let meaning = word.cardMeaning(in: place.clip.tokens[place.token])
+            let choices = ([meaning] + wrong).shuffled(using: &generator)
             return TestQuestion(clip: place.clip, tokenIndex: place.token, wordID: id, choices: choices,
-                                answer: choices.firstIndex(of: word.shortMeaning) ?? 0)
+                                answer: choices.firstIndex(of: meaning) ?? 0)
         }
     }
 

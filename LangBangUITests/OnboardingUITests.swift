@@ -16,6 +16,11 @@ final class OnboardingUITests: XCTestCase {
         app.launch()
         app.walkOnboarding(level: "level-justMet", reason: "reason-anime", topics: ["anime"], goal: "goal-1")
         XCTAssertEqual(app.staticTexts["card-number"].label, "No. 1")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "First word"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertEqual(app.staticTexts["card-word"].label, "です")
         let play = app.buttons["play-clip"]
         while play.waitForExistence(timeout: 1.5) { play.tap() }
         XCTAssertTrue(app.staticTexts["english-line"].firstMatch.waitForExistence(timeout: 5))

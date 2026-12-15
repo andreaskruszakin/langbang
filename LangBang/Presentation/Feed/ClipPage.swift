@@ -76,7 +76,6 @@ struct ClipPage: View {
             if let player {
                 PlayerLayerView(player: player.player, fill: !clip.isLandscape)
                     .accessibilityHidden(true)
-                if !clip.isLandscape { ClipScrim().allowsHitTesting(false) }
                 if let still = player.stillForCut(cut > 0.001) {
                     GeometryReader { proxy in
                         Image(uiImage: still)
@@ -84,11 +83,13 @@ struct ClipPage: View {
                             .aspectRatio(contentMode: clip.isLandscape ? .fit : .fill)
                             .frame(width: proxy.size.width, height: proxy.size.height)
                             .clipped()
-                            .glassSmear(progress: cut)
+                            .glassSmear(progress: cut, style: .swipe)
+                            .onAppear { CardHapticTrace.shared.mark("frost") }
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
+                if !clip.isLandscape { ClipScrim().allowsHitTesting(false) }
                 Color.clear
                     .contentShape(Rectangle())
                     .gesture(SpatialTapGesture(count: 2, coordinateSpace: .named("clip"))

@@ -292,6 +292,45 @@ final class StudyRoundTests: XCTestCase {
                       words: content.appendingPathComponent("words.json"))
     }
 
+    func testFirstTimeLearnerGetsDesuThenTheBeginnerDeck() throws {
+        let real = try bundledCatalogue()
+        var state = learner { $0.placementBand = 0 }
+        let levels: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: 2) }
+        let round = RoundPlanner.plan(clips: real.clips.reversed(), words: real.words, levels: levels, watched: [])
+        XCTAssertEqual(round.newWords, ["desu"])
+        XCTAssertEqual(CardKind(word: try XCTUnwrap(real.words["desu"])).title, "Polite ending")
+        let opening = try XCTUnwrap(round.opening)
+        XCTAssertEqual(opening.id, "real-66")
+        XCTAssertEqual(round.clips.count, 10)
+        let played = [opening] + round.clips
+        XCTAssertEqual(round.examples(of: "desu", in: played), 11)
+        state.collect("desu", from: opening.id)
+        played.forEach { state.countClip($0) }
+        let planner = RoundPlanner(clips: real.clips, words: real.words) { [state] in
+            state.level(of: $0, in: real.words, defaultBand: 2)
+        }
+        var generator = SeededGenerator(seed: 7)
+        let checks = planner.tests(newWords: round.newWords, missed: [], counted: played, using: &generator)
+        XCTAssertEqual(checks.map(\.wordID), ["desu", "kore", "basuketto", "konnichiwa", "koto"])
+        XCTAssertEqual(checks.map { $0.choices[$0.answer] }, ["am, is, are", "this", "basketball", "hello", "also known as"])
+        for check in checks { XCTAssertEqual(Set(check.choices).count, 4) }
+        let next = RoundPlanner.plan(clips: real.clips, words: real.words, levels: planner.levels, watched: state.watched)
+        XCTAssertEqual(next.newWords, ["oishii"])
+        XCTAssertEqual(next.clips.count, 10)
+    }
+
+    func testTenReplaysAndTwoMentionsInOneClipAreOneExample() throws {
+        let real = try bundledCatalogue()
+        let twice = try XCTUnwrap(real.clips.first { $0.id == "real-12" })
+        let next = try XCTUnwrap(real.clips.first { $0.id == "real-33" })
+        let unrelated = try XCTUnwrap(real.clips.first { $0.id == "real-66" })
+        let round = RoundPlan(opening: twice, newWords: ["oishii"], clips: [unrelated, next])
+        let replays = Array(repeating: twice, count: 10)
+        XCTAssertEqual(round.examples(of: "oishii", in: []), 0)
+        XCTAssertEqual(round.examples(of: "oishii", in: replays + [unrelated]), 1)
+        XCTAssertEqual(round.examples(of: "oishii", in: replays + [next]), 2)
+    }
+
     func testKaraokeLightsEveryWordAndSkipsPunctuation() throws {
         for clip in try bundledCatalogue().clips {
             for token in clip.tokens {

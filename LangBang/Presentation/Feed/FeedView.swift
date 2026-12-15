@@ -14,7 +14,9 @@ struct FeedView: View {
     @State private var more: Clip?
     @State private var openedMore = false
     @State private var showTools = false
+    @State private var showRound = false
     @State private var flights = DotFlights()
+    @Environment(\.cardsStill) private var still
 
     var body: some View {
         // The tab bar's top edge, read before the pages ignore the safe area.
@@ -38,7 +40,7 @@ struct FeedView: View {
                 .padding(.horizontal, LBFeed.inset)
 
             if model.card == nil, let clip = model.activePage?.clip {
-                HandRow(model: model, flights: flights, clip: clip, showTools: $showTools)
+                HandRow(model: model, flights: flights, clip: clip, showTools: $showTools, showRound: $showRound)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .transition(.opacity)
             }
@@ -49,6 +51,11 @@ struct FeedView: View {
             }
 
             FeedTopBar(onProgress: { showProgress = true }, onWords: onWords)
+                .background {
+                    if !model.hidesTabBar {
+                        LBColor.ink.opacity(0.78).ignoresSafeArea(edges: .top)
+                    }
+                }
             NoticeView(model: model)
             CelebrationStamp()
             if showTools, let clip = model.activePage?.clip, model.card == nil {
@@ -64,8 +71,12 @@ struct FeedView: View {
             model.activeChanged(from: old, to: new)
         }
         .onChange(of: model.round?.number) { _, _ in flights.reset() }
+        .onChange(of: model.exampleCount) { previous, count in
+            guard count > previous, let clip = model.round?.counted.last else { return }
+            flights.launch(clipID: clip.id, index: count - 1, still: still)
+        }
         // Topics change here or in Settings; either way the feed starts over.
-        .onChange(of: app.topics) { _, _ in model.restart() }
+        .onChange(of: app.topics) { _, topics in if !topics.isEmpty { model.restart() } }
         .sheet(item: $model.dictionary) { selection in
             DictionarySheet(selection: selection)
         }
@@ -85,7 +96,8 @@ struct FeedView: View {
             .presentationBackground(LBColor.ink)
         }
         .sheet(isPresented: $showProgress) { ProgressSheet() }
-        .onChange(of: showTopics || showProgress || more != nil) { _, covered in
+        .sheet(isPresented: $showRound) { RoundSummary(model: model) }
+        .onChange(of: showTopics || showProgress || showRound || more != nil) { _, covered in
             model.isVisible = !covered && app.tab == .watch
         }
         .task {
@@ -121,6 +133,7 @@ private struct Deck: View {
     let model: FeedViewModel
     let flights: DotFlights
     @State private var drag: CGSize = .zero
+    @State private var dragStart: ContinuousClock.Instant?
 
     var body: some View {
         let behind = min(LBFeed.behindCount, model.activePage?.clip == nil ? 0 : model.clipsLeft)
@@ -131,13 +144,15 @@ private struct Deck: View {
             }
             if let page = model.activePage, let clip = page.clip {
                 ClipPage(model: model, page: page, clip: clip, isActive: true) { frame in
-                    flights.launch(from: frame, still: reduceMotion)
+                    flights.origins[clip.id] = frame
                 }
-                .id(page.id)
+                .modifier(DragFrost(amount: reduceMotion ? 0 : min(1, max(0, -drag.height / LBFeed.throwDistance))))
                 .offset(x: drag.width * 0.4, y: drag.height)
                 .rotationEffect(.degrees(Double(drag.width) * 0.05))
                 .gesture(throwing, including: model.locksScroll ? .subviews : .all)
+                .id(page.id)
                 .transition(reduceMotion ? .opacity : .cutSmear)
+                .zIndex(1)
             }
         }
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.36), value: model.activeID)
@@ -145,18 +160,41 @@ private struct Deck: View {
     }
 
     private var throwing: some Gesture {
-        DragGesture(minimumDistance: 12)
-            .onChanged { drag = $0.translation }
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .onChanged { value in
+                guard !model.locksScroll else { return }
+                if dragStart == nil { dragStart = .now }
+                drag = value.translation
+            }
             .onEnded { value in
-                let up = min(value.translation.height, value.predictedEndTranslation.height)
-                if up < -LBFeed.throwDistance {
+                // A held card can retain the velocity of the last move. Only a quick
+                // flick can throw it before the finger crosses the distance threshold.
+                let quick = dragStart.map { $0.duration(to: .now) < .milliseconds(250) } ?? false
+                dragStart = nil
+                let flick = quick && value.velocity.height < -450
+                if value.translation.height < -LBFeed.throwDistance || flick {
                     drag = .zero
                     model.advance()
                 } else {
                     if value.translation.height > LBFeed.throwDistance { model.retreat() }
-                    withAnimation(.spring(duration: 0.42, bounce: 0.45)) { drag = .zero }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { drag = .zero }
                 }
             }
+    }
+}
+
+/// During a drag the finger drives the glass. On release the outgoing transition
+/// takes over, without resetting the strength on the frame where the two meet.
+private struct DragFrost: AnimatableModifier {
+    @Environment(\.cutProgress) private var cut
+    var amount: CGFloat
+    var animatableData: CGFloat {
+        get { amount }
+        set { amount = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.environment(\.cutProgress, max(cut, Double(amount) * 0.88))
     }
 }
 
@@ -197,11 +235,12 @@ struct CutSmear: ViewModifier, Animatable {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.cutProgress, progress)
+            .environment(\.cutProgress, leaving ? min(1, progress * 3.5) : 0)
             .scaleEffect(leaving ? 1 : 1 - LBFeed.behindShrink * progress)
             .offset(y: leaving ? -900 * progress : LBFeed.behindDrop * progress)
             .rotationEffect(.degrees(leaving ? -8 * progress : 0))
-            .opacity(1 - progress)
+            .opacity(leaving ? min(1, (1 - progress) * 1.9) : 1 - progress)
+            .zIndex(leaving && progress > 0 ? 2 : 1)
     }
 }
 
@@ -215,7 +254,7 @@ extension AnyTransition {
     static var cutSmear: AnyTransition {
         .asymmetric(insertion: .modifier(active: CutSmear(progress: 1, leaving: false), identity: CutSmear(progress: 0, leaving: false)),
                     removal: .modifier(active: CutSmear(progress: 1, leaving: true), identity: CutSmear(progress: 0, leaving: true))
-                        .animation(.timingCurve(0.4, 0, 1, 1, duration: 0.22)))
+                        .animation(.timingCurve(0.28, 0.08, 0.5, 1, duration: 0.36)))
     }
 }
 
@@ -226,6 +265,7 @@ private struct HandRow: View {
     let flights: DotFlights
     let clip: Clip
     @Binding var showTools: Bool
+    @Binding var showRound: Bool
     @State private var bangs = 0
 
     private var remaining: String {
@@ -238,14 +278,10 @@ private struct HandRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if let word = model.handWord, let content = app.card(for: word) {
-                HandCard(content: content, remaining: remaining, lit: flights.landed, flights: flights) {
-                    model.openHandWord()
-                }
-            } else {
-                Text(remaining)
-                    .foregroundStyle(LBColor.textMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            HandCard(content: model.handWord.flatMap { app.card(for: $0) }, remaining: remaining,
+                     count: model.exampleCount, flights: flights) {
+                Haptics.tap()
+                showRound = true
             }
             Button { showTools.toggle() } label: {
                 LBIcon.more.image(20)
@@ -282,20 +318,21 @@ private struct HandRow: View {
     }
 }
 
-/// Your word's card in hand: the word and ten pips that fill one each time it is heard.
-/// A tap opens the dictionary on it.
+/// Ten pips for distinct examples. A tap shows the exact count, including any beyond ten.
 private struct HandCard: View {
-    let content: CardContent
+    @Environment(\.cardsStill) private var still
+    let content: CardContent?
     let remaining: String
-    let lit: Int
+    let count: Int
     let flights: DotFlights
     let onTap: () -> Void
+    private var lit: Int { count - flights.flights.count }
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(content.written)
+                    Text(content?.written ?? "Review")
                         .font(LBFont.japanese(18, weight: .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -318,7 +355,11 @@ private struct HandCard: View {
                     }
                 }
                 .frame(width: 56)
-                .animation(.spring(duration: 0.26, bounce: 0.5), value: lit)
+                .opacity(content == nil ? 0 : 1)
+                .animation(still ? nil : .easeOut(duration: 0.2), value: lit)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(LBColor.textMuted)
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 12)
@@ -329,7 +370,9 @@ private struct HandCard: View {
             }
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel("\(content.written), \(content.meaning). Heard \(lit) \(lit == 1 ? "time" : "times"). \(remaining)")
+        .accessibilityLabel("\(content?.written ?? "Review"). \(remaining)")
+        .accessibilityValue(count == 1 ? "1 clip with this word" : "\(count) clips with this word")
+        .accessibilityHint("Shows this round")
         .accessibilityIdentifier("hand-card")
     }
 }
@@ -439,152 +482,92 @@ private struct FeedTopBar: View {
     }
 }
 
-/// The level, flat: "Lv 4" and a thin bar filling toward the next level. EXP arriving in it: a
-/// "+10 EXP" chip slides down out of the row and counts up, holds a beat, then slides back up into
-/// it; the row takes a small bump, the bar thickens and fills, a few sparks
-/// fly off it and the phone ticks. A level up throws a bigger burst and the number rolls over. EXP
-/// that arrives while a chip is out adds to it, so a right answer and the round's +50 read as one
-/// +70. Reduce Motion fades the chip in and out and keeps the bar and the haptic.
+/// The gain briefly takes the level's place. The bar and word count never move.
 private struct LevelPill: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.cardsStill) private var reduceMotion
     let onProgress: () -> Void
-    /// The EXP the row shows. It catches up with the learner's real EXP as the chip lands, so the
-    /// bar fills when the points arrive and not before. Nil means "show the real EXP".
-    @State private var shownExp: Int?
-    /// EXP on the chip that hasn't landed yet, and the number the chip shows on its way up to it.
-    @State private var pending = 0
-    @State private var counted = 0
-    @State private var out = false
-    @State private var lit = false
-    @State private var hits = 0
-    @State private var sparks = 0
-    @State private var levelUps = 0
-    @State private var run: Task<Void, Never>?
+    @State private var gain: AppModel.ExpGain?
+    @State private var pulse: UUID?
+    private let labelWidth: CGFloat = 58
 
     var body: some View {
-        let exp = shownExp ?? app.exp
         Button(action: onProgress) {
             HStack(spacing: 10) {
-                Text("Lv \(Exp.level(for: exp))")
+                Text("Lv \(app.expLevel)")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
-                    .contentTransition(.numericText())
-                LevelBar(progress: Exp.progress(for: exp), lit: lit)
+                    .monospacedDigit()
+                    .frame(width: labelWidth, alignment: .leading)
+                    .opacity(gain == nil ? 1 : 0)
+                LevelBar(progress: app.expProgress, pulse: pulse)
             }
             .frame(height: LBLayout.feedTopBar)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .keyframeAnimator(initialValue: 1.0, trigger: hits) { row, scale in
-            row.scaleEffect(scale, anchor: .leading)
-        } keyframes: { _ in
-            CubicKeyframe(1.06, duration: 0.09)
-            SpringKeyframe(1, duration: 0.4, spring: .bouncy)
-        }
-        .bangBurst(trigger: sparks, pieces: 6, reach: 38)
-        .bangBurst(trigger: levelUps, pieces: 16, reach: 80)
-        .accessibilityLabel("Level \(Exp.level(for: exp)), \(exp) EXP")
+        .accessibilityLabel("Level \(app.expLevel), \(app.exp) EXP")
         .accessibilityIdentifier("level-pill")
-        // Outside the button's own element, so VoiceOver and the UI tests can read it.
-        .background(alignment: .bottomLeading) { chip }
-        .onChange(of: app.expGain) { _, gain in
-            guard let gain else { return }
+        .overlay(alignment: .leading) {
+            if let gain {
+                Text("+\(gain.amount) EXP")
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(.white)
+                    .frame(width: labelWidth, alignment: .leading)
+                    .allowsHitTesting(false)
+                    .accessibilityLabel("Plus \(gain.amount) EXP")
+                    .accessibilityIdentifier("exp-pop")
+                    .onChange(of: gain.id, initial: true) {
+                        CardHapticTrace.shared.mark("expShown-\(gain.amount)")
+                    }
+                    .transition(.opacity)
+            }
+        }
+        .onChange(of: app.bannerUp ? nil : app.expGain) { _, award in
+            guard let award else { return }
             app.expGain = nil
-            arrive(gain.amount)
+            let amount = (gain?.amount ?? 0) + award.amount
+            pulse = award.id
+            withAnimation(.easeOut(duration: 0.12)) { gain = AppModel.ExpGain(amount: amount) }
+            if app.expLevel > Exp.level(for: app.exp - award.amount) { Haptics.levelTop() } else { Haptics.exp() }
         }
-    }
-
-    private var chip: some View {
-        HStack(spacing: 3) {
-            Text("+\(counted)")
-                .font(.system(size: 13, weight: .heavy))
-                .monospacedDigit()
-                .contentTransition(.numericText(value: Double(counted)))
-            Text("EXP")
-                .font(.system(size: 12, weight: .bold))
-        }
-        .padding(.horizontal, 9)
-        .frame(height: 24)
-        .studyControl(Capsule())
-        .fixedSize()
-        .scaleEffect(out || reduceMotion ? 1 : 0.6, anchor: .top)
-        .offset(y: out || reduceMotion ? LevelPill.drop : 0)
-        .opacity(out ? 1 : 0)
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Plus \(pending) EXP")
-        .accessibilityIdentifier(out ? "exp-pop" : "exp-pop-hidden")
-        .onChange(of: out) { _, visible in
-            if visible { CardHapticTrace.shared.mark("expShown-\(pending)") }
-        }
-    }
-
-    /// How far below the row the chip hangs while it is out.
-    private static let drop: CGFloat = 28
-
-    private func arrive(_ amount: Int) {
-        if shownExp == nil { shownExp = app.exp - amount }
-        let from = pending
-        pending += amount
-        run?.cancel()
-        run = Task { await play(from: from) }
-    }
-
-    private func play(from: Int) async {
-        let target = pending
-        // The day banner covers the top bar; the points wait for it so they are seen arriving.
-        while app.bannerUp {
-            try? await Task.sleep(for: .milliseconds(100))
+        .task(id: gain?.id) {
+            guard gain != nil else { return }
+            try? await Task.sleep(for: .seconds(1.25))
             if Task.isCancelled { return }
+            withAnimation(.easeOut(duration: 0.16)) { gain = nil }
         }
-        // The chip's first frame already has points on it, never "+0".
-        counted = from + max(1, (target - from) / 4)
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.34, bounce: 0.45)) { out = true }
-        // Counting up in four quick steps reads as points piling on.
-        for step in 2...4 {
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 60))
-            if Task.isCancelled { return }
-            withAnimation(.snappy(duration: 0.12)) { counted = from + (target - from) * step / 4 }
-        }
-        try? await Task.sleep(for: .milliseconds(750))
-        if Task.isCancelled { return }
-        // Back up into the row, quick and accelerating, like it was swallowed.
-        withAnimation(reduceMotion ? LBMotion.leave : .timingCurve(0.5, 0, 0.75, 0.4, duration: 0.2)) { out = false }
-        try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 170))
-        if Task.isCancelled { return }
-        let before = Exp.level(for: shownExp ?? app.exp)
-        let after = Exp.level(for: app.exp)
-        withAnimation(LBMotion.arrive) {
-            shownExp = nil
-            lit = true
-        }
-        pending = 0
-        if !reduceMotion {
-            hits += 1
-            if after > before { levelUps += 1 } else { sparks += 1 }
-        }
-        if after > before { Haptics.levelTop() } else { Haptics.exp() }
-        try? await Task.sleep(for: .milliseconds(420))
-        withAnimation(.easeOut(duration: 0.3)) { lit = false }
-        counted = 0
     }
 }
 
-/// The level's progress as a thin flat bar. Lit, as EXP lands, it thickens for a beat.
+/// One band of light crosses the track per award. No animation runs at rest.
 private struct LevelBar: View {
+    @Environment(\.cardsStill) private var still
     let progress: Double
-    var lit = false
+    let pulse: UUID?
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.18))
                 Capsule().fill(.white)
-                    .frame(width: proxy.size.width * progress)
-                    .scaleEffect(x: 1, y: lit ? 1.5 : 1)
-                    .animation(LBMotion.arrive, value: progress)
+                    .scaleEffect(x: progress, anchor: .leading)
+                    .animation(still ? nil : .easeOut(duration: 0.36), value: progress)
+                if !still {
+                    LinearGradient(colors: [.clear, LBColor.spillBlue, .white, LBColor.spillRed, .clear],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 58)
+                        .keyframeAnimator(initialValue: CGFloat(-60), trigger: pulse) { light, x in
+                            light.offset(x: x)
+                        } keyframes: { _ in
+                            MoveKeyframe(-60)
+                            LinearKeyframe(proxy.size.width, duration: 0.8)
+                        }
+                }
             }
+            .clipShape(Capsule())
         }
         .frame(height: 3)
         .frame(maxWidth: .infinity)
@@ -627,7 +610,7 @@ private struct NoticeView: View {
                 .accessibilityIdentifier("notice")
             }
         }
-        // Reserve the left edge for EXP, keeping both notices above the speaker.
+        // Keep the first tip small and above the speaker.
         .padding(.top, LBLayout.feedTopBar + 8)
         .padding(.leading, 108)
         .padding(.trailing, LBFeed.controlInset)
