@@ -77,3 +77,17 @@ distinct from its neighbour. Before above, after below.
 > Also, the closing animation back to the text button when you just open it, like the word card, should be smoother. Just like it opens smoothly, it should collapse smoothly. Because right now it collapses from white to dark and it's like this weird transition. It should be more smooth. And when you expand the dictionary, it shouldn't pull up from the bottom. It should sort of expand already the card that's open within the feed window. So I think it's a more nicely thought out experience there. So add like backwards animation of the shimmer when I then want to come back to the previous, let's say, reel or something. Because I think that that would be cool, cooler that way. Yeah, I think that would be pretty much better. So, you know, and that doesn't like say recount the word again into that ball or something. You can go back if you want to. But it doesn't add any word scene to it or something. It's just if you want to see the previous video again from the package, you know, I think that would be cool. And then it's like reverse the refractory shimmer animation on the cards.
 
 > I would make this like flying dot the same sort of refracted shimmer like we do the others, and the ball next to the learning word with that same look as well. [Image: 18092.png; ref=image_2406642b-f773-4c99-9a3c-48fd5efce3de]
+
+## The dot leaves a trail of light
+
+The old trail showed bright dots where the short strokes overlapped. One tapered shape
+now follows the dot's arc. The same shader splits the light on both, with a white centre
+that fades towards the tail. The flight still takes 680 ms.
+
+Before left, after right. Both captures show the first example of 美味しい just below
+the scrubber. `python3 scripts/check-frost.py trail streak.png` checks the trail alone,
+between the English subtitle and the dot.
+
+![The two coloured strokes and the new trail](refracted-trail.png)
+
+> These streaks as well, the same refractory light, so it matches the dots too.
