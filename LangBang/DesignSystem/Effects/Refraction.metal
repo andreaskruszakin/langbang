@@ -2,47 +2,37 @@
 #include "Refraction.h"
 using namespace metal;
 
-// The dot and the bars mix the same three displaced silhouettes.
-static float3 refractedInk(float3 rays) {
-    return saturate(rays + float3(0.06, 0.23, 0.03) * (rays.r + rays.b));
+// One continuous lens. The sticker's two edge colours fall away into a pale face.
+// Only the passing highlight splits into rays, so a long fill never grows RGB stripes.
+static float3 railLight(float x, float y, float phase, float3 warm, float3 cool) {
+    float bevel = sin(y * M_PI_F);
+    float2 edge = float2(x, 1.0 - x);
+    float2 tint = 0.65 * exp(-edge * edge * 28.0);
+    float3 glass = mix(float3(0.96, 0.96, 0.98), warm, tint.x);
+    glass = mix(glass, cool, tint.y);
+    float centre = x - 0.51;
+    glass *= 0.97 + 0.05 * bevel - 0.10 * exp(-centre * centre * 48.0);
+    float3 ray = x - mix(-0.5, 1.5, phase) + 0.025 * bevel + float3(0.045, 0, -0.045);
+    return mix(glass, float3(1), exp(-ray * ray * 34.0));
 }
 
-// Stretch a dot along the earned length. Evaluating the three edges directly keeps
-// the gold and cyan fringes even when the first gain is only a few points wide.
-static float3 railLight(float x, float y, float panes, float phase) {
-    float angle = phase * 6.283185;
-    float rib = fract(x * panes + 0.25 * sin(y + angle)) - 0.5;
-    float bend = sin(4.2 * rib) * 0.025 + 0.027 * sin(y * 3.14 + x * 5.0 + angle);
-    float3 ray = x + bend + float3(0.19, 0.0, -0.19);
-    float3 rays = smoothstep(0.0, 0.23, ray) * (1.0 - smoothstep(0.77, 1.0, ray));
-    return refractedInk(rays) * (0.94 + 0.12 * rib + 0.08 * sin(y * 3.14));
-}
-
-[[ stitchable ]] half4 frostRail(float2 position, float4 bounds, float fraction, float phase, float margin) {
+[[ stitchable ]] half4 frostRail(float2 position, float4 bounds, float fraction, float phase,
+                               float margin, half4 warm, half4 cool) {
     float2 size = max(float2(1.0), bounds.zw - float2(0, 2 * margin));
     float2 p = position - bounds.xy - float2(0, margin);
     float2 uv = saturate(p / size);
     float width = size.x * fraction;
-    float x = uv.x / max(fraction, 0.001);
-    float panes = clamp(width / 9.0, 2.0, 18.0);
-    float3 glass = railLight(x, uv.y, panes, phase);
+    float x = saturate(uv.x / max(fraction, 0.001));
+    float3 glass = railLight(x, uv.y, phase, float3(warm.rgb), float3(cool.rgb));
     float r = size.y * 0.5;
     float end = 1.0 - smoothstep(r - 0.2, r + 0.2, length(float2(max(0.0, p.x - width + r), p.y - r)));
-    float4 base = mix(float4(0.18), float4(saturate(glass), 1.0), end * step(0.001, fraction));
-
-    // The reflection is transient; the amount earned stays put underneath it.
-    float beam = min(44.0, size.x * 0.32);
-    float u = (position.x - bounds.x - (size.x + beam) * phase) / beam + 1.0;
-    if (u > 0 && u < 1 && fraction > 0) {
-        float3 shine = railLight(u, uv.y, 5, phase);
-        base = mix(base, float4(saturate(shine), 1), smoothstep(0.0, 0.13, min(u, 1.0-u)));
-    }
+    float4 base = mix(float4(0.18), float4(glass, 1.0), end * step(0.001, fraction));
     float2 cap = float2(max(0.0, abs(p.x - size.x * 0.5) - size.x * 0.5 + r), p.y - r);
     float distance = length(cap) - r;
     float edge = smoothstep(-0.2, 0.2, distance);
-    float halo = 0.33 * (1.0 - smoothstep(0.0, margin, distance)) *
+    float halo = 0.16 * (1.0 - smoothstep(0.0, margin, distance)) *
                  (1.0 - smoothstep(width - r, width, p.x)) * step(0.001, fraction);
-    return half4(mix(base, float4(saturate(glass), 1) * halo, edge));
+    return half4(mix(base, float4(glass, 1) * halo, edge));
 }
 
 // The sheet catches a narrow band from the same lenses as the sticker glass.
@@ -80,7 +70,7 @@ static float3 railLight(float x, float y, float panes, float phase) {
         rays += w * float3(layer.sample(at + float2(split, 0)).a, layer.sample(at).a,
                            layer.sample(at - float2(split, 0)).a);
     }
-    float3 rgb = refractedInk(rays);
+    float3 rgb = saturate(rays + float3(0.06, 0.23, 0.03) * (rays.r + rays.b));
     float alpha = max(max(rgb.r, rgb.g), rgb.b);
     // The selected star sits on white. Invert the ink inside its premultiplied alpha.
     return half4(float4(mix(rgb, alpha - rgb, inverted), alpha));

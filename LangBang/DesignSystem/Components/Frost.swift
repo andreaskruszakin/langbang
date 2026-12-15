@@ -30,7 +30,7 @@ struct FrostSweep: View {
     }
 }
 
-/// Each fill carries the full spectrum, even on the first gain. A reflection crosses it once.
+/// The light crosses only the part earned. Reduce Motion keeps the same settled fill.
 struct FrostTrack<Trigger: Equatable>: View {
     let progress: CGFloat
     let trigger: Trigger
@@ -64,7 +64,8 @@ private struct FrostFill: View, Animatable {
     var body: some View {
         let margin: CGFloat = 4
         Rectangle()
-            .fill(ShaderLibrary.frostRail(.boundingRect, .float(fraction), .float(phase), .float(margin)))
+            .fill(ShaderLibrary.frostRail(.boundingRect, .float(fraction), .float(phase), .float(margin),
+                                          .color(LBColor.spillRed), .color(LBColor.spillBlue)))
             .padding(.vertical, -margin)
     }
 }

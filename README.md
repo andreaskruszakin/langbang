@@ -93,8 +93,9 @@ brand agency's system doesn't exist yet.
    "Needs a refresh" until you get it right again.
 5. **Level and progress.** The flame beside the word count shows your streak. Tap it or the level
    bar for your calendar, daily goal, EXP to the next level and stickers. The clip pauses behind
-   the glass. EXP briefly replaces the level label as light crosses the bar.
-   The gold, white and blue fill shows what you earned (10 for a clip, 20 for a right answer,
+   the glass. [Your progress](Docs/langbang/feed-v2/refracted-light/README.md#one-bar-for-exp)
+   shows a count for today's rounds and a check when you meet your goal. The level bar
+   lights up only as far as the EXP you earned (10 for a clip, 20 for a right answer,
    50 for a round). The mini deck beside the bar counts unique words and opens Your words.
    The app also tracks days in a row, a calendar of every day you
    watched, and a shelf of frosted stickers for milestones. Reset progress in Settings takes you back

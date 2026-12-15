@@ -11,8 +11,8 @@ each of the three colour channels. A three-point EXP bar has no scene behind it 
 sample. `Refraction.h` puts a curved strip of light behind the lenses instead. Its
 centre, bend and colour separation follow the swipe. The swipe code itself stays put.
 
-- Each bar shows the full range on the part already earned. The reflection can run
-  ahead for 800 ms, then the rest of the track goes grey. Reduce Motion skips the pass.
+- Each bar catches the light for 800 ms. The reflection stops at the earned edge.
+  Reduce Motion skips the pass.
 - On Hello and Talk the reflection follows the bevel around both dots. A louder syllable
   brightens it without resetting the clock that drives the mouth. The small onboarding
   host catches the same light when tapped.
@@ -92,6 +92,42 @@ until it left. The same check failed on that recording.
 ![Level choice and small Bang](host.jpg)
 ![Level progress in detail](rail.jpg)
 ![Five clips in a row](sticker.jpg)
+
+## One bar for EXP
+
+Two completed rounds and 40 EXP to go looked like two competing scores.
+The week now shows how many rounds you finished. Once you meet your goal,
+a check appears beside “Goal met”. Extra rounds still count. Only the level
+has a bar.
+
+![Two rounds and 560 EXP on the same phone, before left and after right](one-bar.png)
+
+The old shader spread the dot's colour split across 19% of the fill on each
+side. On an eight-point dot that meant about a point and a half. On a
+277-point fill it meant 53 points. Repeating the lens also left a hard seam
+every time it started over.
+
+`railLight` uses one continuous curve, with the sticker's warm and cool inks
+fading into the pale centre. Only the moving reflection separates the three
+colour channels. The grey track stays grey, even during the first 10 EXP.
+
+![Onboarding above Watch, before left and after right](soft-rails.png)
+
+On an iPhone 17 Pro at 560 EXP, the largest jump between adjacent pixels
+inside the fill fell from 67 to 1 on a 0–255 scale. This measures the biggest
+change in any RGB channel, excluding the rounded caps. Run
+`python3 scripts/check-frost.py panel progress.png` on a native screenshot
+at that level with the goal met. `python3 scripts/check-frost.py gain exp-dir`
+checks the first gain with and without Reduce Motion.
+
+Two references informed the change: [the small wavelength differences in
+glass](https://www.pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission)
+and [how a colour blend can stray through an unrelated hue](https://bottosson.github.io/posts/oklab/).
+The bar approximates the effect in a single Metal pass.
+
+### Request
+
+> I don't like the colors in the bars. I think they're not exactly representing of the other visuals that use this shadering well. I think this, I don't know, do more research how to do this so it's like very nice, very smooth gradient like the other ones and shaders. So it's not, you know, like in other places it doesn't feel so cheap, like on the stickers, on the balls, it feels more blended, you know. Also you don't need the thing that are the 2 bars for leveling up and for rounds or competing. Redesign that. This, I think it's good. Like, again, let's evaluate if this is generally better direction of what he wanted or it's again more of the same.
 
 ## B: streak beside the word count
 

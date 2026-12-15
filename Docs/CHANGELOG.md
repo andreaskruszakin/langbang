@@ -2,6 +2,10 @@
 
 ## 15-12-2026
 
+- [One bar for EXP](langbang/feed-v2/refracted-light/README.md#one-bar-for-exp).
+  `DailyRounds` in `ProgressViews.swift` replaces the second bar with a count and a check
+  when you meet your goal. `FrostTrack` and `railLight` blend the sticker colours across
+  one lens. `scripts/check-frost.py` catches hard stripes and light beyond the earned fill.
 - [A v2: one button beside the word](langbang/feed-v2/clip-controls/README.md#one-button-beside-the-word).
   `HandRow` gives the dots both old tap areas and the gap between them. `ClipTools` now
   shows Like beside Share and Report. Double-tapping still likes a clip. `StudyBar` moves

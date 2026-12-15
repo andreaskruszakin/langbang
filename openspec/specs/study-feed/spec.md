@@ -130,15 +130,15 @@ The card under the clip SHALL show round details on tap, with the word, meaning,
 - **THEN** playback stays paused until both sheets close, and a deliberate pause survives dismissal
 
 ### Requirement: Show EXP in the level row
-The level row SHALL show the full award in place. Its mini deck SHALL open Your words and count each distinct word once. EXP, onboarding and daily progress SHALL match the new word's dot, with a warm left edge, white centre and cool right edge. A reflection SHALL cross the track once per gain. Reduce Motion SHALL skip the sweep and preserve the colours.
+The level row SHALL show the full award in place. Its mini deck SHALL open Your words and count each distinct word once. EXP and onboarding SHALL blend the sticker's warm and cool edges into a pale centre without stripes. A reflection SHALL cross only the completed part once per gain. Reduce Motion SHALL skip the sweep and preserve the colours.
 
 #### Scenario: Finish a clip
 - **WHEN** a clip earns 10 EXP
-- **THEN** the level label briefly reads "+10 EXP" without covering the picture and the reflection travels past the earned fill
+- **THEN** the level label briefly reads "+10 EXP" without covering the picture and the unearned track stays grey throughout the reflection
 
 #### Scenario: Read the first gain after the reflection passes
 - **WHEN** the first 10 EXP have landed
-- **THEN** the first tenth runs from gold through white to cyan and blue and the rest stays grey
+- **THEN** the first tenth has a pale centre between a warm edge and a cool edge, and the rest stays grey
 
 #### Scenario: Move from onboarding to Watch
 - **WHEN** a learner advances through onboarding, sees the plan being built and starts the feed on the same phone
@@ -146,6 +146,14 @@ The level row SHALL show the full award in place. Its mini deck SHALL open Your 
 
 ### Requirement: Find progress from Watch
 Watch SHALL show the current streak beside the word count. The flame and the level bar SHALL open the same progress sheet, with the streak, daily goal, EXP to the next level, learning totals and stickers.
+
+#### Scenario: Read today's rounds
+- **WHEN** the learner opens progress before finishing the daily goal
+- **THEN** the week shows the goal and any completed rounds in words. Only the level has a bar.
+
+#### Scenario: Exceed the daily goal
+- **WHEN** a learner with a one-round goal finishes two rounds and has 560 EXP
+- **THEN** the week shows "2 rounds today" and a check beside "Goal met". The level still reads "40 EXP to level 3" and the bar shows 260 of 300 EXP.
 
 #### Scenario: Check the streak and return
 - **WHEN** a learner taps the flame, opens the calendar and dismisses both sheets

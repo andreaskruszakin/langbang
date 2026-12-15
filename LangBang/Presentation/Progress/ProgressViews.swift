@@ -36,7 +36,7 @@ struct StreakCard: View {
                         .padding(.top, -10)
                 }
                 WeekStrip(days: app.practisedDays)
-                GoalBar(done: app.today.rounds, goal: app.goal.rounds)
+                DailyRounds(done: app.today.rounds, goal: app.goal.rounds)
             }
             .padding(18)
             .background(LBColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -180,31 +180,30 @@ private struct DayDot: View {
     }
 }
 
-/// Today's finished rounds against the daily goal.
-struct GoalBar: View {
+/// Rounds are countable. Reserve the progress bar for EXP, which can span hundreds of points.
+private struct DailyRounds: View {
     let done: Int
     let goal: Int
-    @State private var appeared = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(line)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(done > 0 ? LBColor.text : LBColor.textMuted)
-                .accessibilityIdentifier("goal-line")
-            // Rounds finish while the sheet is closed. Catch the light when it opens.
-            FrostTrack(progress: CGFloat(done) / CGFloat(max(1, goal)), trigger: appeared && done > 0 ? done : nil)
-                .frame(height: LBLayout.trackHeight)
-                .onAppear { appeared = true }
+        HStack(spacing: 8) {
+            if done >= goal {
+                Text("\(DailyGoal.count(done)) today")
+                Spacer(minLength: 0)
+                Label("Goal met", systemImage: "checkmark")
+                    .foregroundStyle(LBColor.textMuted)
+            } else if done == 0 {
+                Text("Today's goal is \(DailyGoal.count(goal))")
+                    .foregroundStyle(LBColor.textMuted)
+            } else {
+                Text("\(done) of \(DailyGoal.count(goal)) today")
+            }
         }
-    }
-
-    private var line: String {
-        switch done {
-        case 0: "Today's goal is \(DailyGoal.count(goal))"
-        case goal...: "\(DailyGoal.count(done)) today. Goal done."
-        default: "\(done) of \(DailyGoal.count(goal)) today"
-        }
+        .font(.system(size: 15, weight: .medium))
+        .foregroundStyle(LBColor.text)
+        .monospacedDigit()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("goal-line")
     }
 }
 
