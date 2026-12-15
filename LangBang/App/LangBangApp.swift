@@ -22,8 +22,8 @@ struct LangBangApp: App {
                 .overlay(alignment: .topLeading) { CardHapticTraceView() }
                 .modifier(CardsStillFromSystem())
                 .environment(app)
-                .preferredColorScheme(.dark)
                 .task {
+                    await Spill.warmUp()
                     await TalkBang.warmUp()
                     await CardFinish.warmUp()
                 }

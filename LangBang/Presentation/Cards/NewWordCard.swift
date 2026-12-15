@@ -27,6 +27,7 @@ struct NewWordCard: View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
                 ClipBlurBackdrop(url: app.library.videoURL(for: clip), seconds: (token?.start ?? 0) + 0.05)
+                    .overlay(Color.black.opacity(0.34))
                     .opacity(taken ? 0 : 1)
                     .animation(LBMotion.backdrop, value: taken)
                 if let content = app.card(for: wordID, token: token) {
@@ -37,7 +38,7 @@ struct NewWordCard: View {
                             .onEnded { _ in held = false })
                         .padding(.top, LBCard.newWordTop)
                     Button("Play the clip", action: take)
-                        .buttonStyle(SpillGlassButtonStyle())
+                        .buttonStyle(PrimaryPillStyle())
                         .padding(.horizontal, 24)
                         .padding(.bottom, 8)
                         .frame(maxHeight: .infinity, alignment: .bottom)

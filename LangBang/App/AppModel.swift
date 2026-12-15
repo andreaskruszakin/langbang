@@ -19,7 +19,7 @@ final class AppModel {
     }
 
     /// The tab bar's three tabs. The words seen pill over the feed opens Words too.
-    enum Tab: Hashable { case watch, words, talk }
+    enum Tab: Int, CaseIterable { case watch, words, talk }
     var tab: Tab = .watch
 
     init(library: ContentLibrary = .bundled(), store: LocalStore = .standard, events: EventLog = EventLog(),
@@ -33,6 +33,7 @@ final class AppModel {
             events.clear()
         }
         var state = store.load()
+        if options.manual { state.preferences.handsFree = false }
         if let topics = options.topics { state.topics = topics }
         self.state = state
         if options.openWords { tab = .words }
@@ -275,11 +276,11 @@ final class AppModel {
     }
 
     /// A test answered. Returns how the word and its card moved, for the card that pops out of the
-    /// answer. A right answer's "+20 EXP" shows when that card lands in the level pill, so the card
-    /// moment sets `expGain` itself.
+    /// answer. Award the points with the choice so an interrupted animation cannot lose the notice.
     func answer(_ test: TestQuestion, choice: Int) -> LevelChange {
         let right = choice == test.answer
         let change = state.answer(test.wordID, right: right, current: levelOf(test.wordID), in: test.clip.id)
+        if right { expGain = ExpGain(amount: Exp.rightAnswer) }
         events.log(.answer(clip: test.clip.id, word: test.wordID, right: right))
         if change.to == StudyRules.topLevel, change.movedUp { earn(.firstCatch, delay: .seconds(1.6)) }
         return change

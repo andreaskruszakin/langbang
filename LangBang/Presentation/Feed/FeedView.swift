@@ -23,7 +23,6 @@ struct FeedView: View {
                 .environment(\.feedTopInset, proxy.safeAreaInsets.top)
         }
         .environment(\.cardFace, LBFeed.cardFace)
-        .toolbar(model.hidesTabBar ? .hidden : .visible, for: .tabBar)
         .animation(LBMotion.arrive, value: model.hidesTabBar)
     }
 
@@ -118,7 +117,7 @@ extension EnvironmentValues {
 /// it flies off the top and the next clip comes forward from behind; short of it, it springs back.
 /// Pulled down, it brings back the clip before. Hands-free moving on throws the card the same way.
 private struct Deck: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     let model: FeedViewModel
     let flights: DotFlights
     @State private var drag: CGSize = .zero
@@ -220,8 +219,7 @@ extension AnyTransition {
     }
 }
 
-/// Under the deck: "14 left in this round", your word's card in hand on the left, the tools button
-/// and Banger on the right.
+/// Keep the remaining clip count beside the word, clear of both the subtitles and the scrubber.
 private struct HandRow: View {
     @Environment(AppModel.self) private var app
     let model: FeedViewModel
@@ -230,32 +228,38 @@ private struct HandRow: View {
     @Binding var showTools: Bool
     @State private var bangs = 0
 
-    var body: some View {
-        VStack(spacing: 14) {
-            Text(model.clipsLeft == 0 ? "Last one" : "\(model.clipsLeft) left in this round")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.white.opacity(0.55))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .accessibilityIdentifier("clips-left")
-            HStack(spacing: 12) {
-                if let word = model.handWord, let content = app.card(for: word) {
-                    HandCard(content: content, lit: flights.landed, flights: flights) { model.openHandWord() }
-                }
-                Spacer(minLength: 0)
-                Button { showTools.toggle() } label: {
-                    LBIcon.more.image(20)
-                        .frame(width: LBFeed.tools, height: LBFeed.tools)
-                        .spillGlass(Circle(), on: showTools)
-                }
-                .buttonStyle(PressStyle(scale: 0.94))
-                .accessibilityLabel("Clip tools")
-                .accessibilityIdentifier("clip-tools")
-                banger
-            }
-            .padding(.horizontal, 20)
+    private var remaining: String {
+        switch model.clipsLeft {
+        case 0: "Last clip"
+        case 1: "1 clip left"
+        default: "\(model.clipsLeft) clips left"
         }
-        .padding(.bottom, 12)
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let word = model.handWord, let content = app.card(for: word) {
+                HandCard(content: content, remaining: remaining, lit: flights.landed, flights: flights) {
+                    model.openHandWord()
+                }
+            } else {
+                Text(remaining)
+                    .foregroundStyle(LBColor.textMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button { showTools.toggle() } label: {
+                LBIcon.more.image(20)
+                    .frame(width: LBFeed.tools, height: LBFeed.tools)
+                    .studyControl(Circle(), selected: showTools)
+            }
+            .buttonStyle(PressStyle(scale: 0.94))
+            .accessibilityLabel("Clip tools")
+            .accessibilityIdentifier("clip-tools")
+            banger
+        }
+        .frame(maxWidth: LBFeed.controlsWidth)
+        .padding(.horizontal, LBFeed.controlInset)
+        .padding(.bottom, LBFeed.handGap)
     }
 
     @ViewBuilder private var banger: some View {
@@ -266,17 +270,11 @@ private struct HandRow: View {
             if !hot { Haptics.tap() }
             withAnimation(LBMotion.press) { app.toggleBanger(clip.id) }
         } label: {
-            let icon = LBIcon.banger.image(placement == .button ? 30 : 26)
+            let side = placement == .button ? LBFeed.banger : LBFeed.bangerIcon
+            LBIcon.banger.image(placement == .button ? 30 : 26)
                 .iconPress(.banger, trigger: bangs)
-                .spillSplit(hot ? 1 : 0)
-            if placement == .button {
-                icon.frame(width: LBFeed.banger, height: LBFeed.banger)
-                    .spillGlass(Circle(), on: hot)
-            } else {
-                icon.foregroundStyle(.white)
-                    .frame(width: LBFeed.bangerIcon, height: LBFeed.bangerIcon)
-                    .contentShape(Circle())
-            }
+                .frame(width: side, height: side)
+                .studyControl(Circle(), selected: hot)
         }
         .buttonStyle(PressStyle(scale: 0.92))
         .accessibilityLabel(hot ? "Banger, pressed" : "Banger")
@@ -284,10 +282,11 @@ private struct HandRow: View {
     }
 }
 
-/// Your word's card in hand: a dot, the word, and ten pips that fill one each time it is heard.
+/// Your word's card in hand: the word and ten pips that fill one each time it is heard.
 /// A tap opens the dictionary on it.
 private struct HandCard: View {
     let content: CardContent
+    let remaining: String
     let lit: Int
     let flights: DotFlights
     let onTap: () -> Void
@@ -295,15 +294,22 @@ private struct HandCard: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 10) {
-                Circle().fill(LBColor.accent).frame(width: 6, height: 6)
-                Text(content.written)
-                    .font(LBFont.japanese(18, weight: .heavy))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(content.written)
+                        .font(LBFont.japanese(18, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(remaining)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(LBColor.textMuted)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(8), spacing: 4), count: 5), spacing: 4) {
                     ForEach(0..<LBFeed.pips, id: \.self) { index in
                         Circle()
-                            .fill(index < lit ? LBColor.accent : .white.opacity(0.18))
+                            .fill(index < lit ? LBColor.primary : .white.opacity(0.18))
                             .frame(width: 8, height: 8)
                             .scaleEffect(index == lit - 1 ? 1.15 : 1)
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(DotFlights.space)) } action: {
@@ -316,14 +322,14 @@ private struct HandCard: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 12)
-            .frame(width: LBFeed.handWidth, height: LBFeed.handHeight, alignment: .leading)
+            .frame(height: LBFeed.handHeight)
             .background(LBColor.handCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
             }
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel("\(content.written), \(content.meaning). Heard \(lit) times")
+        .accessibilityLabel("\(content.written), \(content.meaning). Heard \(lit) \(lit == 1 ? "time" : "times"). \(remaining)")
         .accessibilityIdentifier("hand-card")
     }
 }
@@ -368,8 +374,8 @@ private struct ToolsMenu: View {
             .scaleEffect(shown ? 1 : 0.96, anchor: .bottomTrailing)
             .offset(y: shown ? 0 : 4)
             .opacity(shown ? 1 : 0)
-            .padding(.trailing, 20)
-            .padding(.bottom, 12 + LBFeed.handHeight + 10)
+            .padding(.trailing, LBFeed.controlInset)
+            .padding(.bottom, LBFeed.handGap + LBFeed.handHeight + 10)
         }
         .onAppear { withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.22)) { shown = true } }
     }
@@ -397,10 +403,9 @@ private struct ToolsMenu: View {
 
 /// One row over the deck: "Lv 4", the level bar, and "128 words seen" at the row's end, where it
 /// never crowds a card's timer. EXP arrives at the level (`LevelPill`), which opens Progress; the
-/// count opens Your words and bumps when a word is seen for the first time.
+/// count opens Your words and updates when a word is seen for the first time.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.cardsStill) private var still
     let onProgress: () -> Void
     let onWords: () -> Void
 
@@ -410,48 +415,39 @@ private struct FeedTopBar: View {
             wordsSeen
         }
         .padding(.horizontal, 22)
-        .frame(height: 36)
-        .padding(.top, 4)
+        .frame(height: LBLayout.feedTopBar)
     }
 
     private var wordsSeen: some View {
-        // Read on the main actor: the keyframe content below runs in a Sendable closure.
-        let still = self.still
-        return Button(action: onWords) {
+        // The number updates during playback. Keep its tap target still through the change.
+        Button(action: onWords) {
             HStack(spacing: 4) {
                 Text("\(app.wordsSeen)")
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                Text("words seen")
+                Text(app.wordsSeen == 1 ? "word seen" : "words seen")
             }
             .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(.white.opacity(0.62))
-            .frame(height: 36)
+            .foregroundStyle(.white.opacity(0.85))
+            .frame(height: LBLayout.feedTopBar)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .fixedSize()
-        // A new word's card lands here: the count takes it with a small bump.
-        .keyframeAnimator(initialValue: 1.0, trigger: app.wordsSeen) { pill, scale in
-            pill.scaleEffect(still ? 1 : scale)
-        } keyframes: { _ in
-            CubicKeyframe(1.16, duration: 0.12)
-            SpringKeyframe(1, duration: 0.36, spring: .bouncy)
-        }
         .accessibilityLabel("\(app.wordsSeen) unique words seen. Your words")
         .accessibilityIdentifier("words-seen")
     }
 }
 
-/// The level, flat: "Lv 4" and a thin bar filling toward the next level. EXP arriving in it: a glass
+/// The level, flat: "Lv 4" and a thin bar filling toward the next level. EXP arriving in it: a
 /// "+10 EXP" chip slides down out of the row and counts up, holds a beat, then slides back up into
-/// it; the row takes a small bump, the bar lights with the red and blue split and fills, a few sparks
+/// it; the row takes a small bump, the bar thickens and fills, a few sparks
 /// fly off it and the phone ticks. A level up throws a bigger burst and the number rolls over. EXP
 /// that arrives while a chip is out adds to it, so a right answer and the round's +50 read as one
 /// +70. Reduce Motion fades the chip in and out and keeps the bar and the haptic.
 private struct LevelPill: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cardsStill) private var reduceMotion
     let onProgress: () -> Void
     /// The EXP the row shows. It catches up with the learner's real EXP as the chip lands, so the
     /// bar fills when the points arrive and not before. Nil means "show the real EXP".
@@ -471,12 +467,12 @@ private struct LevelPill: View {
         Button(action: onProgress) {
             HStack(spacing: 10) {
                 Text("Lv \(Exp.level(for: exp))")
-                    .font(.expanded(15))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .contentTransition(.numericText())
                 LevelBar(progress: Exp.progress(for: exp), lit: lit)
             }
-            .frame(height: 36)
+            .frame(height: LBLayout.feedTopBar)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -506,12 +502,11 @@ private struct LevelPill: View {
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(counted)))
             Text("EXP")
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 12, weight: .bold))
         }
-        .spillSplit()
         .padding(.horizontal, 9)
         .frame(height: 24)
-        .spillGlass(Capsule())
+        .studyControl(Capsule())
         .fixedSize()
         .scaleEffect(out || reduceMotion ? 1 : 0.6, anchor: .top)
         .offset(y: out || reduceMotion ? LevelPill.drop : 0)
@@ -520,6 +515,9 @@ private struct LevelPill: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Plus \(pending) EXP")
         .accessibilityIdentifier(out ? "exp-pop" : "exp-pop-hidden")
+        .onChange(of: out) { _, visible in
+            if visible { CardHapticTrace.shared.mark("expShown-\(pending)") }
+        }
     }
 
     /// How far below the row the chip hangs while it is out.
@@ -573,7 +571,7 @@ private struct LevelPill: View {
     }
 }
 
-/// The level's progress as a thin flat bar. Lit, as EXP lands, it glows with the red and blue split.
+/// The level's progress as a thin flat bar. Lit, as EXP lands, it thickens for a beat.
 private struct LevelBar: View {
     let progress: Double
     var lit = false
@@ -584,7 +582,7 @@ private struct LevelBar: View {
                 Capsule().fill(.white.opacity(0.18))
                 Capsule().fill(.white)
                     .frame(width: proxy.size.width * progress)
-                    .spillSplit(lit ? 1.5 : 0)
+                    .scaleEffect(x: 1, y: lit ? 1.5 : 1)
                     .animation(LBMotion.arrive, value: progress)
             }
         }
@@ -614,25 +612,26 @@ private struct NoticeView: View {
                         .font(.system(size: 15, weight: .semibold))
                     if let detail = shown.detail {
                         Text(detail)
-                            .font(.system(size: 14))
-                            .foregroundStyle(LBColor.textMuted)
+                            .font(.system(size: 13))
+                            .foregroundStyle(LBColor.text.opacity(0.8))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .foregroundStyle(LBColor.text)
-                .padding(.horizontal, 16)
-                .padding(.vertical, shown.detail == nil ? 10 : 12)
-                .frame(maxWidth: 320)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .background(LBColor.chip, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(LBColor.sheetRow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .transition(.asymmetric(insertion: .scale(scale: 0.94).combined(with: .opacity), removal: .opacity))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("notice")
             }
         }
-        .padding(.top, LBFeed.deckTop + 14)
-        .frame(maxWidth: .infinity)
+        // Reserve the left edge for EXP, keeping both notices above the speaker.
+        .padding(.top, LBLayout.feedTopBar + 8)
+        .padding(.leading, 108)
+        .padding(.trailing, LBFeed.controlInset)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .allowsHitTesting(false)
         // The first bang's notice is set before the feed is drawn, so one already waiting shows too.
         .onAppear { show(model.notice) }

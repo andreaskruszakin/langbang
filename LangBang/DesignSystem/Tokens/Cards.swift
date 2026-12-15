@@ -21,11 +21,11 @@ enum LBCard {
     static let small: CGFloat = 13.5
     static let word: CGFloat = 58
     /// How far the word's red and blue streaks run below it on the dark card, under the meaning.
-    static let spill: CGFloat = 56
+    static let spill: CGFloat = 24
     static let meaning: CGFloat = 24
     static let topRow: CGFloat = 24
     static let drawingRow: CGFloat = 136
-    static let hear: CGFloat = 40
+    static let hear: CGFloat = 44
     static let factLabel: CGFloat = 104
     /// The countdown hairline along the card's top edge.
     static let countdownInset: CGFloat = 24
@@ -50,9 +50,9 @@ enum LBCard {
     /// How far the large card sits below the top of the safe area on the new-word moment, under the
     /// top bar: the mock's 128 from the top of a 390 by 844 screen.
     static let stageTop: CGFloat = 70
-    /// The new-word card's top: where the clip's card starts under the top bar's row, plus the 7pt
+    /// The new-word card's top: where the clip's card starts under the top bar's row, plus space for the amount
     /// its right corner rises at the rest lean, so the card's corner stays 12pt clear of the row.
-    static let newWordTop: CGFloat = LBFeed.deckTop + 7
+    static let newWordTop: CGFloat = LBFeed.deckTop + 15
 
     /// Blur behind a card that has the stage: over a clip, and over the collection.
     static let blurOverClip: CGFloat = 24
@@ -66,9 +66,8 @@ enum LBCard {
     /// The collection's grid.
     static let gridColumnGap: CGFloat = 7
     static let gridRowGap: CGFloat = 10
-    /// A burst of gold bangs as a card goes Legendary, and the few on a right answer.
+    /// A burst of gold bangs as a card goes Legendary.
     static let legendaryBurst = 28
-    static let rightBurst = 10
 
     /// The moments, in seconds (CARDS.md, "What moves").
     enum Time {
@@ -78,13 +77,11 @@ enum LBCard {
         static let turn = 0.62
         /// The new-word card's flight into the words counter, and the blur clearing.
         static let take = 0.5
-        /// A right answer: the small card pops out, turns, the pill, then it leaves.
-        static let popIn = 0.5
-        static let popTurnAt = 0.56
-        static let popTurn = 0.8
-        static let pillAt = 1.38
-        static let popLeaveAt = 3.1
-        static let popLeave = 0.5
+        /// Clear the answer before the next speaker appears, including the exit animation.
+        static let popTurnAt = 0.22
+        static let popTurn = 0.32
+        static let popLeave = 0.22
+        static let popLeaveAt = StudyRules.afterAnswer - popLeave - 0.06
         /// The round end: one card of the hand every 110ms after the score, then the showcase.
         static let handStart = 0.26
         static let handGap = 0.11
@@ -104,7 +101,6 @@ enum LBCard {
 
 /// Measures the feed's layers share.
 enum LBLayout {
-    /// The feed's top bar, from the top of the safe area to the bottom of its one row: 4pt and the
-    /// 36pt row with the level and the words seen.
-    static let feedTopBar: CGFloat = 40
+    /// The level bar and word count share this tap height and the card lands at its midpoint.
+    static let feedTopBar: CGFloat = 44
 }

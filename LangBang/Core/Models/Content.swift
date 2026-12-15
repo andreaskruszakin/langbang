@@ -48,6 +48,11 @@ struct Token: Codable, Hashable {
     var plain: String { segments.map(\.base).joined() }
     /// The token as it is read, all kana: おいしそうな.
     var reading: String { segments.map { $0.ruby ?? $0.base }.joined() }
+
+    /// Punctuation has timestamps for line breaks but the speaker never says it.
+    func isSpoken(at time: Double) -> Bool {
+        word != nil && start <= time && time < end
+    }
 }
 
 /// How a word changed from its dictionary form in one sentence.

@@ -15,9 +15,8 @@ enum LBFeed {
     static let inset: CGFloat = 10
     static let corner: CGFloat = 28
     static let deckTop: CGFloat = 45
-    /// From the bottom inset (tab bar or home indicator) to the card's bottom edge: the hand row and
-    /// the clips-left line live in this room. 116 over the home indicator gives the mock's 150.
-    static let deckBottom: CGFloat = 116
+    /// Leave the two cards behind the clip clear of the controls.
+    static let deckBottom = handHeight + handGap * 2 + behindDrop * CGFloat(behindCount)
     /// Each card behind the clip sits this much lower and this much smaller, and fades.
     static let behindDrop: CGFloat = 9
     static let behindShrink: CGFloat = 0.04
@@ -25,8 +24,10 @@ enum LBFeed {
     /// A card thrown past this many points up leaves; short of it, it springs back.
     static let throwDistance: CGFloat = 80
 
-    /// Your word's card in hand, bottom left.
-    static let handWidth: CGFloat = 172
+    /// The hand and the tab bar share their outside edges.
+    static let controlsWidth: CGFloat = 390
+    static let controlInset: CGFloat = 20
+    static let handGap: CGFloat = 10
     static let handHeight: CGFloat = 62
     static let pips = 10
     /// The Banger button when it is a button, and the icon left in its place when it is a double tap.
@@ -34,7 +35,7 @@ enum LBFeed {
     static let bangerIcon: CGFloat = 44
     static let tools: CGFloat = 44
 
-    /// Where Banger lives. A double tap on the clip is the default; the big glass button stays for
+    /// Where Banger lives. A double tap on the clip is the default; the larger button stays for
     /// comparison.
     static let bangerPlacement: BangerPlacement = .doubleTap
 
@@ -48,7 +49,7 @@ enum LBFeed {
 
 /// How a clip is marked a Banger.
 enum BangerPlacement {
-    /// A 64pt glass button at the bottom right.
+    /// A 64pt button at the bottom right.
     case button
     /// A double tap on the clip turns it on (never off); a 44pt icon shows it.
     case doubleTap
@@ -72,12 +73,5 @@ extension LBColor {
     /// Your word's card in hand, #151516.
     static let handCard = Color(red: 0.082, green: 0.082, blue: 0.086)
     /// A subtitle chip's dark glass.
-    static let chip = Color(red: 0.07, green: 0.07, blue: 0.078).opacity(0.62)
-}
-
-extension Font {
-    /// The feed's headlines: SF Expanded, heavy. Set in capitals where used.
-    static func expanded(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font {
-        .system(size: size, weight: weight).width(.expanded)
-    }
+    static let chip = Color(white: 0.08).opacity(0.82)
 }

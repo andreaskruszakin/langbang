@@ -31,7 +31,7 @@ final class WalkthroughRecording: XCTestCase {
         walkOnboarding(topics: ["food"])
         walkRound()
         walkTalk()
-        app.tabBars.buttons["Watch"].tap()
+        app.buttons["tab-watch"].tap()
         hold(2)
     }
 
@@ -39,7 +39,7 @@ final class WalkthroughRecording: XCTestCase {
     func testTalk() {
         app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords"]
         app.launch()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["tab-watch"].waitForExistence(timeout: 20))
         walkTalk()
     }
 
@@ -127,9 +127,9 @@ final class WalkthroughRecording: XCTestCase {
         app.launchArguments = ["-reset", "-muted", "-markRight", "-topics", "food", "-seed", "7"]
         app.launch()
         walkRound()
-        app.tabBars.buttons["Talk"].tap()
+        app.buttons["tab-talk"].tap()
         hold(3)
-        app.tabBars.buttons["Watch"].tap()
+        app.buttons["tab-watch"].tap()
         hold(2)
     }
 
@@ -183,10 +183,10 @@ final class WalkthroughRecording: XCTestCase {
         // The round end counts down into the next round by itself.
         XCTAssertTrue(roundEnd.waitForNonExistence(timeout: 20))
         // The next round opens on its new-word card, which hides the tab bar until its countdown runs out.
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["tab-watch"].waitForExistence(timeout: 20))
         hold(2)
 
-        app.tabBars.buttons["Words"].tap()
+        app.buttons["tab-words"].tap()
         hold(2.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'word-'")).firstMatch.tap()
         hold(2.5)
@@ -201,7 +201,7 @@ final class WalkthroughRecording: XCTestCase {
     /// Bang's reply. The take goes by the bubble's words: in a recording on the simulator the
     /// status did not reach "Your turn" within thirty seconds of the question.
     private func walkTalk() {
-        app.tabBars.buttons["Talk"].tap()
+        app.buttons["tab-talk"].tap()
         hold(2.5)
         let button = app.buttons["talk-button"]
         button.tap()
@@ -282,22 +282,28 @@ final class WalkthroughRecording: XCTestCase {
         }
 
         launch([])
-        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
-        hold(2.6)
-        still("cards-1-new-word")
-
-        launch(["-jump", "tests"])
-        for index in 0..<4 {
-            let answer = app.buttons.matching(NSPredicate(format: "identifier == 'answer-\(index)' AND enabled == true")).firstMatch
-            XCTAssertTrue(answer.waitForExistence(timeout: 10))
-            answer.tap()
-            if (app.buttons["answer-\(index)"].value as? String) == "Right" {
-                hold(1.7)
-                still("cards-2-right-answer")
-                break
-            }
-            hold(1.8)
+        let stage = app.descendants(matching: .any)["stage-card"].firstMatch
+        if stage.waitForExistence(timeout: 6) {
+            let face = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier == 'stage-card' AND value == 'face up'")).firstMatch
+            XCTAssertTrue(face.waitForExistence(timeout: 4))
+            still("cards-1-new-word")
+            stage.tap()
+            let back = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier == 'stage-card' AND value == 'face down'")).firstMatch
+            XCTAssertTrue(back.waitForExistence(timeout: 3))
+            still("cards-1-back")
+        } else {
+            still("cards-1-new-word")
         }
+
+        launch(["-jump", "tests", "-markRight"])
+        let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
+        XCTAssertTrue(right.waitForExistence(timeout: 10))
+        right.tap()
+        // The illustration has finished turning by 0.54s and leaves before the next speaker.
+        hold(0.56)
+        still("cards-2-right-answer")
 
         launch(["-jump", "end"])
         XCTAssertTrue(app.descendants(matching: .any)["round-end"].firstMatch.waitForExistence(timeout: 8))

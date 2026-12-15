@@ -1,5 +1,30 @@
 # Changelog
 
+## 15-12-2026
+
+- `SubtitleLine` uses `Token.isSpoken` to keep punctuation dark. In `real-12` the start and
+  end of これ both read 2.22 seconds. `real.source.json` and `clips.json` now give it the
+  estimated speech interval at 1.76 to 2.12 seconds. `StudyRoundTests` checks every token.
+- `FeedView.NoticeView` puts the hands-free tip beside EXP on a solid background. Its shorter
+  message leaves the speaker's face clear on the opening clips.
+- `FeedView.HandCard` shows how many clips remain under the Japanese word. Removing the separate
+  line gives the video 16 more points. `RootView.StudyBar` shares the hand's edges and the quiz's
+  cutouts. The white selection slides under Watch, Words and Talk. The clock and battery switch to
+  dark ink over the paper collection.
+- `FeedViewModel.syncPlayback` respects a learner's pause when they return from Words.
+  `CoreLoopUITests` covers that trip, an early swipe and a round with one miss.
+  `StudyRoundTests` follows the missed word through a correct answer in the next round.
+- `StudyControl.swift`, `NewWordCard`, `WordCard` and `RoundEndPage` keep actions white and use
+  softer red and blue light on the Bang mark. `Spill.metal` blends the two edges as they spread.
+- `TestPage` keeps the video in view. Five marks along the join count the questions. The Japanese
+  follows the speaker until the picture stops, then stays on the tested word. `RightAnswerPop`
+  clears the picture before the next speaker starts. `AppModel.answer` triggers the EXP notice
+  as soon as the learner chooses. Only a Legendary card gets the gold burst.
+- `ClipPage` gives a long translation room above the scrubber and separates pause from Banger.
+  `SubtitleLine` keeps the spoken word white and hides English throughout a check.
+- `CardGameUITests` checks the order of playback and choices. `CoreLoopUITests` covers the tab bar,
+  long captions and tap gestures. `WalkthroughRecording` uses the new tab identifiers.
+
 ## 14-12-2026, the study feed goes dark and becomes a deck (Swift, part 1 of the B v5 plan)
 
 The Swift build of `Docs/langbang/feed-v2/swift-plan.md`, part 1 (the feed's structure) and item 7

@@ -284,6 +284,58 @@ final class StudyRoundTests: XCTestCase {
 
     // MARK: The real content
 
+    private let content = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("LangBang/Resources/Content")
+
+    private func bundledCatalogue() throws -> Catalogue {
+        try Self.load(clips: content.appendingPathComponent("clips.json"),
+                      words: content.appendingPathComponent("words.json"))
+    }
+
+    func testKaraokeLightsEveryWordAndSkipsPunctuation() throws {
+        for clip in try bundledCatalogue().clips {
+            for token in clip.tokens {
+                let at = "\(clip.id): \(token.plain) at \(token.start)"
+                XCTAssertEqual(token.isSpoken(at: (token.start + token.end) / 2), token.word != nil, at)
+                XCTAssertFalse(token.isSpoken(at: token.end), at)
+            }
+        }
+    }
+
+    /// A learner misses the first word, hears it again in the next round and gets it right.
+    func testMissedWordComesBackAfterTheNextNewWord() throws {
+        let real = try bundledCatalogue()
+        var state = learner()
+        var generator = SeededGenerator(seed: 7)
+        for number in 1...2 {
+            let levels: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: 2) }
+            let plan = RoundPlanner.plan(clips: real.clips, words: real.words, levels: levels, watched: state.watched)
+            let opening = try XCTUnwrap(plan.opening)
+            let word = try XCTUnwrap(plan.newWords.first)
+            state.collect(word, from: opening.id)
+            let watched = [opening] + plan.clips
+            watched.forEach { state.countClip($0) }
+            let planner = RoundPlanner(clips: real.clips, words: real.words) { [state] in
+                state.level(of: $0, in: real.words, defaultBand: 2)
+            }
+            let checks = planner.tests(newWords: plan.newWords, missed: state.missed, counted: watched, using: &generator)
+            XCTAssertEqual(checks.count, 5)
+            XCTAssertEqual(checks.first?.wordID, word)
+            if number == 2 {
+                XCTAssertEqual(checks.dropFirst().first?.wordID, "oishii")
+            }
+            var missed: [String] = []
+            for check in checks {
+                let right = number == 2 || check.wordID != word
+                if !right { missed.append(check.wordID) }
+                _ = state.answer(check.wordID, right: right, current: planner.levels(check.wordID), in: check.clip.id)
+            }
+            state.finishRound(missed: missed)
+            XCTAssertEqual(state.words["oishii"]?.needsRefresh, number == 1)
+            XCTAssertEqual(state.exp, number == 1 ? 240 : 500)
+        }
+    }
+
     /// Three rounds on the bundled clips.json and words.json, for placement results 1 and 2 (the
     /// default), played the way the app plays them: the card collects the new word, every clip counts,
     /// every answer is right. Each round opens on a clip with exactly one unknown word, then plays ten
@@ -291,10 +343,7 @@ final class StudyRoundTests: XCTestCase {
     /// content.md makes the new word come back: 美味しい, 食べる and うまい, each said in the opening clip
     /// and in at least four of the ten after it. The counts are the ones `check_rounds.py` prints.
     func testThreeFullRoundsOnTheBundledContent() throws {
-        let content = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("LangBang/Resources/Content")
-        let real = try Self.load(clips: content.appendingPathComponent("clips.json"),
-                                 words: content.appendingPathComponent("words.json"))
+        let real = try bundledCatalogue()
         let study = try JSONDecoder().decode(StudyConfig.self,
                                              from: Data(contentsOf: content.appendingPathComponent("study.json")))
         XCTAssertEqual(study.placement.defaultResult, 2)

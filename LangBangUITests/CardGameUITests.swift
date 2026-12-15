@@ -170,20 +170,29 @@ final class CardGameUITests: XCTestCase {
         let app = launch(["-jump", "tests", "-markRight"])
         XCTAssertTrue(app.descendants(matching: .any)["test-page"].firstMatch.waitForExistence(timeout: 5))
         let answers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'answer-'"))
-        XCTAssertEqual(answers.count, 0, "The answers showed before the clip played")
-        XCTAssertFalse(app.buttons["test-replay"].exists)
+        // A two-second clip can finish before XCTest gets its first snapshot. Compare the real
+        // player-end notification to the appearance of the sheet containing replay and answers.
         // The longest clip runs 5.2 seconds.
         let right = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
         XCTAssertTrue(right.waitForExistence(timeout: 10), "No answers after the clip")
+        XCTAssertEqual(Array(traced(app).map(\.name).filter { $0.hasPrefix("check") }.prefix(2)),
+                       ["checkClipEnded", "checkShown"])
         XCTAssertEqual(answers.count, 4)
-        XCTAssertTrue(app.buttons["test-replay"].exists)
+        let replay = app.buttons["test-replay"]
+        XCTAssertTrue(replay.isHittable)
+        XCTAssertGreaterThanOrEqual(replay.frame.height, 44)
+        XCTAssertFalse(app.buttons["tab-watch"].exists)
+        replay.tap()
+        XCTAssertEqual(answers.count, 4)
         right.tap()
-        let pill = app.descendants(matching: .any)["status-pill"].firstMatch
-        XCTAssertTrue(pill.waitForExistence(timeout: 3), "No status pill")
-        XCTAssertTrue(pill.label.contains("Rare now") || pill.label.contains(" is "), pill.label)
-        let exp = app.descendants(matching: .any)["exp-pop"].firstMatch
-        XCTAssertTrue(exp.waitForExistence(timeout: 5),
-                      "No +20 EXP: " + app.debugDescription.split(separator: "\n").filter { $0.contains("EXP") || $0.contains("trace") }.joined(separator: " | "))
+        let pill = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'status-pill' AND label CONTAINS ' is '")).firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 3), "No word status after a correct answer")
+        // A snapshot taken after the card can miss the shorter EXP notice. Its own view records
+        // the amount on the first visible frame. Check the real level total as well.
+        let marks = traced(app).map(\.name)
+        XCTAssertTrue(marks.contains("expShown-20"), "\(marks)")
+        XCTAssertTrue(app.buttons["level-pill"].label.contains("130 EXP"))
         XCTAssertTrue(app.staticTexts["haptic-trace"].label.contains("yes"))
     }
 

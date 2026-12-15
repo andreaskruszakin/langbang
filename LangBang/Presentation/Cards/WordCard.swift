@@ -148,8 +148,7 @@ struct WordCardFace: View {
                 .accessibilityIdentifier("card-word")
             Group {
                 if face == .dark {
-                    // The feed's dark card sets its meaning in SF Expanded capitals.
-                    Text(content.meaning).textCase(.uppercase).font(.expanded(26)).minimumScaleFactor(0.6)
+                    Text(content.meaning).font(.system(size: 25, weight: .semibold)).minimumScaleFactor(0.7)
                 } else {
                     Text(content.meaning).font(.system(size: LBCard.meaning, weight: .heavy)).tracking(-0.48)
                 }
@@ -256,22 +255,29 @@ struct WordCardFace: View {
     }
 }
 
-/// The back of every card: the red with the white mark raised off it, and a line inside its edge.
+/// The feed's dark back catches light along the Bang mark. Paper cards keep the red back.
 /// `charged` lights that line in the colour of the status the card is about to turn into.
 struct WordCardBack: View {
+    @Environment(\.cardFace) private var face
     var size: LBCard.Size = .large
     var charged: CardStatus?
 
     var body: some View {
         let inset: CGFloat = size == .large ? 8 : 5
         ZStack {
-            LBColor.accent
+            if face == .dark { LBColor.cardDark } else { LBColor.accent }
             RoundedRectangle(cornerRadius: size.corner - inset, style: .continuous)
                 .strokeBorder(charged?.charge ?? Color.white.opacity(0.4), lineWidth: charged == nil ? 1 : 2)
                 .padding(inset)
-            BangMark(height: size == .large ? LBCard.backMark : 44, color: .white)
-                .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.6), radius: 0, x: 1, y: 1.4)
-                .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.28), radius: 2.5, y: 4)
+            let height = size == .large ? LBCard.backMark : 44
+            if face == .dark {
+                BangMark(height: height, color: .white)
+                    .bangLight(height: height)
+            } else {
+                BangMark(height: height, color: .white)
+                    .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.6), radius: 0, x: 1, y: 1.4)
+                    .shadow(color: Color(red: 0.43, green: 0, blue: 0.03).opacity(0.28), radius: 2.5, y: 4)
+            }
         }
         .frame(width: size.width, height: size.height)
         .clipShape(RoundedRectangle(cornerRadius: size.corner, style: .continuous))
@@ -385,7 +391,7 @@ private struct CardCountdown: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(ink.hairline)
-                Capsule().fill(ink.face == .dark ? LBColor.accent : ink.ink.opacity(0.75)).frame(width: proxy.size.width * progress)
+                Capsule().fill(ink.face == .dark ? LBColor.primary : ink.ink.opacity(0.75)).frame(width: proxy.size.width * progress)
             }
         }
         .frame(height: LBCard.countdownHeight)
@@ -413,7 +419,7 @@ private struct CardFrame: View {
                 shape.strokeBorder(LBColor.paperInk, lineWidth: size.frame)
             }
         case .rare:
-            shape.strokeBorder(LBColor.accent, lineWidth: size.frame)
+            shape.strokeBorder(face == .dark ? .white.opacity(0.32) : LBColor.accent, lineWidth: face == .dark ? 1 : size.frame)
         case .epic:
             shape.strokeBorder(AngularGradient(colors: LBColor.epicFrame, center: .center,
                                                angle: .degrees(210 + tilt.x * LBCard.sway * 0.5 * 5 - 90)),
