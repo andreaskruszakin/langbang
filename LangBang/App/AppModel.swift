@@ -20,7 +20,6 @@ final class AppModel {
 
     enum Tab: Int, CaseIterable { case watch, talk, settings }
     var tab: Tab = .watch
-    private(set) var choosingLevelAgain = false
 
     init(library: ContentLibrary = .bundled(), store: LocalStore = .standard, events: EventLog = EventLog(),
          options: LaunchOptions = .current) {
@@ -185,7 +184,6 @@ final class AppModel {
         fresh.language = state.language
         fresh.preferences = state.preferences
         fresh.preferences.heardHandsFree = false
-        choosingLevelAgain = true
         state = fresh
         tab = .watch
         expGain = nil
@@ -208,7 +206,6 @@ final class AppModel {
 
     func finishOnboarding(language: String, level: Level, topics: [String], reasons: [LearningReason],
                           goal: DailyGoal) {
-        choosingLevelAgain = false
         state.language = language
         state.level = level
         state.preferences.reasons = reasons

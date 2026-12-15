@@ -53,10 +53,12 @@ final class ProgressSettingsUITests: XCTestCase {
         XCTAssertEqual(flame.value as? String, "5 days in a row")
     }
 
-    func testResetReturnsToPlacement() {
+    func testResetReturnsToWelcome() {
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords", "-settings"]
+        app.launchArguments = ["-reset", "-muted", "-topics", "food", "-seedWords", "-jump", "clip", "-manual"]
         app.launch()
+        XCTAssertTrue(app.buttons["tab-settings"].waitForExistence(timeout: 6))
+        app.buttons["tab-settings"].tap()
         XCTAssertTrue(app.buttons["settings-reset"].waitForExistence(timeout: 5))
         app.swipeUp()
         app.buttons["settings-reset"].tap()
@@ -67,6 +69,16 @@ final class ProgressSettingsUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         reset.tap()
+        let start = app.buttons["get-started"]
+        let welcomed = start.waitForExistence(timeout: 5)
+        let result = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        result.name = "Welcome"
+        result.lifetime = .keepAlways
+        add(result)
+        XCTAssertTrue(welcomed, "Reset must start at the first onboarding screen")
+        start.tap()
+        XCTAssertTrue(app.buttons["language-ja"].waitForExistence(timeout: 5))
+        app.buttons["continue"].tap()
         XCTAssertTrue(app.buttons["level-justMet"].waitForExistence(timeout: 5))
     }
 

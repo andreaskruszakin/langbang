@@ -22,9 +22,12 @@ The dictionary used to open immediately. Now the first tap answers how often the
 
 Choosing "We just met" with anime used to give a learner すごい and no follow-up clips. The first round now alternates introductions with short phrases using です. The questions cover です, これ, バスケット, こんにちは and こと in the sense of "also known as". The next deck teaches 美味しい.
 
-![Reset progress in Settings](reset.jpg)
+## Reset progress
 
-Reset returns to the level choice. Playback preferences stay on the phone.
+At the bottom of Settings, tap Reset progress and confirm. The welcome screen
+opens just as it does on a first launch. Playback preferences stay on the phone.
+
+![After resetting, before on the left and after on the right](reset-welcome.jpg)
 
 ## Request
 

@@ -104,8 +104,8 @@ brand agency's system doesn't exist yet.
    50 for a round). Words seen counts distinct words, excluding names. Words recalled counts
    each word you answered correctly at least once. Placement never earns recall credit.
    The app also tracks days in a row, a calendar of every day you
-   watched, and a shelf of frosted stickers for milestones. Reset progress in Settings takes you back
-   to the level choice and keeps your playback preferences.
+   watched, and a shelf of frosted stickers for milestones. Reset progress at the bottom of
+   Settings returns you to the welcome screen and keeps your playback preferences.
 6. **Talk.** A voice call with Bang, an AI voice agent, that asks short questions built from your
    words. You answer out loud. Bang uses the [same glass as the welcome screen](Docs/langbang/feed-v2/frost-theme/README.md).
    A reflection bends around the two strokes and brightens as you speak. The
