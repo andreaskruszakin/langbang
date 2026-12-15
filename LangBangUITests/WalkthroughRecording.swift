@@ -185,7 +185,7 @@ final class WalkthroughRecording: XCTestCase {
         XCTAssertTrue(app.buttons["tab-watch"].waitForExistence(timeout: 20))
         hold(2)
 
-        app.buttons["tab-words"].tap()
+        app.buttons["words-seen"].tap()
         hold(2.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'word-'")).firstMatch.tap()
         hold(2.5)
@@ -193,6 +193,7 @@ final class WalkthroughRecording: XCTestCase {
         hold(2.5)
         app.swipeDown(velocity: .fast)
         hold(1.5)
+        app.buttons["close-words"].tap()
     }
 
     /// A live call from the Talk tab: Bang calls and asks his first question, and the call ends.

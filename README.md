@@ -8,10 +8,10 @@ up from Common to Rare, Epic and Legendary as you get its word right.
 <table>
   <tr>
     <td><img src="Docs/langbang/feed-v2/refinement/card.jpg" width="160" alt="The illustrated card for 美味しい"></td>
-    <td><img src="Docs/langbang/feed-v2/clip-controls/ticket-watch.jpg" width="160" alt="A clip with the word card and the dots for clip controls"></td>
+    <td><img src="Docs/langbang/feed-v2/comeback/feed.jpg" width="160" alt="Watch with the word card and shortcuts to cards and progress"></td>
     <td><img src="Docs/langbang/feed-v2/refinement/check.jpg" width="160" alt="Four possible meanings under the paused clip"></td>
     <td><img src="Docs/langbang/feed-v2/refinement/end.jpg" width="160" alt="A round score and five illustrated cards"></td>
-    <td><img src="Docs/langbang/feed-v2/clip-controls/ticket-words.jpg" width="160" alt="Your words and the cards still to collect"></td>
+    <td><img src="Docs/langbang/feed-v2/comeback/cards.jpg" width="160" alt="Your cards over the paused clip"></td>
   </tr>
 </table>
 
@@ -50,14 +50,17 @@ brand agency's system doesn't exist yet.
    The menu and the word preview sit just inside the front card, following its corners.
    Double tap the picture or choose Like in the menu. A star flashes once, splitting the
    light at its tips. Tap Liked in the menu to undo it. A white ticket marks the current
-   tab in Watch, Words and Talk. The bar steps aside for the opening card, checks and score.
-   If you pause a clip and visit Words, it stays paused when you return.
+   tab in Watch, Talk and Settings. The bar steps aside for the opening card, checks and score.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
      was said in its clip, then its meaning. A line along the card's top counts five seconds, and
      then the card settles below the clip. Its drawing and Japanese word stay there as the
      speakers change.
    - **The clips.** "We just met" starts with です in eleven short introductions and everyday
      phrases. The next round teaches 美味しい. Learners at placement 1 or 2 start there directly.
+     After the introduction, the ten follow-ups alternate examples of the new word with review
+     when the catalogue allows. Missed words and cards you haven't heard lately come first.
+     In [the comeback](Docs/langbang/feed-v2/comeback/README.md), a speaker says 美味しいです.
+     Both drawings appear as the words are spoken. The two subtitles join into one sentence.
      Pull a clip up and the picture, subtitles and scrubber frost together. The next video
      waits on its first frame, already fitted to the card. A still sits one place further back.
      Let go early and the same speaker comes back into focus. Pull down to bring an earlier
@@ -75,7 +78,8 @@ brand agency's system doesn't exist yet.
      and the card turns over to show four meanings below the video. Its drawing stays hidden until
      you answer. You can play the clip again. A right answer earns 20 EXP and moves the
      card up one status until it reaches Legendary. The card flies back to the mini deck
-     without adding to the word count.
+     without adding to the word count. A word from an earlier round can return in a different
+     speaker's clip. The app waits for your answer before pointing out that you remembered it.
    - **The round end.** The score, and the round's cards dealt into a hand. A card that reached
      Legendary this round comes forward and turns to gold.
 3. **The dictionary.** Tap a subtitle to pause the clip. The [word as spoken](Docs/langbang/feed-v2/spoken-words/README.md)
@@ -88,15 +92,17 @@ brand agency's system doesn't exist yet.
    the same rows with a Japanese definition. Kanji has each kanji's strokes in order, its radical,
    how common it is, the kanji it is part of and words written with it. Grammar cuts the line into
    parts: tap one for its note, under a short summary of how the line is built.
-4. **Your words.** The collection: every word you have met as a card, the ones you have not as
-   face-down backs. A card starts Common and never moves down. A word you get wrong is marked
+4. **Your cards.** Tap the word count or open Your cards from Your progress. The collection
+   opens over the paused clip. Close it to return to the same place, still paused if you
+   paused it yourself. A card starts Common and never moves down. A word you get wrong is marked
    "Needs a refresh" until you get it right again.
 5. **Level and progress.** The flame beside the word count shows your streak. Tap it or the level
    bar for your calendar, daily goal, EXP to the next level and stickers. The clip pauses behind
    the glass. [Your progress](Docs/langbang/feed-v2/refracted-light/README.md#one-bar-for-exp)
    shows a count for today's rounds and a check when you meet your goal. The level bar
    lights up only as far as the EXP you earned (10 for a clip, 20 for a right answer,
-   50 for a round). The mini deck beside the bar counts unique words and opens Your words.
+   50 for a round). Words seen counts distinct words, excluding names. Words recalled counts
+   each word you answered correctly at least once. Placement never earns recall credit.
    The app also tracks days in a row, a calendar of every day you
    watched, and a shelf of frosted stickers for milestones. Reset progress in Settings takes you back
    to the level choice and keeps your playback preferences.
@@ -134,7 +140,8 @@ Portrait and landscape clips both play: 45 of the 77 clips are landscape.
 - A learner placed at the top level gets a first round whose new word no later clip says. The
   first three rounds are tuned for the two lower placements.
 - The content check flags 28 missing recordings. The system voice reads those lines.
-- From round 2 on, the ten clips after a card can include one you have already watched.
+- The planner reuses clips when it runs out of unseen examples. With fewer than five
+  eligible examples, review fills the remaining places.
 - Haptics and the card's tilt have not been felt on a phone. On the simulator the cards sway on a
   slow loop, since it has no motion sensor.
 - No VoiceOver pass on the new card moments.
@@ -175,7 +182,8 @@ Launch arguments are listed at the top of `LangBang/App/LaunchOptions.swift`. Us
   ends a round with a card going gold.
 - `-jump landscape -clipID real-15 -freezeAt 2.05` shows a long English translation under a wide clip.
 - `-manual` starts with hands-free off.
-- `-seedWords` fills Your words, and `-words` opens on it.
+- `-seedWords` fills Your cards, `-words` opens the drawer and `-settings` opens Settings.
+- `-reset -topics food -afterIntro` starts the second beginner round with です already introduced.
 - `-dictionary` previews the first word of the active clip. `-dictionaryAt real-12:4` opens
   the full entry on that clip's fifth token, and `-dictionaryTab kanji` opens that tab.
   Combine `-dictionary` and `-dictionaryAt` to preview that token when its clip is playing.

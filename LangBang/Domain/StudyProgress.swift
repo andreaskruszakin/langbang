@@ -19,6 +19,20 @@ struct LevelChange: Equatable {
 /// How the learner's state changes as a round plays. `AppModel` calls these and saves the result;
 /// the engine tests call them directly.
 extension LearnerState {
+    /// Count each word the learner has answered correctly, never a placement assumption.
+    var recalledCount: Int { words.values.filter { $0.rightAnswers > 0 }.count }
+
+    /// Freeze this order when dealing a round. A miss takes priority over time away.
+    var reviewWords: [String] {
+        let introduced = words.filter { $0.value.number != nil }
+        let due = introduced.sorted { a, b in
+            let left = a.value.lastHeardAt ?? a.value.metAt ?? .distantPast
+            let right = b.value.lastHeardAt ?? b.value.metAt ?? .distantPast
+            return left == right ? a.key < b.key : left < right
+        }.map(\.key)
+        return missed.filter { introduced[$0] != nil } + due.filter { !missed.contains($0) }
+    }
+
     /// A word's level: its record, or the top level when the placement test covered it (its band or
     /// a grammar word). Nil is an unknown word.
     func level(of wordID: String, in words: [String: Word], defaultBand: Int) -> Int? {
@@ -46,9 +60,12 @@ extension LearnerState {
     }
 
     /// A clip counted: its words are seen, it is watched, and it earns EXP.
-    mutating func countClip(_ clip: Clip) {
+    mutating func countClip(_ clip: Clip, at date: Date = .now) {
         watched.insert(clip.id)
         seenWords.formUnion(clip.wordIDs)
+        for id in clip.wordIDs where words[id]?.number != nil {
+            words[id]?.lastHeardAt = date
+        }
         exp += Exp.clip
     }
 

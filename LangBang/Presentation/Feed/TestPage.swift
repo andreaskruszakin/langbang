@@ -70,7 +70,9 @@ struct TestPage: View {
             guard picked != nil else { pop = nil; return }
             guard let test = model.test, let change = model.round?.change,
                   let content = app.card(for: test.wordID, token: test.clip.tokens[test.tokenIndex]) else { return }
-            pop = RightAnswerPop.Moment(content: content, change: change, right: picked == test.answer)
+            let returning = model.round?.reviewWords.contains(test.wordID) == true
+            pop = RightAnswerPop.Moment(content: content, change: change, right: picked == test.answer,
+                                        returning: returning, recovered: app.missed.contains(test.wordID))
         }
         .clipped()
         .accessibilityElement(children: .contain)
@@ -264,6 +266,8 @@ struct RightAnswerPop: View {
         let content: CardContent
         let change: LevelChange
         let right: Bool
+        let returning: Bool
+        let recovered: Bool
     }
 
     @Environment(\.cardsStill) private var still
@@ -312,15 +316,23 @@ struct RightAnswerPop: View {
 
     private var pillView: some View {
         let word = moment.content.written
-        let title = !moment.right ? CardStatus.needsRefresh
-            : moment.change.statusUp ? "\(word) is \(moment.change.toStatus.title) now" : "\(word) is \(moment.change.toStatus.title)"
+        let title: String
+        if !moment.right {
+            title = CardStatus.needsRefresh
+        } else if moment.recovered {
+            title = "You got \(word) this time"
+        } else if moment.returning {
+            title = "You remembered \(word)"
+        } else {
+            title = moment.change.statusUp ? "\(word) is \(moment.change.toStatus.title) now" : "\(word) is \(moment.change.toStatus.title)"
+        }
         return HStack(spacing: 6) {
             if moment.right {
                 LBIcon(status: moment.change.toStatus).image(14)
             }
             Text(title)
                 .font(.system(size: 14, weight: .semibold))
-            if moment.right {
+            if moment.right && !moment.returning && !moment.recovered {
                 Text(moment.change.toStatus.earned)
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.55))

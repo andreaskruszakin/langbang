@@ -2,6 +2,12 @@
 
 ## 15-12-2026
 
+- [The comeback](langbang/feed-v2/comeback/README.md). `RoundPlanner` mixes five examples with five
+  reviews when possible. `SubtitleLine` brings two cards together as the speaker says both
+  words. `TestPage` waits until the answer to acknowledge a familiar word.
+- `LearnerState` counts a word as recalled after a correct answer. Placement and names no
+  longer inflate the totals. `FeedView` and `ProgressSheet` open Your cards over the paused
+  clip. `RootView` puts Watch, Talk and Settings along the bottom.
 - [One bar for EXP](langbang/feed-v2/refracted-light/README.md#one-bar-for-exp).
   `DailyRounds` in `ProgressViews.swift` replaces the second bar with a count and a check
   when you meet your goal. `FrostTrack` and `railLight` blend the sticker colours across

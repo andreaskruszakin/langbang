@@ -91,8 +91,8 @@ final class StudyRoundTests: XCTestCase {
             $0.watched = ["c3"]
         }
         let round = plan(state)
-        // c8 holds the new word; c7 and c3 hold ご飯 at level 2, c7 unwatched first; then c5.
-        XCTAssertEqual(round.clips.map(\.id), ["c8", "c7", "c3", "c5"])
+        // c8 holds the new word; c7 holds ご飯 at level 2. The watched c3 fills the last gap.
+        XCTAssertEqual(round.clips.map(\.id), ["c8", "c7", "c5", "c3"])
         let levels = planner(state)
         for clip in round.clips where clip.id != "c8" {
             XCTAssertTrue(levels.unknownWords(in: clip).isEmpty, clip.id)
@@ -104,6 +104,12 @@ final class StudyRoundTests: XCTestCase {
         let round = plan(learner())
         XCTAssertLessThan(round.clips.count, StudyRules.clipsPerRound)
         XCTAssertEqual(Set(round.clips.map(\.id)).count, round.clips.count, "a clip twice in one round")
+    }
+
+    func testReviewsFollowTheSuppliedPriorityEvenForKnownWords() {
+        let planner = planner(learner { $0.words["gohan"] = WordRecord(level: 2) })
+        let clips = planner.followers(newWords: [], excluding: [], watched: [], reviewWords: ["mizu", "gohan"])
+        XCTAssertEqual(clips.map(\.id), ["c5", "c3", "c7"])
     }
 
     // MARK: Tests
@@ -150,6 +156,32 @@ final class StudyRoundTests: XCTestCase {
     }
 
     // MARK: Levels, EXP and what counts
+
+    func testRecallRequiresACorrectAnswerAndCountsEachWordOnce() throws {
+        var state = learner()
+        state.markKnown("sushi")
+        state.countClip(try XCTUnwrap(catalogue.clips.first))
+        XCTAssertEqual(state.recalledCount, 0)
+        _ = state.answer("sushi", right: false, current: 4, in: "c2")
+        XCTAssertEqual(state.recalledCount, 0)
+        for _ in 0..<2 { _ = state.answer("sushi", right: true, current: 2, in: "c2") }
+        XCTAssertEqual(state.recalledCount, 1)
+        let restored = try JSONDecoder().decode(LearnerState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(restored.recalledCount, 1)
+    }
+
+    func testMissesAndTimeAwayDetermineReviewOrder() throws {
+        var state = learner()
+        let old = Date(timeIntervalSince1970: 100)
+        state.collect("sushi", from: "c2", at: old)
+        state.collect("ramen", from: "c1", at: old.addingTimeInterval(1))
+        XCTAssertEqual(state.reviewWords, ["sushi", "ramen"])
+        let clip = try XCTUnwrap(catalogue.clips.first { $0.contains("sushi") && !$0.contains("ramen") })
+        state.countClip(clip, at: old.addingTimeInterval(2))
+        XCTAssertEqual(state.reviewWords, ["ramen", "sushi"])
+        state.finishRound(missed: ["sushi"])
+        XCTAssertEqual(state.reviewWords, ["sushi", "ramen"])
+    }
 
     func testLevelsMoveForRightAndWrongAnswers() {
         var state = learner()
@@ -303,9 +335,11 @@ final class StudyRoundTests: XCTestCase {
         XCTAssertEqual(opening.id, "real-66")
         XCTAssertEqual(round.clips.count, 10)
         let played = [opening] + round.clips
+        XCTAssertEqual(played.map(\.id), [66, 72, 67, 73, 68, 74, 69, 75, 70, 76, 71].map { "real-\($0)" })
         XCTAssertEqual(round.examples(of: "desu", in: played), 11)
         state.collect("desu", from: opening.id)
         played.forEach { state.countClip($0) }
+        XCTAssertEqual(state.recalledCount, 0)
         let planner = RoundPlanner(clips: real.clips, words: real.words) { [state] in
             state.level(of: $0, in: real.words, defaultBand: 2)
         }
@@ -314,9 +348,49 @@ final class StudyRoundTests: XCTestCase {
         XCTAssertEqual(checks.map(\.wordID), ["desu", "kore", "basuketto", "konnichiwa", "koto"])
         XCTAssertEqual(checks.map { $0.choices[$0.answer] }, ["am, is, are", "this", "basketball", "hello", "also known as"])
         for check in checks { XCTAssertEqual(Set(check.choices).count, 4) }
-        let next = RoundPlanner.plan(clips: real.clips, words: real.words, levels: planner.levels, watched: state.watched)
+        for check in checks {
+            _ = state.answer(check.wordID, right: true, current: planner.levels(check.wordID), in: check.clip.id)
+        }
+        state.finishRound(missed: [])
+        XCTAssertEqual(state.recalledCount, 5)
+        XCTAssertEqual(state.reviewWords, ["desu"])
+        let after = RoundPlanner(clips: real.clips, words: real.words) { [state] in
+            state.level(of: $0, in: real.words, defaultBand: 2)
+        }
+        let next = RoundPlanner.plan(clips: real.clips, words: real.words, levels: after.levels,
+                                     watched: state.watched, reviewWords: state.reviewWords)
         XCTAssertEqual(next.newWords, ["oishii"])
         XCTAssertEqual(next.clips.count, 10)
+        XCTAssertEqual(next.clips.first?.id, "real-51")
+        XCTAssertEqual(next.clips.first?.wordIDs, ["oishii", "desu"])
+        let second = [try XCTUnwrap(next.opening)] + next.clips
+        XCTAssertTrue(state.watched.isDisjoint(with: second.map(\.id)))
+        for counted in [second, next.clips] {
+            let quiz = after.tests(newWords: next.newWords, missed: [], counted: counted,
+                                   reviewWords: state.reviewWords, using: &generator)
+            XCTAssertEqual(Set(quiz.map(\.wordID)).count, 5)
+            XCTAssertEqual(Set(quiz.map(\.clip.id)).count, 5)
+            XCTAssertEqual(quiz.prefix(2).map(\.wordID), ["oishii", "desu"])
+            XCTAssertNotEqual(quiz.first?.clip.id, "real-51")
+            let returning = try XCTUnwrap(quiz.dropFirst().first)
+            XCTAssertEqual(returning.clip.id, "real-51")
+            XCTAssertEqual(returning.choices[returning.answer], "am, is, are")
+        }
+    }
+
+    func testQuizUsesCountedTokensAndKeepsMissesAheadOfReturningWords() throws {
+        let real = try bundledCatalogue()
+        let planner = RoundPlanner(clips: real.clips, words: real.words) { _ in StudyRules.topLevel }
+        var generator = SeededGenerator(seed: 7)
+        let contracted = try XCTUnwrap(real.clips.first { $0.id == "real-35" })
+        let plain = try XCTUnwrap(real.clips.first { $0.id == "real-43" })
+        let skipped = planner.tests(newWords: ["oishii"], missed: [], counted: [contracted],
+                                    reviewWords: ["desu"], using: &generator)
+        XCTAssertFalse(skipped.contains { $0.wordID == "desu" })
+        let quiz = planner.tests(newWords: ["oishii"], missed: ["kore"], counted: [contracted, plain],
+                                 reviewWords: ["desu"], using: &generator)
+        XCTAssertEqual(quiz.prefix(3).map(\.wordID), ["oishii", "kore", "desu"])
+        XCTAssertEqual(quiz.first { $0.wordID == "desu" }?.clip.id, plain.id)
     }
 
     func testTenReplaysAndTwoMentionsInOneClipAreOneExample() throws {
@@ -348,7 +422,8 @@ final class StudyRoundTests: XCTestCase {
         var generator = SeededGenerator(seed: 7)
         for number in 1...2 {
             let levels: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: 2) }
-            let plan = RoundPlanner.plan(clips: real.clips, words: real.words, levels: levels, watched: state.watched)
+            let plan = RoundPlanner.plan(clips: real.clips, words: real.words, levels: levels, watched: state.watched,
+                                         reviewWords: state.missed)
             let opening = try XCTUnwrap(plan.opening)
             let word = try XCTUnwrap(plan.newWords.first)
             state.collect(word, from: opening.id)
@@ -357,7 +432,8 @@ final class StudyRoundTests: XCTestCase {
             let planner = RoundPlanner(clips: real.clips, words: real.words) { [state] in
                 state.level(of: $0, in: real.words, defaultBand: 2)
             }
-            let checks = planner.tests(newWords: plan.newWords, missed: state.missed, counted: watched, using: &generator)
+            let checks = planner.tests(newWords: plan.newWords, missed: state.missed, counted: watched,
+                                       reviewWords: state.missed, using: &generator)
             XCTAssertEqual(checks.count, 5)
             XCTAssertEqual(checks.first?.wordID, word)
             if number == 2 {
@@ -387,17 +463,19 @@ final class StudyRoundTests: XCTestCase {
                                              from: Data(contentsOf: content.appendingPathComponent("study.json")))
         XCTAssertEqual(study.placement.defaultResult, 2)
         let expected: [Int: [(word: String, opening: String, comesBack: Int)]] = [
-            2: [("oishii", "real-33", 10), ("taberu", "real-62", 8), ("umai", "real-59", 5)],
-            1: [("oishii", "real-33", 10), ("taberu", "real-62", 7), ("umai", "real-59", 4)],
+            2: [("oishii", "real-33", 5), ("taberu", "real-62", 5), ("umai", "real-59", 5)],
+            1: [("oishii", "real-33", 5), ("taberu", "real-62", 5), ("umai", "real-59", 4)],
         ]
         for (band, rounds) in expected.sorted(by: { $0.key > $1.key }) {
             var state = LearnerState()
             state.placementBand = band
             var generator = SeededGenerator(seed: 1)
             for (number, want) in zip(1..., rounds) {
+                let review = state.reviewWords
                 let name = "result \(band), round \(number)"
                 let levels: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: band) }
-                let round = RoundPlanner.plan(clips: real.clips, words: real.words, levels: levels, watched: state.watched)
+                let round = RoundPlanner.plan(clips: real.clips, words: real.words, levels: levels,
+                                              watched: state.watched, reviewWords: review)
                 let opening = try XCTUnwrap(round.opening, "\(name) has no opening clip")
                 XCTAssertEqual(round.newWords, [want.word], name)
                 XCTAssertEqual(opening.id, want.opening, name)
@@ -406,6 +484,8 @@ final class StudyRoundTests: XCTestCase {
                 let holding = round.clips.filter { $0.contains(want.word) }.count
                 XCTAssertGreaterThanOrEqual(holding, StudyRules.comesBack, name)
                 XCTAssertEqual(holding, want.comesBack, name)
+                XCTAssertEqual(round.clips.indices.filter { round.clips[$0].contains(want.word) },
+                               (0..<holding).map { 2 * $0 }, name)
 
                 for word in round.newWords { state.collect(word, from: opening.id) }
                 let after: (String) -> Int? = { [state] in state.level(of: $0, in: real.words, defaultBand: band) }
@@ -415,12 +495,18 @@ final class StudyRoundTests: XCTestCase {
                 }
                 let played = [opening] + round.clips
                 XCTAssertEqual(Set(played.map(\.id)).count, played.count, "\(name) plays a clip twice")
+                XCTAssertTrue(state.watched.isDisjoint(with: played.map(\.id)), "\(name) repeats a watched clip")
                 played.forEach { state.countClip($0) }
 
                 let tests = planner.tests(newWords: round.newWords, missed: state.missed, counted: played,
-                                          using: &generator)
+                                          reviewWords: review, using: &generator)
                 XCTAssertEqual(tests.count, StudyRules.testsPerRound, name)
+                XCTAssertEqual(Set(tests.map(\.wordID)).count, StudyRules.testsPerRound, name)
+                XCTAssertEqual(Set(tests.map(\.clip.id)).count, StudyRules.testsPerRound, name)
                 XCTAssertEqual(tests.first?.wordID, want.word, "\(name) tests its new word first")
+                if let previous = review.first {
+                    XCTAssertEqual(tests.dropFirst().first?.wordID, previous, name)
+                }
                 for test in tests {
                     let word = try XCTUnwrap(real.words[test.wordID])
                     XCTAssertFalse(word.isGrammar || word.isName, "\(name) tests \(test.wordID)")

@@ -8,8 +8,7 @@ import SwiftUI
 struct FeedView: View {
     @Environment(AppModel.self) private var app
     @Bindable var model: FeedViewModel
-    let onWords: () -> Void
-    @State private var showProgress = false
+    @State private var drawer: StudyDrawer?
     @State private var openedMore = false
     @State private var showRound = false
     @State private var flights = DotFlights()
@@ -35,7 +34,7 @@ struct FeedView: View {
                 fullPage(page)
             }
             // The card exits through the top of the deck, below the level row.
-            Deck(model: model, flights: flights, showingProgress: showProgress)
+            Deck(model: model, flights: flights, showingProgress: drawer != nil)
                 .accessibilityHidden(model.toolsOpen)
                 .overlay {
                     if model.toolsOpen, let clip = model.activePage?.clip {
@@ -57,12 +56,13 @@ struct FeedView: View {
                     .transition(.opacity)
             }
 
-            if let word = model.card, let clip = model.activePage?.clip {
+            if model.isVisible, let word = model.card, let clip = model.activePage?.clip {
                 NewWordCard(model: model, wordID: word, clip: clip, destination: flights.stamp)
                     .id(word)
+                    .onDisappear { WordVoice.shared.stop() }
             }
 
-            FeedTopBar(deckTarget: $deckTarget, onProgress: { showProgress = true }, onWords: onWords)
+            FeedTopBar(deckTarget: $deckTarget, onProgress: { drawer = .progress }, onWords: { drawer = .cards })
                 .accessibilityHidden(model.toolsOpen)
                 .allowsHitTesting(!model.toolsOpen)
             NoticeView(model: model)
@@ -89,15 +89,16 @@ struct FeedView: View {
             openedMore = true
             model.toolsOpen = true
         }
-        .sheet(isPresented: $showProgress) { ProgressSheet() }
+        .sheet(item: $drawer) { section in ProgressSheet(section: section) }
         .sheet(isPresented: $showRound) { RoundSummary(model: model) }
-        .onChange(of: showProgress || showRound) { _, covered in
+        .onChange(of: drawer != nil || showRound) { _, covered in
             model.isVisible = !covered && app.tab == .watch
         }
         .task {
-            // A sheet asked for while the feed is still appearing is dropped, so wait a beat.
+            guard app.options.openProgress || app.options.openWords else { return }
             try? await Task.sleep(for: .milliseconds(400))
-            if app.options.openProgress { showProgress = true }
+            guard !Task.isCancelled, app.tab == .watch else { return }
+            drawer = app.options.openWords ? .cards : .progress
         }
     }
 
@@ -454,7 +455,7 @@ struct WordStamp: View {
     }
 }
 
-/// The flame and level open the same progress sheet. The mini deck still opens Your words.
+/// The flame and level open progress. The mini deck opens the collection in the same drawer.
 private struct FeedTopBar: View {
     @Environment(AppModel.self) private var app
     @Binding var deckTarget: CGPoint?
@@ -520,7 +521,7 @@ private struct FeedTopBar: View {
         }
         .buttonStyle(PressStyle())
         .fixedSize()
-        .accessibilityLabel("\(app.wordsSeen) unique words seen. Your words")
+        .accessibilityLabel("\(app.wordsSeen) unique words seen. Your cards")
         .accessibilityIdentifier("words-seen")
     }
 }

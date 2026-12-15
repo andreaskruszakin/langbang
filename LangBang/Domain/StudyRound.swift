@@ -122,28 +122,66 @@ struct RoundPlanner {
         }?.clip
     }
 
-    /// Up to ten clips with no unknown word, once the opening clip's words have their cards.
-    /// Clips that hold the round's new words come first, then clips holding words being learned
-    /// (lowest level first), then clips never watched, then clip order. Never the opening clip again.
-    func followers(newWords: [String], excluding: Set<String>, watched: Set<String>) -> [Clip] {
-        let fresh = Set(newWords)
-        func learning(_ clip: Clip) -> Int {
-            clip.wordIDs.compactMap(levels).filter { $0 < StudyRules.topLevel }.min() ?? StudyRules.topLevel
+    /// Some endings share the dictionary entry for です but don't say the form on its card.
+    private func matches(_ token: Token, _ id: String) -> Bool {
+        token.word == id && (id != "desu" || token.plain == words[id]?.written)
+    }
+
+    /// Prefer a short line that says just the two words in their plain forms. Use the same
+    /// choice for the first follow-up and for the returning word's question if it counted.
+    func bridge(in pool: [Clip], newWords: [String], reviewWords: [String]) -> (clip: Clip, word: String)? {
+        for id in reviewWords where !newWords.contains(id) {
+            let pairs = pool.compactMap { clip -> (clip: Clip, key: [Int])? in
+                guard let old = clip.tokens.first(where: { matches($0, id) }),
+                      let new = clip.tokens.first(where: { $0.word.map(newWords.contains) == true }) else { return nil }
+                let size = clip.tokens.filter { $0.word != nil }.count
+                return (clip, [old.form == nil && new.form == nil ? 0 : 1, size])
+            }
+            if let best = pairs.min(by: { $0.key.lexicographicallyPrecedes($1.key) }) {
+                return (best.clip, id)
+            }
         }
-        let ranked = clips.enumerated().filter { _, clip in
-            !excluding.contains(clip.id) && unknownWords(in: clip).isEmpty
-        }.map { offset, clip in
-            (clip: clip, key: [clip.wordIDs.contains(where: fresh.contains) ? 0 : 1, learning(clip),
-                               watched.contains(clip.id) ? 1 : 0, offset])
+        return nil
+    }
+
+    private static func alternate(_ a: [Clip], _ b: [Clip]) -> [Clip] {
+        (0..<max(a.count, b.count)).flatMap { index in
+            [a, b].compactMap { $0.indices.contains(index) ? $0[index] : nil }
         }
-        return ranked.sorted { $0.key.lexicographicallyPrecedes($1.key) }
-            .prefix(StudyRules.clipsPerRound).map(\.clip)
+    }
+
+    /// Alternate examples of the new word with review. Either group can fill gaps in the
+    /// other. Reuse watched clips only when there aren't ten different unwatched choices.
+    func followers(newWords: [String], excluding: Set<String>, watched: Set<String>,
+                   reviewWords: [String] = []) -> [Clip] {
+        var seen = excluding
+        let pool = clips.filter { seen.insert($0.id).inserted && unknownWords(in: $0).isEmpty }
+        func reinforces(_ clip: Clip) -> Bool { newWords.contains(where: clip.contains) }
+        let examples = pool.filter(reinforces)
+        let reviews = pool.filter { !reinforces($0) }.map { clip in
+            let priority = reviewWords.firstIndex { id in clip.tokens.contains { matches($0, id) } }
+            let level = clip.wordIDs.compactMap(levels).min() ?? StudyRules.topLevel
+            let vocabulary = clip.wordIDs.contains { words[$0]?.isName == false && words[$0]?.isGrammar == false }
+            let size = clip.tokens.filter { $0.word != nil }.count
+            return (clip: clip, key: [priority ?? Int.max, level, vocabulary ? 0 : 1, size])
+        }.sorted { $0.key.lexicographicallyPrecedes($1.key) }.map(\.clip)
+        func ordered(wasWatched: Bool) -> [Clip] {
+            var selected = examples.filter { watched.contains($0.id) == wasWatched }
+            if let pair = bridge(in: selected, newWords: newWords, reviewWords: reviewWords) {
+                selected.removeAll { $0.id == pair.clip.id }
+                selected.insert(pair.clip, at: 0)
+            }
+            return Self.alternate(selected, reviews.filter { watched.contains($0.id) == wasWatched })
+        }
+        var order = ordered(wasWatched: false)
+        if order.count < StudyRules.clipsPerRound { order += ordered(wasWatched: true) }
+        return Array(order.prefix(StudyRules.clipsPerRound))
     }
 
     /// Plans a round. The followers are picked as if the new words already had their cards (level 1),
     /// since a clip holding the round's new word only stops having unknown words once it has one.
     static func plan(clips: [Clip], words: [String: Word], levels: @escaping (String) -> Int?,
-                     watched: Set<String>) -> RoundPlan {
+                     watched: Set<String>, reviewWords: [String] = []) -> RoundPlan {
         // Alternate names and short phrases so the first round covers five meanings
         // even if the learner chose a topic with no introductory clips.
         if words["desu"] != nil, levels("desu") == nil {
@@ -153,9 +191,7 @@ struct RoundPlanner {
                 clip.wordIDs.allSatisfy { $0 == "desu" || words[$0]?.isName == true }
             }
             let names = groups[true] ?? [], phrases = groups[false] ?? []
-            let order = (0..<max(names.count, phrases.count)).flatMap { index in
-                [names, phrases].compactMap { $0.indices.contains(index) ? $0[index] : nil }
-            }
+            let order = alternate(names, phrases)
             if let first = order.first, order.count > StudyRules.clipsPerRound {
                 return RoundPlan(opening: first, newWords: ["desu"],
                                  clips: Array(order.dropFirst().prefix(StudyRules.clipsPerRound)))
@@ -166,47 +202,50 @@ struct RoundPlanner {
         let newWords = opening.map(before.unknownWords) ?? []
         let after = RoundPlanner(clips: clips, words: words) { newWords.contains($0) ? 1 : levels($0) }
         let followers = after.followers(newWords: newWords, excluding: Set([opening?.id].compactMap { $0 }),
-                                        watched: watched)
+                                        watched: watched, reviewWords: reviewWords)
         return RoundPlan(opening: opening, newWords: newWords, clips: followers)
     }
 
-    /// Five tests from the clips that counted this round. Words in this order: the round's new
-    /// words, words answered wrong last round, words being learned (lowest level first), then
-    /// top-level words. No word twice; grammar words and names are never tested.
+    /// Test new, missed and returning words first, then fill by level from counted clips.
     func tests<G: RandomNumberGenerator>(newWords: [String], missed: [String], counted: [Clip],
-                                         using generator: inout G) -> [TestQuestion] {
-        var whereSaid: [String: (clip: Clip, token: Int)] = [:]
+                                         reviewWords: [String] = [], using generator: inout G) -> [TestQuestion] {
+        let priority = newWords + missed + reviewWords
+        var whereSaid: [String: [(clip: Clip, token: Int)]] = [:]
         var order: [String] = []
         for clip in counted {
             for (index, token) in clip.tokens.enumerated() {
                 // Only the starter lesson explicitly teaches a grammar word.
                 guard let id = token.word, let word = words[id], !word.isName,
-                      !word.isGrammar || (id == "desu" && (newWords.contains(id) || missed.contains(id))),
-                      !word.shortMeaning.isEmpty, whereSaid[id] == nil else { continue }
-                whereSaid[id] = (clip, index)
-                order.append(id)
+                      !word.isGrammar || (id == "desu" && priority.contains(id) && matches(token, id)),
+                      !word.shortMeaning.isEmpty else { continue }
+                if whereSaid[id] == nil { order.append(id) }
+                whereSaid[id, default: []].append((clip, index))
             }
         }
-        let learning = order.filter { (levels($0) ?? 0) < StudyRules.topLevel }
-            .enumerated().sorted { a, b in
-                let la = levels(a.element) ?? 0, lb = levels(b.element) ?? 0
-                return la != lb ? la < lb : a.offset < b.offset
-            }.map(\.element)
-        let top = order.filter { levels($0) == StudyRules.topLevel }
-        var picked: [String] = []
-        for id in newWords + missed + learning + top where whereSaid[id] != nil && !picked.contains(id) {
-            picked.append(id)
-            if picked.count == StudyRules.testsPerRound { break }
+        let byLevel = order.sorted { (levels($0) ?? 0) < (levels($1) ?? 0) }
+        let pair = bridge(in: counted, newWords: newWords, reviewWords: reviewWords)
+        var questions: [TestQuestion] = []
+        var used = Set<String>()
+        // Keep the priority words even in a short deck. For the rest, exhaust unused clips first.
+        for (ids, allowReuse) in [(priority, true), (byLevel, false), (byLevel, true)] {
+            for id in ids where !questions.contains(where: { $0.wordID == id }) {
+                guard let places = whereSaid[id], let word = words[id] else { continue }
+                let unused = places.filter { !used.contains($0.clip.id) }
+                let preferred = unused.first {
+                    id == pair?.word ? $0.clip.id == pair?.clip.id : $0.clip.id != pair?.clip.id
+                }
+                guard let place = preferred ?? unused.first ?? (allowReuse ? places.first : nil) else { continue }
+                let wrong = distractors(for: word, using: &generator)
+                guard wrong.count == 3 else { continue }
+                used.insert(place.clip.id)
+                let meaning = word.cardMeaning(in: place.clip.tokens[place.token])
+                let choices = ([meaning] + wrong).shuffled(using: &generator)
+                questions.append(TestQuestion(clip: place.clip, tokenIndex: place.token, wordID: id,
+                                              choices: choices, answer: choices.firstIndex(of: meaning) ?? 0))
+                if questions.count == StudyRules.testsPerRound { return questions }
+            }
         }
-        return picked.compactMap { id in
-            guard let place = whereSaid[id], let word = words[id] else { return nil }
-            let wrong = distractors(for: word, using: &generator)
-            guard wrong.count == 3 else { return nil }
-            let meaning = word.cardMeaning(in: place.clip.tokens[place.token])
-            let choices = ([meaning] + wrong).shuffled(using: &generator)
-            return TestQuestion(clip: place.clip, tokenIndex: place.token, wordID: id, choices: choices,
-                                answer: choices.firstIndex(of: meaning) ?? 0)
-        }
+        return questions
     }
 
     /// Three meanings of other words of the same kind, falling back to any word, never one that reads

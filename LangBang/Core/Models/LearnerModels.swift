@@ -10,6 +10,8 @@ struct WordRecord: Codable, Hashable {
     /// The clip the learner met it in, for the frame on its card.
     var clipID: String?
     var metAt: Date?
+    /// Only counted clips change review priority. Replays leave it alone.
+    var lastHeardAt: Date?
     /// Right answers about the word in checks, capped at `CardStatus.rightAnswersToTop`. Its card's
     /// status is this plus one. Never goes down.
     var rightAnswers = 0
@@ -26,6 +28,7 @@ extension WordRecord {
         number = try values.decodeIfPresent(Int.self, forKey: .number)
         clipID = try values.decodeIfPresent(String.self, forKey: .clipID)
         metAt = try values.decodeIfPresent(Date.self, forKey: .metAt)
+        lastHeardAt = try values.decodeIfPresent(Date.self, forKey: .lastHeardAt)
         rightAnswers = try values.decodeIfPresent(Int.self, forKey: .rightAnswers) ?? 0
         needsRefresh = try values.decodeIfPresent(Bool.self, forKey: .needsRefresh) ?? false
     }

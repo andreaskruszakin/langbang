@@ -101,7 +101,7 @@ struct NewWordCard: View {
         while elapsed < StudyRules.countdown {
             try? await Task.sleep(for: .seconds(tick))
             guard !Task.isCancelled else { return }
-            if held { continue }
+            if held || !model.isVisible { continue }
             elapsed += tick
             withAnimation(LBMotion.countdown(tick)) { countdown = min(1, elapsed / StudyRules.countdown) }
         }

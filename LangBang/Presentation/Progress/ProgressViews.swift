@@ -207,12 +207,13 @@ private struct DailyRounds: View {
     }
 }
 
-/// Show what the level bar means, alongside the totals earned so far.
+/// Seeing a word and recalling it in a check are different achievements.
 struct KnowStats: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let next = app.expLevel + 1
+        let cards = app.collection.prefix(3)
         VStack(spacing: 16) {
             VStack(spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
@@ -232,11 +233,38 @@ struct KnowStats: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("progress-level")
             HStack(spacing: 0) {
-                Stat(value: app.wordsKnown, label: app.wordsKnown == 1 ? "Word you know" : "Words you know", id: "stat-known")
                 Stat(value: app.wordsSeen, label: app.wordsSeen == 1 ? "Word seen" : "Words seen", id: "stat-seen")
+                Stat(value: app.wordsRecalled, label: app.wordsRecalled == 1 ? "Word recalled" : "Words recalled", id: "stat-recalled")
                 Stat(value: app.minutesListened, label: app.minutesListened == 1 ? "Minute listened" : "Minutes listened",
                      id: "stat-minutes")
             }
+            NavigationLink {
+                YourWordsView(app: app)
+            } label: {
+                HStack(spacing: 10) {
+                    if !cards.isEmpty {
+                        HStack(spacing: -6) {
+                            ForEach(cards) { entry in
+                                WordStamp(wordID: entry.id, content: app.card(for: entry.id))
+                                    .environment(\.wordJourney, nil)
+                                    .scaleEffect(0.75)
+                                    .frame(width: 24, height: 34)
+                            }
+                        }
+                    }
+                    Text("Your cards").font(.system(size: 16, weight: .semibold))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(LBColor.textMuted)
+                }
+                .foregroundStyle(LBColor.text)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityIdentifier("progress-cards")
         }
         .padding(.vertical, 16)
         .background(LBColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -515,7 +543,7 @@ struct ProgressPage: View {
 }
 
 /// Keep the refraction behind the title so text and tap targets stay sharp.
-private struct ProgressGlass: View {
+struct ProgressGlass: View {
     @Environment(\.cardsStill) private var still
     @State private var appeared = false
 
@@ -534,21 +562,34 @@ private struct ProgressGlass: View {
     }
 }
 
+enum StudyDrawer: String, Identifiable {
+    case progress, cards
+    var id: String { rawValue }
+}
+
 struct ProgressSheet: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    let section: StudyDrawer
 
     var body: some View {
         NavigationStack {
-            ProgressPage()
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close progress", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                            .foregroundStyle(LBColor.text)
-                            .accessibilityIdentifier("close-progress")
-                    }
+            Group {
+                switch section {
+                case .progress: ProgressPage()
+                case .cards: YourWordsView(app: app)
                 }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(section == .cards ? "Close cards" : "Close progress", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(LBColor.text)
+                        .accessibilityIdentifier(section == .cards ? "close-words" : "close-progress")
+                }
+            }
         }
+        .tint(.white)
         .presentationDetents([.height(650), .large])
         .presentationBackground(LBColor.ink)
         .presentationDragIndicator(.visible)
