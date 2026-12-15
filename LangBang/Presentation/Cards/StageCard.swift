@@ -3,7 +3,7 @@ import SwiftUI
 /// A large card that has the stage (CARDS.md, "What moves"). It arrives one of two ways: dealt from a
 /// deck off the bottom right, face down and spinning once, then turned over; or risen from below face
 /// up. It sways with the phone, turns over on a tap, goes where a finger carries it, can charge up
-/// face down before it changes status, flash, and fly into a counter when it is taken. Its shadow lies on the table under it, outside the
+/// face down before it changes status, flash, and settle into the hand. Its shadow lies on the table under it, outside the
 /// card's 3D turn, so a card on its edge never cuts through it.
 ///
 /// The moment that owns it drives it by value: bump `turns` to turn it over, set `charging` while it
@@ -64,12 +64,11 @@ struct StageCard: View {
         .scaleEffect(held ? LBCard.heldScale : 1)
         .offset(carried)
         .gesture(carry)
-        // Shrink and turn about the card's own centre first, so the flight lands on `takeTo`.
-        .scaleEffect(taken ? 0.1 : 1)
-        .rotationEffect(.degrees(taken ? 24 : 0))
-        .offset(taken ? takeTo : .zero)
-        .opacity(taken ? 0.2 : (shown ? 1 : 0))
-        .animation(LBMotion.cardTake, value: taken)
+        .scaleEffect(taken && !still ? LBFeed.stampHeight / size.height : 1)
+        .offset(taken && !still ? takeTo : .zero)
+        .animation(still ? nil : LBMotion.cardTake, value: taken)
+        .opacity(taken ? 0 : (shown ? 1 : 0))
+        .animation(still ? LBMotion.press : .easeOut(duration: 0.12).delay(LBCard.Time.take - 0.12), value: taken)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stage-card")
         .accessibilityValue(!landed ? "flying" : settled && faceUp ? "face up" : "face down")

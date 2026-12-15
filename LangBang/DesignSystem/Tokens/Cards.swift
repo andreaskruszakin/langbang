@@ -75,7 +75,7 @@ enum LBCard {
         static let flight = 0.56
         static let turnDelay = 0.09
         static let turn = 0.62
-        /// The new-word card's flight into the words counter, and the blur clearing.
+        /// The new-word card's flight to the hand and the blur clearing.
         static let take = 0.5
         /// Clear the answer before the next speaker appears, including the exit animation.
         static let popTurnAt = 0.22

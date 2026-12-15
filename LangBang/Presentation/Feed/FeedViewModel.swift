@@ -65,6 +65,12 @@ final class FeedViewModel {
     var dictionary: DictionarySelection? {
         didSet { syncPlayback() }
     }
+    /// Holding the frosted picture must also hold the audio, credit and hands-free advance.
+    var holdingDeck = false {
+        didSet { syncPlayback() }
+    }
+    /// The front page stays mounted until its last frame has cleared the deck.
+    private(set) var leavingID: String?
     /// A short line over the feed ("Too fast. That one didn't count."), cleared by the view once it
     /// shows.
     var notice: Notice?
@@ -119,6 +125,12 @@ final class FeedViewModel {
     var activeIndex: Int? { pages.firstIndex { $0.id == activeID } }
     var activePage: Page? { activeIndex.map { pages[$0] } }
 
+    /// Use the live queue, including requeued clips. A check never previews its answer.
+    var deck: ArraySlice<Page> {
+        guard let index = activeIndex else { return [] }
+        return pages[index...].prefix(LBFeed.behindCount + 1).prefix { $0.clip != nil }
+    }
+
     /// The tab bar steps aside on the new-word card, the tests and the round end, and comes back
     /// with the next clip.
     var hidesTabBar: Bool {
@@ -140,13 +152,14 @@ final class FeedViewModel {
 
     /// Cards, tests and the round end hold the feed still until they are done.
     var locksScroll: Bool {
-        card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
+        leavingID != nil || card != nil || activePage?.kind == .tests || activePage?.kind == .roundEnd
     }
 
     /// Starts the feed over for the current topics. The first time, nothing is on screen yet to
     /// report the change, so the first page starts here; after that the view's `onChange` starts it.
     func restart() {
         let first = pages.isEmpty
+        leavingID = nil
         players.values.forEach { $0.pause() }
         players = [:]
         pages = []
@@ -186,6 +199,18 @@ final class FeedViewModel {
 
     // MARK: Scrolling
 
+    func throwClip() {
+        guard !locksScroll, activePage?.clip != nil, let activeID else { return }
+        players[activeID]?.pause()
+        leavingID = activeID
+    }
+
+    func completeThrow(_ id: String) {
+        guard id == leavingID, id == activeID else { return }
+        leavingID = nil
+        advance()
+    }
+
     func activeChanged(from oldID: String?, to newID: String?) {
         guard oldID != newID else { return }
         if let oldID, let old = pages.first(where: { $0.id == oldID }) {
@@ -197,7 +222,7 @@ final class FeedViewModel {
 
     /// Moves the feed to the next page, the way hands-free and the countdowns do. The view's
     /// `onChange` of `activeID` then runs `activeChanged`, as it does for a swipe.
-    func advance() {
+    private func advance() {
         guard let index = activeIndex, index + 1 < pages.count else { return }
         activeID = pages[index + 1].id
     }
@@ -303,9 +328,9 @@ final class FeedViewModel {
     }
 
     private func syncPlayback() {
-        guard !holdingFrame, let activeID, let player = players[activeID], card == nil else { return }
-        if isVisible, dictionary == nil {
-            if !player.isWaiting && !player.userPaused { player.play() }
+        guard !holdingFrame, leavingID == nil, let activeID, let player = players[activeID], card == nil else { return }
+        if isVisible, dictionary == nil, !holdingDeck {
+            if !player.isPlaying && !player.isWaiting && !player.userPaused { player.play() }
         } else {
             player.pause()
         }
@@ -321,7 +346,7 @@ final class FeedViewModel {
             return ask()
         }
         guard pageID == activeID, activePage?.clip != nil, app.handsFree, dictionary == nil else { return }
-        advance()
+        throwClip()
     }
 
     /// Whether the clip has counted in this round.

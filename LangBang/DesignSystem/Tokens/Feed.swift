@@ -27,8 +27,12 @@ enum LBFeed {
     /// The hand and the tab bar share their outside edges.
     static let controlsWidth: CGFloat = 390
     static let controlInset: CGFloat = 20
+    /// Reserve the bar's space while the opening card travels to the hand.
+    static let barHeight: CGFloat = 60
     static let handGap: CGFloat = 10
     static let handHeight: CGFloat = 62
+    static let stampWidth: CGFloat = 32
+    static let stampHeight: CGFloat = 44
     static let pips = 10
     /// The Banger button when it is a button, and the icon left in its place when it is a double tap.
     static let banger: CGFloat = 64

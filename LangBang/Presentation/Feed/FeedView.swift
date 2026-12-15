@@ -16,6 +16,7 @@ struct FeedView: View {
     @State private var showTools = false
     @State private var showRound = false
     @State private var flights = DotFlights()
+    @Namespace private var journey
     @Environment(\.cardsStill) private var still
 
     var body: some View {
@@ -25,7 +26,8 @@ struct FeedView: View {
                 .environment(\.feedTopInset, proxy.safeAreaInsets.top)
         }
         .environment(\.cardFace, LBFeed.cardFace)
-        .animation(LBMotion.arrive, value: model.hidesTabBar)
+        .environment(\.wordJourney, still ? nil : journey)
+        .animation(still ? nil : LBMotion.arrive, value: model.hidesTabBar)
     }
 
     private var feed: some View {
@@ -36,19 +38,22 @@ struct FeedView: View {
             }
             // The card exits through the top of the deck, below the level row.
             Deck(model: model, flights: flights)
-                .padding(.bottom, LBFeed.deckBottom)
+                .padding(.bottom, LBFeed.deckBottom + (model.card == nil ? 0 : LBFeed.barHeight))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: LBFeed.corner, topTrailingRadius: LBFeed.corner))
                 .padding(.horizontal, LBFeed.inset)
                 .padding(.top, LBFeed.deckTop)
 
-            if model.card == nil, let clip = model.activePage?.clip {
+            if let clip = model.activePage?.clip {
                 HandRow(model: model, flights: flights, clip: clip, showTools: $showTools, showRound: $showRound)
+                    .padding(.bottom, model.card == nil ? 0 : LBFeed.barHeight)
                     .frame(maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(model.card == nil)
+                    .accessibilityHidden(model.card != nil)
                     .transition(.opacity)
             }
 
             if let word = model.card, let clip = model.activePage?.clip {
-                NewWordCard(model: model, wordID: word, clip: clip)
+                NewWordCard(model: model, wordID: word, clip: clip, destination: flights.stamp)
                     .id(word)
             }
 
@@ -115,6 +120,7 @@ struct FeedView: View {
 }
 
 extension EnvironmentValues {
+    @Entry var wordJourney: Namespace.ID? = nil
     /// How far above the screen's bottom edge the feed's safe area ends: the tab bar's height while it
     /// shows, the home indicator's when it hides.
     @Entry var feedBottomInset: CGFloat = 34
@@ -126,38 +132,90 @@ extension EnvironmentValues {
 /// it flies off the top and the next clip comes forward from behind; short of it, it springs back.
 /// Pulled down, it brings back the clip before. Hands-free moving on throws the card the same way.
 private struct Deck: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.cardsStill) private var reduceMotion
     let model: FeedViewModel
     let flights: DotFlights
     @State private var drag: CGSize = .zero
     @State private var dragStart: ContinuousClock.Instant?
+    @GestureState private var dragging = false
 
     var body: some View {
-        let behind = min(LBFeed.behindCount, model.activePage?.clip == nil ? 0 : model.clipsLeft)
-        ZStack {
-            ForEach((1...LBFeed.behindCount).reversed(), id: \.self) { depth in
-                BehindCard(depth: depth)
-                    .opacity(depth <= behind ? 1 : 0)
+        GeometryReader { proxy in
+            stack
+                .onChange(of: model.leavingID, initial: true) { _, page in
+                    guard let page else { return }
+                    // Finish the same pull for a flick and for hands-free. Removing the
+                    // player first loses its last frame before Metal can sample it.
+                    withAnimation(reduceMotion ? nil : .timingCurve(0.28, 0.08, 0.5, 1, duration: 0.36)) {
+                        if !reduceMotion { drag.height = -proxy.size.height - 36 }
+                    } completion: {
+                        drag = .zero
+                        model.completeThrow(page)
+                    }
+                }
+        }
+    }
+
+    private var stack: some View {
+        let pull = reduceMotion ? 0 : min(1, max(0, -drag.height / LBFeed.throwDistance))
+        return ZStack {
+            ForEach(Array(model.deck.enumerated().dropFirst().reversed()), id: \.element.id) { index, page in
+                if let clip = page.clip {
+                    let depth = CGFloat(index) - pull
+                    preview(clip, depth: depth)
+                        .scaleEffect(1 - LBFeed.behindShrink * depth, anchor: .bottom)
+                        .offset(y: LBFeed.behindDrop * depth)
+                        .transition(.identity)
+                }
             }
             if let page = model.activePage, let clip = page.clip {
                 ClipPage(model: model, page: page, clip: clip, isActive: true) { frame in
                     flights.origins[clip.id] = frame
                 }
-                .modifier(DragFrost(amount: reduceMotion ? 0 : min(1, max(0, -drag.height / LBFeed.throwDistance))))
+                .modifier(DragFrost(amount: pull))
                 .offset(x: drag.width * 0.4, y: drag.height)
-                .rotationEffect(.degrees(Double(drag.width) * 0.05))
+                .rotationEffect(.degrees(Double(drag.width) * 0.05 + (reduceMotion ? 0 : min(0, drag.height + LBFeed.throwDistance) * 0.01)))
                 .gesture(throwing, including: model.locksScroll ? .subviews : .all)
+                .allowsHitTesting(model.leavingID == nil)
                 .id(page.id)
-                .transition(reduceMotion ? .opacity : .cutSmear)
+                .transition(reduceMotion ? .opacity : .identity)
                 .zIndex(1)
             }
         }
-        .animation(reduceMotion ? .easeOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.36), value: model.activeID)
-        .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.32), value: behind)
+        .animation(reduceMotion ? .easeOut(duration: 0.2) : nil, value: model.activeID)
+        .onChange(of: dragging) { _, held in
+            model.holdingDeck = held
+            if !held, dragStart != nil {
+                // System interruption: the gesture ended without delivering onEnded.
+                dragStart = nil
+                withAnimation(reduceMotion ? nil : LBMotion.press) { drag = .zero }
+            }
+        }
+    }
+
+    private func preview(_ clip: Clip, depth: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
+        return LBColor.deckBehind
+            .overlay {
+                GeometryReader { proxy in
+                    // Reveal the speaker near the upper third first, then uncover the full frame.
+                    let covered = max(0, proxy.size.height + min(0, drag.height) - LBFeed.behindDrop * 2)
+                    ClipFrame(url: app.library.videoURL(for: clip), seconds: 0)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .offset(y: reduceMotion ? 0 : covered * 0.74)
+                        .opacity(max(0.18, 1 - 0.55 * depth))
+                }
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var throwing: some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .updating($dragging) { _, held, _ in held = true }
             .onChanged { value in
                 guard !model.locksScroll else { return }
                 if dragStart == nil { dragStart = .now }
@@ -170,8 +228,7 @@ private struct Deck: View {
                 dragStart = nil
                 let flick = quick && value.velocity.height < -450
                 if value.translation.height < -LBFeed.throwDistance || flick {
-                    drag = .zero
-                    model.advance()
+                    model.throwClip()
                 } else {
                     if value.translation.height > LBFeed.throwDistance { model.retreat() }
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { drag = .zero }
@@ -180,10 +237,8 @@ private struct Deck: View {
     }
 }
 
-/// During a drag the finger drives the glass. On release the outgoing transition
-/// takes over, without resetting the strength on the frame where the two meet.
+/// The same pull drives the glass under a finger and through the automatic throw.
 private struct DragFrost: AnimatableModifier {
-    @Environment(\.cutProgress) private var cut
     var amount: CGFloat
     var animatableData: CGFloat {
         get { amount }
@@ -191,68 +246,13 @@ private struct DragFrost: AnimatableModifier {
     }
 
     func body(content: Content) -> some View {
-        content.environment(\.cutProgress, max(cut, Double(amount) * 0.88))
-    }
-}
-
-/// A card stacked behind the clip: lower, smaller and fainter the deeper it sits.
-private struct BehindCard: View {
-    let depth: Int
-
-    var body: some View {
-        GeometryReader { proxy in
-            let scale = 1 - LBFeed.behindShrink * CGFloat(depth)
-            RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
-                .fill(LBColor.deckBehind)
-                .overlay {
-                    RoundedRectangle(cornerRadius: LBFeed.corner, style: .continuous)
-                        .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
-                }
-                .scaleEffect(scale)
-                // Scaled about its centre, so drop it by the height it lost as well as the step.
-                .offset(y: LBFeed.behindDrop * CGFloat(depth) + proxy.size.height * (1 - scale) / 2)
-                .opacity(1 - 0.35 * Double(depth))
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The cut between two clips. `progress` runs 1 to 0 as the next card arrives and 0 to 1 as the front
-/// one leaves. It moves the card off the top or up from behind and hands `progress` down as
-/// `cutProgress`, where `ClipPage` refracts the entire outgoing card.
-struct CutSmear: ViewModifier, Animatable {
-    var progress: Double
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
-    }
-    /// The card is leaving (thrown off the top) rather than arriving from behind.
-    let leaving: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .environment(\.cutProgress, leaving ? min(1, progress * 3.5) : 0)
-            .scaleEffect(leaving ? 1 : 1 - LBFeed.behindShrink * progress)
-            .offset(y: leaving ? -900 * progress : LBFeed.behindDrop * progress)
-            .rotationEffect(.degrees(leaving ? -8 * progress : 0))
-            .opacity(leaving ? min(1, (1 - progress) * 1.9) : 1 - progress)
-            .zIndex(leaving && progress > 0 ? 2 : 1)
+        content.environment(\.cutProgress, Double(amount) * 0.88)
     }
 }
 
 extension EnvironmentValues {
-    /// How far into a cut the clip card is, 0 when it isn't in one. Set by `CutSmear`.
+    /// How far into a cut the clip card is, 0 when it isn't in one.
     @Entry var cutProgress: Double = 0
-}
-
-extension AnyTransition {
-    /// A clip card coming forward from behind the deck, or thrown off its top.
-    static var cutSmear: AnyTransition {
-        .asymmetric(insertion: .modifier(active: CutSmear(progress: 1, leaving: false), identity: CutSmear(progress: 0, leaving: false)),
-                    removal: .modifier(active: CutSmear(progress: 1, leaving: true), identity: CutSmear(progress: 0, leaving: true))
-                        .animation(.timingCurve(0.28, 0.08, 0.5, 1, duration: 0.36)))
-    }
 }
 
 /// Keep the remaining clip count beside the word, clear of both the subtitles and the scrubber.
@@ -327,7 +327,19 @@ private struct HandCard: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                if let content {
+                    WordStamp(wordID: content.wordID, content: content)
+                        .keyframeAnimator(initialValue: 1.0, trigger: still ? 0 : lit) { stamp, scale in
+                            stamp.scaleEffect(scale)
+                        } keyframes: { _ in
+                            LinearKeyframe(1.12, duration: 0.09)
+                            SpringKeyframe(1, duration: 0.24, spring: .snappy)
+                        }
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(DotFlights.space)) } action: {
+                            flights.stamp = $0
+                        }
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(content?.written ?? "Review")
                         .font(LBFont.japanese(18, weight: .bold))
@@ -336,6 +348,8 @@ private struct HandCard: View {
                     Text(remaining)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(LBColor.textMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .monospacedDigit()
                         .contentTransition(.numericText())
                 }
@@ -359,7 +373,7 @@ private struct HandCard: View {
                     .foregroundStyle(LBColor.textMuted)
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .frame(height: LBFeed.handHeight)
             .background(LBColor.handCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
@@ -371,6 +385,38 @@ private struct HandCard: View {
         .accessibilityValue(count == 1 ? "1 clip with this word" : "\(count) clips with this word")
         .accessibilityHint("Shows this round")
         .accessibilityIdentifier("hand-card")
+    }
+}
+
+/// The drawing on the dealt card identifies it between speakers. A check uses its back.
+struct WordStamp: View {
+    @Environment(\.wordJourney) private var journey
+    let wordID: String
+    var content: CardContent?
+
+    var body: some View {
+        if let journey {
+            stamp.matchedGeometryEffect(id: wordID, in: journey, properties: .position)
+        } else {
+            stamp
+        }
+    }
+
+    private var stamp: some View {
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        return ZStack {
+            if let content {
+                StampedDrawing(art: content.art, status: content.status, size: 26,
+                               tilt: CardFinish.stillTilt, face: .dark)
+            } else {
+                BangMark(height: 20, color: .white).bangLight(height: 20)
+            }
+        }
+        .frame(width: LBFeed.stampWidth, height: LBFeed.stampHeight)
+        .background(LBColor.inkRaised, in: shape)
+        .overlay(shape.strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
+        .rotationEffect(.degrees(LBCard.restLean))
+        .accessibilityHidden(true)
     }
 }
 

@@ -1,7 +1,8 @@
 """Check two simulator captures of testFrostFollowsTheFingerAndClearsOnCancel.
 
-python3 scripts/check-swipe.py before.png held.png
-Use the full Deck iPhone screen at rest and during the 68pt hold. Requires Pillow.
+python3 scripts/check-swipe.py before.png held.png [first-cut-*.png]
+Use the full Deck iPhone screen at rest and during the 68pt hold. Optional captures
+cover the first hands-free cut between the two food speakers. Requires Pillow.
 """
 
 import sys
@@ -30,10 +31,25 @@ def check(before, held):
         raise SystemExit("Expected a sharp caption at rest and frost across the held card.")
     if header > 1:
         raise SystemExit("The moving card changed the level row.")
+    # The food fixture has two different speakers queued. Neither exposed edge
+    # should be the flat grey placeholder that used to sit behind the player.
+    bands = [before.crop((46, 899, 480, 903)), before.crop((54, 909, 475, 914)),
+             held.crop((36, 818, 492, 888))]
+    if any(ImageStat.Stat(band.convert("L")).stddev[0] < 3 for band in bands):
+        raise SystemExit("Missing video behind the front card.")
+    hand = (30, 935, 350, 1000)
+    if max(ImageStat.Stat(ImageChops.difference(before.crop(hand), held.crop(hand))).mean) > 1:
+        raise SystemExit("The word card moved with the speaker.")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     with Image.open(sys.argv[1]) as before, Image.open(sys.argv[2]) as held:
         check(before, held)
+    for path in sys.argv[3:]:
+        with Image.open(path) as frame:
+            # The bottom of the cropped preview used to appear on an empty grey card.
+            face = frame.convert("L").resize((529, 1150)).crop((48, 260, 480, 550))
+            if ImageStat.Stat(face).stddev[0] < 8:
+                raise SystemExit(f"Missing picture during the first cut: {path}")

@@ -2,6 +2,14 @@
 
 ## 15-12-2026
 
+- `FeedView.Deck` shows stills from the next two clips in `FeedViewModel.deck`. A held drag
+  pauses playback so hands-free cannot skip a speaker while the picture is frosted.
+- `ClipPage` keeps the first frame from `FrameCache` under the arriving player. This closes
+  the gap between the preview leaving and the next speaker appearing. `ClipPlayer` holds the
+  outgoing speaker's last frame so hands-free can use the same frosted pull as a swipe.
+- `NewWordCard` and `StageCard` shrink the illustration into `HandCard` below the clip.
+  `TestPage` turns the card over after replay and keeps the drawing hidden until the answer.
+  `CardGameUITests` and `scripts/check-swipe.py` check the [deck, hand and recall order](langbang/feed-v2/living-deck/README.md).
 - `ClipPage` frosts the video, subtitle chips, translation and scrubber together during a swipe.
   `FeedView` clips the deck below the level row so the picture never shows through the counts.
   `CoreLoopUITests` checks that cancelling restores portrait and wide clips. `scripts/check-swipe.py`

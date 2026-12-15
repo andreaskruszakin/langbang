@@ -17,6 +17,8 @@ final class DotFlights {
     /// The round owns credit. The animation only tracks dots still in the air.
     private(set) var flights: [Flight] = []
     @ObservationIgnored var origins: [String: CGRect] = [:]
+    /// The opening card lands on the illustration in the same coordinate space as the pips.
+    var stamp: CGRect = .zero
     /// Where each pip on your card is, as the card reports it.
     @ObservationIgnored var pips: [Int: CGRect] = [:]
 

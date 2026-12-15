@@ -51,12 +51,12 @@ brand agency's system doesn't exist yet.
    and visit Words, it stays paused when you return.
    - **The card.** The new word is dealt in face down, turns over and says itself: the word as it
      was said in its clip, then its meaning. A line along the card's top counts five seconds, and
-     then the card flies into the words counter and its clip plays. In the feed the card is the
-     dark one, its drawing stamped in light ink.
+     then the card settles below the clip. Its drawing and Japanese word stay there as the
+     speakers change.
    - **The clips.** "We just met" starts with です in eleven short introductions and everyday
      phrases. The next round teaches 美味しい. Learners at placement 1 or 2 start there directly.
-     Pull a clip up and the picture, subtitles and scrubber frost together. The card slides
-     out below the level and words-seen row. Let go early and it clears.
+     Pull a clip up and the picture, subtitles and scrubber frost together. The next two clips
+     wait behind it as stills. Let go early and the same speaker comes back into focus.
      Subtitles are chips: the word being said turns white, with the reading above it and its
      meaning under it, and the English sentence below. Watch 80% of a clip containing the word
      and one dot lights on the card. Replays and repeated mentions count once per clip per round.
@@ -64,8 +64,9 @@ brand agency's system doesn't exist yet.
      upcoming quiz and the dictionary. Swipe too soon and the clip comes back once if there's
      still room before the checks. The quiz starts when the deck ends, even with empty dots.
    - **The checks.** Five clips you have watched come back, one at a time. Japanese subtitles
-     follow the speaker. When the clip ends, the tested word stays lit and four meanings appear
-     under the picture. You can play the clip again. A right answer earns 20 EXP and moves the
+     follow the speaker. The card waits face down. When the clip ends, the tested word stays lit
+     and the card turns over to show four meanings. Its drawing stays hidden until you answer.
+     You can play the clip again. A right answer earns 20 EXP and moves the
      card up one status until it reaches Legendary.
    - **The round end.** The score, and the round's cards dealt into a hand. A card that reached
      Legendary this round comes forward and turns to gold.

@@ -3,8 +3,8 @@ import SwiftUI
 /// The new-word moment over the opening clip (CARDS.md, "What moves", New word). The clip's paused
 /// frame blurs behind; the word's card is dealt in face down, lands and turns over. Face up, it
 /// speaks: the word as it was said in the clip, then its meaning. Then the five second countdown runs
-/// along its top. At zero, or on "Play the clip", the card flies into the words counter, the counter
-/// counts it, the blur clears and the clip plays. A finger on the card holds the countdown; a tap
+/// along its top. At zero, or on "Play the clip", the card settles in the hand under the video.
+/// The counter counts it as it lands. A finger on the card holds the countdown; a tap
 /// turns it over; the hear button says both again and starts the countdown over.
 struct NewWordCard: View {
     @Environment(AppModel.self) private var app
@@ -12,6 +12,7 @@ struct NewWordCard: View {
     let model: FeedViewModel
     let wordID: String
     let clip: Clip
+    let destination: CGRect
     @State private var countdown: CGFloat = 0
     @State private var faceUp = false
     @State private var taken = false
@@ -32,7 +33,7 @@ struct NewWordCard: View {
                     .animation(LBMotion.backdrop, value: taken)
                 if let content = app.card(for: wordID, token: token) {
                     StageCard(content: content, countdown: faceUp ? countdown : nil, onHear: hear, taken: taken,
-                              takeTo: counter(in: proxy.size), onFaceUp: arrived)
+                              takeTo: hand(in: proxy), onFaceUp: arrived)
                         .simultaneousGesture(DragGesture(minimumDistance: 0)
                             .onChanged { _ in held = true }
                             .onEnded { _ in held = false })
@@ -58,11 +59,11 @@ struct NewWordCard: View {
         .accessibilityIdentifier("new-word-card")
     }
 
-    /// The words counter's centre, from the card's resting centre: "128 words seen" at the end of the
-    /// top bar's row.
-    private func counter(in size: CGSize) -> CGSize {
-        CGSize(width: size.width / 2 - 22 - 45,
-               height: LBLayout.feedTopBar / 2 - LBCard.newWordTop - LBCard.Size.large.height / 2)
+    private func hand(in proxy: GeometryProxy) -> CGSize {
+        let frame = proxy.frame(in: .named(DotFlights.space))
+        guard !destination.isEmpty, wordID == model.handWord else { return .zero }
+        return CGSize(width: destination.midX - frame.midX,
+                      height: destination.midY - frame.minY - LBCard.newWordTop - LBCard.Size.large.height / 2)
     }
 
     private func arrived() {
@@ -76,17 +77,16 @@ struct NewWordCard: View {
         round += 1
     }
 
-    /// The card flies into the words counter, which counts it as it lands; the clip plays as the
-    /// blur clears.
     private func take() {
         guard !taken else { return }
         WordVoice.shared.stop()
         CardHaptic.tick.play()
         taken = true
+        let page = model.activeID
         Task {
-            try? await Task.sleep(for: .seconds(still ? 0.1 : LBCard.Time.take * 0.86))
+            try? await Task.sleep(for: .seconds(still ? 0.1 : LBCard.Time.take))
+            guard model.activeID == page, model.card == wordID else { return }
             app.see(wordID)
-            try? await Task.sleep(for: .seconds(still ? 0.1 : LBCard.Time.take * 0.14))
             model.nextCard()
         }
     }

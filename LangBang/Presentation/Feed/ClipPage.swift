@@ -8,6 +8,7 @@ import SwiftUI
 /// Banger on a double tap (`LBFeed.bangerPlacement`) it also makes the clip a Banger, the Bang mark
 /// catching the light under the finger.
 struct ClipPage: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: FeedViewModel
     let page: FeedViewModel.Page
@@ -70,6 +71,12 @@ struct ClipPage: View {
                     let rect = proxy[anchor]
                     ZStack {
                         ClipBackdrop(clip: clip)
+                        if let url = app.library.videoURL(for: clip), let poster = FrameCache.shared.preview(url: url) {
+                            Image(uiImage: poster)
+                                .resizable()
+                                .aspectRatio(contentMode: clip.isLandscape ? .fit : .fill)
+                                .frame(width: rect.width, height: rect.height)
+                        }
                         if let player {
                             PlayerLayerView(player: player.player, fill: !clip.isLandscape)
                         }
