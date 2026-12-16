@@ -1,9 +1,14 @@
 # LangBang 0.2.0
 
-[First word to first quiz, 1:13](../../../exports/langbang-first-word-73s-iphone.mp4) | [Widescreen](../../../exports/langbang-first-word-73s.mp4)
+[First word to first quiz, 0:47](../../../exports/langbang-first-word-iphone.mp4) | [Widescreen](../../../exports/langbang-first-word.mp4)
 
-Start here to see the first minute of study. The clip runs from the first card after
-onboarding through the answer to the first question about です.
+The preview follows です through all eleven clips and the first quiz. I recorded the
+feed again without polling the screen, trimmed repeated frames and kept the answer
+animation from the original take.
+
+To check the moving section for freezes, run
+`bash scripts/check-preview.sh exports/langbang-first-word-iphone.mp4 6.8 43.5`.
+The check excludes the time spent reading the word card and choosing an answer.
 
 ## Full walkthrough
 
