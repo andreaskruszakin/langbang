@@ -2,6 +2,10 @@
 
 ## 16-12-2026
 
+- The README and [gallery](langbang/0.2.0/README.md) now lead with the
+  [first word through the first quiz](../exports/langbang-first-word-73s-iphone.mp4).
+  The 73-second take keeps every clip in order so the viewer can follow です from the
+  first card to the answer. The shorter edit stays in the gallery.
 - The README opens with a [23-second feed preview](../exports/langbang-feed-23s-iphone.mp4)
   and a [widescreen copy](../exports/langbang-feed-23s.mp4). Both start in Watch and
   follow です into the quiz so reviewers can see the new feed without installing the beta.

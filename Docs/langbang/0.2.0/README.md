@@ -1,5 +1,12 @@
 # LangBang 0.2.0
 
+[First word to first quiz, 1:13](../../../exports/langbang-first-word-73s-iphone.mp4) | [Widescreen](../../../exports/langbang-first-word-73s.mp4)
+
+Start here to see the first minute of study. The clip runs from the first card after
+onboarding through the answer to the first question about です.
+
+## Full walkthrough
+
 [Watch the full run](../../../exports/langbang-0.2.0.mp4) | [Open the iPhone version](../../../exports/langbang-0.2.0-iphone.mp4)
 
 One silent take on an iPhone 17 Pro simulator, from Welcome through two rounds and back
@@ -21,6 +28,8 @@ doesn't open, choose **Download raw file** and play the MP4 locally.
 | 6:50 | Settings and Reset progress bring the learner back to Welcome. |
 
 ## Two cards, one sentence
+
+[23-second highlights](../../../exports/langbang-feed-23s-iphone.mp4) | [Widescreen highlights](../../../exports/langbang-feed-23s.mp4)
 
 In round one, です ends an introduction. In round two, a cook says 美味しいです.
 The card for 美味しい appears first. Then です returns and the subtitles join.
