@@ -4,6 +4,7 @@
 # Builds, opens the simulator window, runs one WalkthroughRecording take while simctl records, and
 # writes an H.264 master at CRF 16 to exports/ (the raw capture stays next to it in /tmp).
 # LANGBANG_TAKE picks the take: Round (default, one whole round), Onboarding (the fourteen screens),
+# FirstWord (onboarding through the first answer, no test queries during playback),
 # Talk (a live call with Bang) or FullRun (onboarding, two rounds, progress, Talk and reset).
 # Talk and FullRun call the real voice agent, so they need the network, and Bang talks out of the
 # Mac's speakers. Answer him out loud at the Mac and the take stays for his reply. The Mac cannot

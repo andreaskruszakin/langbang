@@ -2,6 +2,10 @@
 
 ## 16-12-2026
 
+- Re-recorded the [first です round](../exports/langbang-first-word-iphone.mp4).
+  `WalkthroughRecording.testFirstWord` gives the deck time to play without repeated
+  accessibility queries. `scripts/check-preview.sh` detected 33 holds of at least
+  250 ms during playback in the old edit and none in the new phone and widescreen cuts.
 - The README and [gallery](langbang/0.2.0/README.md) now lead with the
   [first word through the first quiz](../exports/langbang-first-word-73s-iphone.mp4).
   The 73-second take keeps every clip in order so the viewer can follow です from the

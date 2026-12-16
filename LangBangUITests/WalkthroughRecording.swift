@@ -14,6 +14,21 @@ final class WalkthroughRecording: XCTestCase {
         app.launchArguments = ["-reset", "-muted"]
         app.launch()
         walkOnboarding()
+        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
+        hold(3)
+    }
+
+    /// Querying the accessibility tree during playback stalls the recorded swipes.
+    /// Leave the card, both plays of all eleven clips and the quiz replay uninterrupted.
+    func testFirstWord() {
+        app.launchArguments = ["-reset", "-muted", "-markRight", "-seed", "7"]
+        app.launch()
+        walkOnboarding(topics: ["food"])
+        hold(46)
+        let answer = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '-right' AND enabled == true")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["test-question"].label.contains("です"))
+        answer.tap()
         hold(3)
     }
 
@@ -117,7 +132,6 @@ final class WalkthroughRecording: XCTestCase {
         app.buttons["start"].press(forDuration: 1.1)
         hold(2.5)
         app.buttons["start-watching"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["new-word-card"].firstMatch.waitForExistence(timeout: 6))
     }
 
     /// One round, the dictionary, the collection and the Talk tab.

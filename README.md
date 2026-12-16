@@ -7,10 +7,10 @@ up from Common to Rare, Epic and Legendary as you get its word right.
 
 ## LangBang 0.2.0
 
-[First word to first quiz, 1:13](exports/langbang-first-word-73s-iphone.mp4) | [Widescreen](exports/langbang-first-word-73s.mp4)
+[First word to first quiz, 0:47](exports/langbang-first-word-iphone.mp4) | [Widescreen](exports/langbang-first-word.mp4)
 
 The preview starts as onboarding ends. The です card turns over, eleven clips play
-and the first speaker returns for the quiz. One take at the app's own pace.
+and the first speaker returns for the quiz.
 
 [Full walkthrough](exports/langbang-0.2.0.mp4) | [iPhone recording](exports/langbang-0.2.0-iphone.mp4) | [Screenshots and slow motion](Docs/langbang/0.2.0/README.md)
 
@@ -173,6 +173,7 @@ swift test                       # the round engine and the card status rules, n
 xcodebuild test -project LangBang.xcodeproj -scheme LangBang \
   -destination "platform=iOS Simulator,name=iPhone 17 Pro" CODE_SIGNING_ALLOWED=NO
 LANGBANG_TAKE=Round scripts/langbang-walkthrough.sh   # records one whole round
+LANGBANG_TAKE=FirstWord scripts/langbang-walkthrough.sh # records through the first quiz answer
 LANGBANG_TAKE=FullRun scripts/langbang-walkthrough.sh # onboarding, two rounds, progress, a live call and reset
 ```
 
