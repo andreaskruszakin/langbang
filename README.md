@@ -7,6 +7,8 @@ up from Common to Rare, Epic and Legendary as you get its word right.
 
 ## LangBang 0.2.0
 
+[Watch the study feed in 23 seconds](exports/langbang-feed-23s-iphone.mp4) | [Widescreen preview](exports/langbang-feed-23s.mp4)
+
 [Full walkthrough](exports/langbang-0.2.0.mp4) | [iPhone recording](exports/langbang-0.2.0-iphone.mp4) | [Screenshots and slow motion](Docs/langbang/0.2.0/README.md)
 
 In the first round you learn です. In the second you learn 美味しい. Then a cook says

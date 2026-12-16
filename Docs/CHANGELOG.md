@@ -1,5 +1,11 @@
 # Changelog
 
+## 16-12-2026
+
+- The README opens with a [23-second feed preview](../exports/langbang-feed-23s-iphone.mp4)
+  and a [widescreen copy](../exports/langbang-feed-23s.mp4). Both start in Watch and
+  follow です into the quiz so reviewers can see the new feed without installing the beta.
+
 ## 15-12-2026
 
 - [What I missed in the hiring assignment](langbang/hiring-retrospective.md) links
